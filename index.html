@@ -23,6 +23,8 @@
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="apple-touch-icon" href="./apple-touch-icon.png">
     <link rel="icon" type="image/png" href="./icon-192.png">
+    <!-- Começa a baixar os 1,15 MB de sprites antes do parser chegar ao script (sem mudar a ordem de execução). -->
+    <link rel="preload" href="./sprites.js" as="script">
 
     <title>Krevathorn</title>
     <!-- Compartilhamento (WhatsApp, Discord, X). og:image é URL absoluta de propósito:
@@ -17646,16 +17648,24 @@ function update() {
 // DRAW  helpers + dispatcher
 // ============================================================
 
+// Cache da cor da sombra (muda só com andar/bioma): evita regex + parse a cada chamada
+let _gsFloor = null, _gsC30 = null, _gsC45 = null;
+
 function drawGroundShadow(ctx2, wx, wy, r, cx, cy) {
     if (window.GFX !== undefined && window.GFX.shadows === false) return;
     // Sombra de contato: piso do bioma escurecido (não preto), elipse um pouco mais estreita, em 2 tons
     let fl = '#1d0e0a';
     try { fl = BiomeSystem.getFloorColor(); } catch (e) {}
-    const hex = PixelFX.shade(fl, -0.6);
-    const n = parseInt(String(hex).slice(1), 16);
-    const rgb = (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255);
-    PixelFX.drawEllipse(ctx2, wx - cx, wy - cy + r * 0.72, r * 0.8, r * 0.3, 'rgba(' + rgb + ',0.3)');
-    PixelFX.drawEllipse(ctx2, wx - cx, wy - cy + r * 0.72, r * 0.46, r * 0.17, 'rgba(' + rgb + ',0.45)');
+    if (fl !== _gsFloor) {
+        const hex = PixelFX.shade(fl, -0.6);
+        const n = parseInt(String(hex).slice(1), 16);
+        const rgb = (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255);
+        _gsFloor = fl;
+        _gsC30 = 'rgba(' + rgb + ',0.3)';
+        _gsC45 = 'rgba(' + rgb + ',0.45)';
+    }
+    PixelFX.drawEllipse(ctx2, wx - cx, wy - cy + r * 0.72, r * 0.8, r * 0.3, _gsC30);
+    PixelFX.drawEllipse(ctx2, wx - cx, wy - cy + r * 0.72, r * 0.46, r * 0.17, _gsC45);
 }
 
 // PixelFX: sprites pixel art pré-renderizados (itens, partículas). Cache por key em objeto puro
@@ -19992,6 +20002,15 @@ Debug.safe(() => {
 
 // Initialize game loop and event listeners safely after DOM is fully loaded and canvas exists
 function _initEngine() {
+    // O renderer carrega em paralelo: o motor só começa quando os sprites estão prontos.
+    if (!window.SpriteManager || !window.SpriteRenderer) {
+        if (window.__spritesReady) {
+            window.__spritesReady.then(_initEngine).catch(function (err) {
+                console.error('[boot] sprites.js não carregou:', err);
+            });
+        }
+        return;
+    }
     // Initialize premium features
     ComboDisplay.init();
     BossHPBar.init();
@@ -28248,7 +28267,22 @@ window.UITransitions = UITransitions;
 
 
 </script>
-    <script src="./sprites.js"></script>
+    <script>
+    // Carrega os 1,15 MB de sprites em paralelo ao parse, sem bloquear as próximas linhas.
+    // O boot e os inits que dependem do renderer esperam esta promessa.
+    window.__spritesReady = new Promise(function (resolve, reject) {
+        var s = document.createElement('script');
+        s.src = './sprites.js';
+        s.async = true;
+        s.onload = resolve;
+        s.onerror = function () {
+            var err = new Error('Falha ao carregar sprites.js');
+            console.error('[boot]', err.message);
+            reject(err);
+        };
+        document.head.appendChild(s);
+    });
+    </script>
     <script>
 // === js/rendering/damage-numbers.js ===
 // DAMAGE NUMBERS & VISUAL EFFECTS SYSTEM
@@ -28469,12 +28503,12 @@ const DamageNumbers = {
             // expensive canvas ops, and this fired on every hit)
             ctx.shadowBlur = 0;
 
-            // Outline
-            ctx.fillStyle = 'rgba(0,0,0,0.85)';
-            ctx.fillText(n.value, -1, 0);
-            ctx.fillText(n.value, 1, 0);
-            ctx.fillText(n.value, 0, -1);
-            ctx.fillText(n.value, 0, 1);
+            // Outline: um strokeText no lugar de 4 fillText deslocados
+            ctx.lineWidth = Math.max(2, n.baseSize * 0.18);
+            ctx.lineJoin = 'round';
+            ctx.miterLimit = 2;
+            ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+            ctx.strokeText(n.value, 0, 0);
 
             // Fill
             ctx.fillStyle = color;
@@ -35588,7 +35622,8 @@ const BossWings = (() => {
 })();
 
 // Passagens de sub-detalhe 48x48 para os 13 sprites de chefe (registradas em SpriteManager quando disponível).
-if (typeof SpriteManager !== 'undefined' && SpriteManager.registerDetail) {
+function _registerBossSpriteDetails() {
+    if (typeof SpriteManager === 'undefined' || !SpriteManager.registerDetail) return;
     const _bdPut = (g, x, y, ch) => { if (x >= 0 && y >= 0 && x < 48 && y < 48) g[y][x] = ch; };
     const _bdBox = g => {
         let top = 48, bot = -1, left = 48, right = -1;
@@ -35678,6 +35713,11 @@ if (typeof SpriteManager !== 'undefined' && SpriteManager.registerDetail) {
             _bossDetails[k](g48, b, row, anim);
         });
     }
+}
+if (typeof SpriteManager !== 'undefined') {
+    _registerBossSpriteDetails();
+} else if (window.__spritesReady) {
+    window.__spritesReady.then(_registerBossSpriteDetails).catch(function () {});
 }
 
 class VeilCrystal extends Entity {
@@ -37809,7 +37849,8 @@ const PetSystem = {
             const stgBonus = (this.getStage(mnt.type) - 1) * 0.06;
             m *= 1 + (mnt.data.mountSpeedBonus || 0.35) + stgBonus;
         } else if (this.has('horse')) {
-            const inCombat = p && (p.combatTimer || 0) > 0;
+            // Combate = atirou ou levou dano nos últimos 4 s (mesmo limite de _logInCombat)
+            const inCombat = p && (p.combatTimer || 0) < 240;
             if (!inCombat) m *= 1.10;
         }
         if (this.has('horse')) {
@@ -38017,7 +38058,7 @@ const PetSystem = {
         if (!player || !Array.isArray(pets) || !pets.length) return false;
         const pet = pets[idx || 0] || pets[0];
         if (!pet || !pet.alive) return false;
-        const safeRoom = (typeof _cachedAliveEnemies === 'number' && _cachedAliveEnemies === 0) && !(player.combatTimer > 0);
+        const safeRoom = (typeof _cachedAliveEnemies === 'number' && _cachedAliveEnemies === 0) && (player.combatTimer || 0) > 240;
         if (safeRoom) {
             const key = (dungeonLevel || 1) + ':' + (_storyRoom ? _storyRoom.i : 0);
             const rs = this._ensureRunState(pet.type);
@@ -38053,7 +38094,7 @@ const PetSystem = {
             }
             return;
         }
-        const safeRoom = (typeof _cachedAliveEnemies === 'number' && _cachedAliveEnemies === 0) && !(player.combatTimer > 0);
+        const safeRoom = (typeof _cachedAliveEnemies === 'number' && _cachedAliveEnemies === 0) && (player.combatTimer || 0) > 240;
         const od = (player.overdriveTimer || 0) > 0;
         const mnt = this.getMountedPet();
         const lang = (window.I18n && I18n.lang) ? I18n.lang : 'pt';
@@ -38707,7 +38748,7 @@ class Pet {
                 }
             }
 
-            const safeRoom = (typeof _cachedAliveEnemies === 'number' && _cachedAliveEnemies === 0) && !(player.combatTimer > 0);
+            const safeRoom = (typeof _cachedAliveEnemies === 'number' && _cachedAliveEnemies === 0) && (player.combatTimer || 0) > 240;
             if (!movedSpecial) {
                 if (safeRoom && distP < 120) {
                     this._idleAngle += 0.018;
@@ -53267,10 +53308,10 @@ Input.init();
     // updateViaCache:'none' makes the browser re-validate sw.js from the
     // network on every load, so a new release's worker is picked up fast.
     // When a new worker takes over (skipWaiting + clients.claim) the page is
-    // NOT reloaded blindly: navigation is network-first, so the HTML on
-    // screen is already current. The controllerchange handler reloads only
-    // when the page is behind the deployed worker (offline-cached page),
-    // at most once per session (see below).
+    // NOT reloaded blindly: navigation is cache-first with background
+    // revalidation. The controllerchange handler reloads only when the page
+    // is behind the deployed worker (offline-cached page), at most once per
+    // session (see below).
     // We also sweep leftover app caches from the page side (saves live in
     // localStorage and are never touched).
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
@@ -53299,9 +53340,9 @@ Input.init();
                 });
             navigator.serviceWorker.addEventListener('controllerchange', function() {
                 // Recarrega SOMENTE quando a pagina esta realmente atrasada.
-                // A navegacao e network-first, entao numa transicao de release
-                // o HTML que a pagina mostra ja e o novo: recarregar aqui seria
-                // so um segundo boot (o sintoma era "carrega 2 vezes").
+                // A navegacao e cache-first com revalidacao em segundo plano;
+                // o worker novo ja pre-cacheou o index antes de assumir. Recarregar
+                // aqui sem necessidade seria so um segundo boot ("carrega 2 vezes").
                 // Comparamos a versao do worker publicado (lida de sw.js sem
                 // cache) com a versao que a pagina declara. Se o worker for
                 // mais novo — caso de pagina vinda do cache offline — recarrega
@@ -53341,6 +53382,7 @@ Input.init();
        keep their existing look — MetaSystem.refreshClassCards grays the whole
        card (canvas included) via the card-level filter. */
     (function () {
+        function initClassPreviews() {
         var SM = window.SpriteManager, SR = window.SpriteRenderer;
         if (!SM || !SR || typeof document === 'undefined') return;
         var startScreen = document.getElementById('start-screen');
@@ -53441,6 +53483,9 @@ Input.init();
                 new MutationObserver(ensureRunning).observe(document.body, { attributes: true, attributeFilter: ['class'] });
             }
         }
+        }
+        if (window.__spritesReady) window.__spritesReady.then(initClassPreviews);
+        else initClassPreviews();
     })();
     </script>
     <script>

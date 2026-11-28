@@ -2585,6 +2585,15 @@ const SpriteManager = {
     _details: {},
     _heroDoll: null,
 
+    // Cache LRU das folhas de sprite. Cada tipo monta até 2 canvas de 29x8 tiles (1392x384 px,
+    // ~2,1 MB cada; ~4,3 MB por tipo já com a silhueta branca). Numa run longa o jogo passava
+    // de 20 tipos (~80-90 MB) até o Android matar o app por falta de memória. Com MAX_SHEETS só
+    // os tipos usados mais recentemente ficam montados; o resto é descartado e remontado sob
+    // demanda por sheetRow(), então a imagem continua a mesma. Ajuste o limite só aqui.
+    MAX_SHEETS: 10,
+    _sheetTick: 0,
+    _drawingType: null,
+
     registerDetail(type, fn) {
         if (type && typeof fn === 'function') this._details[type] = fn;
     },
@@ -2987,7 +2996,8 @@ const SpriteManager = {
                     if (typeof window !== 'undefined' && window.CanvasRecovery) CanvasRecovery.watch(c, 'folha hero-paperdoll');
                     return c;
                 };
-                d = this._heroDoll = { color: mk(), white: mk(), rows: 0, sig: '', pal: null, gp: null };
+                // white entra lazy: só quando o herói levar dano (isHit) pela primeira vez
+                d = this._heroDoll = { color: mk(), white: null, rows: 0, sig: '', pal: null, gp: null };
             }
             if (d.sig !== sig) {
                 d.sig = sig;
@@ -2995,6 +3005,7 @@ const SpriteManager = {
                 d.gp = gp;
                 d.pal = this._buildHeroPalette(type, gp);
             }
+            if (white) this._ensureWhite(d);
             if (!(d.rows & (1 << row))) {
                 this._buildRow(type, row, d, d.pal, d.gp);
                 d.rows |= (1 << row);
@@ -3004,15 +3015,17 @@ const SpriteManager = {
         let e = this._sheets[type];
         if (!e) {
             const ts = this.tileSize;
-            const mk = () => {
-                const c = document.createElement('canvas'); c.width = ts * this.COLS; c.height = ts * 8;
-                if (window.CanvasRecovery) CanvasRecovery.watch(c, 'folha ' + type);
-                return c;
-            };
-            e = this._sheets[type] = { color: mk(), white: mk(), rows: 0 };
-            this.sprites[type] = e.color; this.spritesWhite[type] = e.white;
+            const c = document.createElement('canvas'); c.width = ts * this.COLS; c.height = ts * 8;
+            if (window.CanvasRecovery) CanvasRecovery.watch(c, 'folha ' + type);
+            // last já nasce como o mais recente: a eviction logo abaixo não pode levar este tipo
+            e = this._sheets[type] = { color: c, white: null, rows: 0, last: ++this._sheetTick };
+            this._evictSheets();
         }
+        this._touchSheet(type, e);
+        if (white) this._ensureWhite(e);
         if (!(e.rows & (1 << row))) { this._buildRow(type, row, e, null, null); e.rows |= (1 << row); }
+        this.sprites[type] = e.color;
+        if (e.white) this.spritesWhite[type] = e.white;
         return white ? e.white : e.color;
     },
 
@@ -3041,24 +3054,121 @@ const SpriteManager = {
             }
             ctx.putImageData(img, col * ts, row * ts);
         }
-        // versão branca desta direção: limpa a faixa antes e pinta de branco só onde há pixel
-        const wc = e.white.getContext('2d'), W = e.color.width;
-        wc.save();
-        wc.clearRect(0, row * ts, W, ts);
-        wc.beginPath(); wc.rect(0, row * ts, W, ts); wc.clip();
-        wc.drawImage(e.color, 0, row * ts, W, ts, 0, row * ts, W, ts);
-        wc.globalCompositeOperation = 'source-in';
-        wc.fillStyle = '#ffffff';
-        wc.fillRect(0, row * ts, W, ts);
-        wc.restore();
+        // versão branca desta direção (só existe quando o tipo já precisou dela; ver _ensureWhite)
+        if (e.white) {
+            const wc = e.white.getContext('2d'), W = e.color.width;
+            wc.save();
+            wc.clearRect(0, row * ts, W, ts);
+            wc.beginPath(); wc.rect(0, row * ts, W, ts); wc.clip();
+            wc.drawImage(e.color, 0, row * ts, W, ts, 0, row * ts, W, ts);
+            wc.globalCompositeOperation = 'source-in';
+            wc.fillStyle = '#ffffff';
+            wc.fillRect(0, row * ts, W, ts);
+            wc.restore();
+        }
+    },
+
+    // Marca o tipo como o mais recente do cache (LRU). Chamado a cada desenho e a cada linha
+    // montada, não só na criação da folha.
+    _touchSheet(type, e) {
+        e = e || this._sheets[type];
+        if (!e) return;
+        if (++this._sheetTick > 1e15) {
+            // reinicia a contagem sem perder a ordem relativa; na prática nunca chega aqui
+            this._sheetTick = 1;
+            for (const k in this._sheets) { const s = this._sheets[k]; if (s) s.last = 1; }
+        }
+        e.last = this._sheetTick;
+    },
+
+    // Cria o canvas branco (silhueta de dano) sob demanda: tipos que nunca recebem isHit não
+    // gastam esses ~2,1 MB. As direções já montadas são copiadas do colorido e pintadas de branco.
+    _ensureWhite(e) {
+        if (e.white) return e.white;
+        const ts = this.tileSize, W = ts * this.COLS;
+        const c = document.createElement('canvas'); c.width = W; c.height = ts * 8;
+        if (typeof window !== 'undefined' && window.CanvasRecovery) CanvasRecovery.watch(c, 'folha branca');
+        e.white = c;
+        const wc = c.getContext('2d');
+        for (let row = 0; row < 8; row++) {
+            if (!(e.rows & (1 << row))) continue;
+            wc.save();
+            wc.beginPath(); wc.rect(0, row * ts, W, ts); wc.clip();
+            wc.drawImage(e.color, 0, row * ts, W, ts, 0, row * ts, W, ts);
+            wc.globalCompositeOperation = 'source-in';
+            wc.fillStyle = '#ffffff';
+            wc.fillRect(0, row * ts, W, ts);
+            wc.restore();
+        }
+        return c;
+    },
+
+    // Descarta uma folha do cache: zera width/height para o bitmap sair antes da coleta de lixo
+    // e apaga as referências. A próxima chamada de sheetRow() remonta o tipo do zero, sob demanda.
+    _dropSheet(type) {
+        const e = this._sheets[type];
+        if (!e) return;
+        if (e.color) { e.color.width = 0; e.color.height = 0; }
+        if (e.white) { e.white.width = 0; e.white.height = 0; }
+        delete this._sheets[type];
+        delete this.sprites[type];
+        delete this.spritesWhite[type];
+    },
+
+    // Mantém o cache dentro de MAX_SHEETS descartando o tipo menos usado recentemente. Nunca
+    // leva o tipo desenhado neste quadro nem o do herói em uso; se só sobrarem tipos presos,
+    // mantém o mais antigo e segue (passar do limite é melhor que desenhar sem sprite).
+    _evictSheets() {
+        let keys = Object.keys(this._sheets);
+        while (keys.length > this.MAX_SHEETS) {
+            const playerType = (typeof window !== 'undefined' && window.player) ? window.player.type : null;
+            let victim = null, oldest = Infinity;
+            for (let i = 0; i < keys.length; i++) {
+                const k = keys[i];
+                if (k === this._drawingType || k === playerType) continue;
+                const s = this._sheets[k];
+                if (!s) continue;
+                const last = (typeof s.last === 'number') ? s.last : 0;
+                if (last < oldest) { oldest = last; victim = k; }
+            }
+            if (!victim) return;
+            this._dropSheet(victim);
+            keys = Object.keys(this._sheets);
+        }
+    },
+
+    // Diagnóstico rápido por `window.__sheetStats()`: tipos montados agora e MB estimados.
+    _sheetStats() {
+        const ts = this.tileSize;
+        const perCanvas = ts * this.COLS * ts * 8 * 4; // bytes do bitmap RGBA
+        let canvases = 0;
+        const types = Object.keys(this._sheets);
+        for (let i = 0; i < types.length; i++) {
+            const s = this._sheets[types[i]];
+            if (s.color) canvases++;
+            if (s.white) canvases++;
+        }
+        if (this._heroDoll) {
+            if (this._heroDoll.color) canvases++;
+            if (this._heroDoll.white) canvases++;
+        }
+        return {
+            types: types,
+            count: types.length,
+            max: this.MAX_SHEETS,
+            canvases: canvases,
+            mb: Math.round(canvases * perCanvas / 10000) / 100
+        };
     },
 
     // Descarta as folhas montadas (os canvas podem ter perdido o conteúdo). sheetRow refaz
     // cada tipo e direção sob demanda; os dados decodificados (_auth) não são canvas e ficam.
     invalidate() {
+        Object.keys(this._sheets).forEach(k => this._dropSheet(k));
         this._sheets = {};
         this.sprites = {};
         this.spritesWhite = {};
+        this._drawingType = null;
         if (this._heroDoll) { this._heroDoll.rows = 0; this._heroDoll.sig = ''; }
     },
 
@@ -3120,7 +3230,10 @@ const SpriteManager = {
             col = A.idle[0] + (Math.floor((gt + phase) / (isHero ? 18 : 10)) % A.idle[1]);
         }
         const row = this.getDirIndex(ang);
+        // Protege o tipo deste quadro: a eviction do cache não pode levar a folha usada agora.
+        this._drawingType = type;
         const sheet = this.sheetRow(type, row, isHit);
+        if (!sheet) { this._drawingType = null; return; }
 
         const ix = (x | 0), iy = (y | 0);
         const d = Math.round(24 * sc);
@@ -3215,7 +3328,8 @@ const SpriteManager = {
         }
 
         // Sprite; na rolagem desenha 3 imagens residuais (versão branca) antes
-        const ghostSheet = (dodgeT >= 0) ? this.sheetRow(type, row, true) : sheet;
+        const ghostSheet = (dodgeT >= 0) ? (this.sheetRow(type, row, true) || sheet) : sheet;
+        this._drawingType = null; // a eviction pode voltar a agir depois do sprite deste quadro
         const passes = (dodgeT >= 0) ? 4 : 1;
         ctx.save();
         ctx.translate(Math.round(ix + pushX), Math.round(feetY + pushY + bobY));
@@ -3357,6 +3471,9 @@ const SpriteManager = {
         this.draw(ctx, cx, feetY - halfD, p.type, ft, false, angle, scale, state);
     }
 };
+
+// Diagnóstico do cache de folhas: window.__sheetStats() devolve tipos montados e MB estimados.
+if (typeof window !== 'undefined') window.__sheetStats = () => SpriteManager._sheetStats();
 
 // 48x48 sub-pixel detail passes for playable heroes and core enemies
 (() => {

@@ -1,51 +1,34 @@
-/* Krevathorn Service Worker — offline cache for the single-file game.
+/* Krevathorn Service Worker — cache offline do jogo web sem build.
  *
- * Strategy:
- *   - navigation (./, ./index.html): NETWORK-FIRST com timeout de 3,5 s quando há
- *     cópia em cache. A freshly deployed release reaches players as soon as this
- *     worker activates (activation happens via skipWaiting on install +
- *     clients.claim). The cache is the fallback when offline or when the network
- *     is too slow; the fetch keeps running and refreshes the cache. Without a
- *     cached copy the network is awaited with no timeout. This is what makes
- *     updates show automatically.
- *   - other same-origin GETs: stale-while-revalidate (cache-first, refresh in
- *     background) — the app is a single HTML file, so there is little else.
- *   - offline: the cache serves the game.
+ * Estratégia:
+ *   - precache só do ESSENCIAL (index.html + sprites.js + manifest + ícones). Antes
+ *     entravam aqui todo o art/ e cutscenes/ (>800 KB) e o './' junto com './index.html',
+ *     rebaixando o HTML de 3,4 MB duas vezes a cada release.
+ *   - ./art/ e ./cutscenes/ entram no cache sob demanda pelo handler de fetch
+ *     (stale-while-revalidate): o primeiro download é gravado no cache e as visitas
+ *     seguintes recebem do cache.
+ *   - navegação: cache-first. Com o documento em cache o jogo abre na hora (sem esperar
+ *     rede; offline não tem mais espera). A rede é consultada em segundo plano para
+ *     revalidar e atualizar o cache. Sem cópia em cache, rede e, falhando, o cache.
+ *   - demais GETs da mesma origem: stale-while-revalidate.
  *
- * Release procedure (keep the two in sync):
- *   - bump CACHE_VERSION here AND window.UPDATE_LOG.current in index.html to
- *     the same suffix (e.g. 'krevathorn-v10' / 'v10');
- *   - add a changelog entry to UPDATE_LOG.entries (the game announces new
- *     versions once, per user, via the "Novidades" panel);
- *   - the SW update itself is picked up fast because index.html registers with
- *     { updateViaCache: 'none' }, then skipWaiting + clients.claim take over
- *     and the page reloads once.
- * Save data lives in localStorage and is NEVER touched by this worker — only
- * Cache Storage entries with the krevathorn- prefix are cleaned on activate.
+ * Versão nova chega aos jogadores porque index.html registra com
+ * { updateViaCache: 'none' } e sonda a versão publicada em sw.js no controllerchange
+ * (recarregando uma vez quando o worker é mais novo): o worker novo, ao instalar,
+ * já pré-cacheia o index.html novo antes de assumir o controle.
+ * Save fica em localStorage e NUNCA é tocado por este worker — só entradas de
+ * Cache Storage com prefixo krevathorn- são limpas no activate, e só quando o cache
+ * atual está completo.
  */
 const CACHE_VERSION = 'krevathorn-v119';
 const CACHE_NAME = CACHE_VERSION;
-const APP_SHELL = ['./', './index.html', './sprites.js', './manifest.webmanifest',
-    './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png',
-    './cutscenes/opening-1.webp', './cutscenes/opening-2.webp',
-    './cutscenes/opening-3.webp', './cutscenes/opening-4.webp',
-    './cutscenes/prophecy-vael.webp', './cutscenes/boss-guardian.webp',
-    './cutscenes/boss-shadow_warden.webp', './cutscenes/boss-dark_lord.webp',
-    './cutscenes/boss-death_herald.webp', './cutscenes/boss-stone_colossus.webp',
-    './cutscenes/ending-blood.webp', './cutscenes/ending-freedom.webp', './cutscenes/ending-peace.webp',
-    './art/menu-bg.webp', './art/abyss-opening.webp', './art/camp-banner.webp',
-    './art/gameover-veil.webp', './art/win-surface.webp',
-    './art/biome-dungeon.webp', './art/biome-crypt.webp', './art/biome-lava.webp', './art/biome-forest.webp',
-    './art/hero-warrior.webp', './art/hero-rogue.webp', './art/hero-mage.webp', './art/hero-elf.webp',
-    './art/npc-guide.webp', './art/npc-merchant.webp', './art/npc-oracle.webp', './art/npc-eiran.webp',
-    './art/boss-shadow_warden.webp', './art/boss-dark_lord.webp', './art/boss-death_herald.webp',
-    './art/boss-stone_colossus.webp', './art/boss-specter.webp', './art/boss-soul_devourer.webp',
-    './art/boss-bone_lord.webp', './art/boss-corrupted.webp', './art/boss-deep_demon.webp',
-    './art/boss-magma_titan.webp', './art/boss-thorn_king.webp',
-    './art/relic-vampiro.webp', './art/relic-ventos.webp', './art/relic-pedra.webp', './art/relic-alma.webp',
-    './art/relic-regen.webp', './art/relic-trovao.webp', './art/relic-aguia.webp', './art/relic-espinhos.webp',
-    './art/relic-mirror.webp', './art/relic-explosao.webp', './art/relic-furia.webp', './art/relic-berserker.webp',
-    './art/relic-escudo_arcano.webp', './art/relic-oraculo.webp'];
+// Mínimo para jogar offline. Se algum destes faltar, o worker novo não assume o
+// controle e o cache antigo é preservado (rede ruim não deve custar o offline).
+const ESSENTIAL = ['./index.html', './sprites.js'];
+const APP_SHELL = ESSENTIAL.concat([
+    './manifest.webmanifest',
+    './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'
+]);
 
 // Pré-cache em itens independentes: `cache.addAll` é atômico e um único 404 deixava o
 // app inteiro sem pré-cache. Aqui cada item falha sozinho; o restante entra no cache.
@@ -57,40 +40,69 @@ function _precache(cache) {
     ));
 }
 
+// O cache atual tem o mínimo para jogar offline?
+function _essentialReady(cache) {
+    return Promise.all(ESSENTIAL.map((url) => cache.match(url)))
+        .then((hits) => hits.every(Boolean));
+}
+
 self.addEventListener('install', (event) => {
     event.waitUntil(
-        caches.open(CACHE_NAME).then(_precache)
-            .catch((err) => { console.warn('[sw] pré-cache falhou na instalação; segue sem pré-cache (navegação é network-first):', err); })
-            .then(() => self.skipWaiting())
+        // Não espera os 64 downloads de antes: ativa assim que o essencial entra.
+        caches.open(CACHE_NAME)
+            .then((cache) => _precache(cache).then(() => _essentialReady(cache)))
+            .catch((err) => {
+                console.warn('[sw] pré-cache falhou na instalação:', err);
+                return false;
+            })
+            .then((ready) => {
+                if (!ready) {
+                    // Sem o essencial o worker fica em espera: sem skipWaiting, sem claim,
+                    // e o worker/cache antigos continuam servindo o jogo.
+                    console.warn('[sw] essencial fora do cache; ativação adiada e cache anterior preservado');
+                    return;
+                }
+                return self.skipWaiting();
+            })
     );
 });
 
 self.addEventListener('activate', (event) => {
     event.waitUntil(
-        caches.keys()
-            .then((keys) => Promise.all(keys
-                .filter((k) => k.indexOf('krevathorn-') === 0 && k !== CACHE_NAME)
-                .map((k) => caches.delete(k))))
-            .then(() => self.clients.claim())
+        caches.open(CACHE_NAME)
+            .then(_essentialReady)
+            .catch(() => false)
+            .then((ready) => {
+                if (!ready) {
+                    // Cache atual incompleto: melhor servir uma versão velha do que nenhuma.
+                    console.warn('[sw] cache atual incompleto no activate; caches antigos preservados');
+                    return;
+                }
+                return caches.keys()
+                    .then((keys) => Promise.all(keys
+                        .filter((k) => k.indexOf('krevathorn-') === 0 && k !== CACHE_NAME)
+                        .map((k) => caches.delete(k))))
+                    .then(() => self.clients.claim());
+            })
     );
 });
 
-const NAVIGATION_TIMEOUT_MS = 3500;
-
+// Documento do jogo: tenta a própria URL e './index.html' direto, sem varrer o cache.
 function cachedNavigation(req) {
-    // O documento é sempre index.html (ou './'): tenta esses dois direto antes de varrer
-    // todas as chaves do cache, que era um reduce sequencial e atrasava a resposta offline.
     return caches.match(req)
-        .then((hit) => hit || caches.match('./index.html'))
-        .then((hit) => hit || caches.match('./'))
-        .then((hit) => hit || APP_SHELL.reduce((found, key) => found.then((f) => f || caches.match(key)), Promise.resolve(undefined)));
+        .then((hit) => hit || caches.match('./index.html'));
 }
 
-function navigationResponse(req, network) {
-    return cachedNavigation(req).catch(() => undefined).then((cached) => {
-        if (!cached) return network.catch(() => Response.error());
-        const timeout = new Promise((resolve) => setTimeout(() => resolve(cached), NAVIGATION_TIMEOUT_MS));
-        return Promise.race([network.catch(() => cached), timeout]);
+// Rede + escrita no cache quando vier 200 (revalidação em segundo plano).
+function revalidate(req) {
+    return fetch(req).then((res) => {
+        if (res && res.ok && (res.type === 'basic' || res.type === 'default')) {
+            const clone = res.clone();
+            return caches.open(CACHE_NAME)
+                .then((cache) => cache.put(req, clone))
+                .then(() => res);
+        }
+        return res;
     });
 }
 
@@ -104,35 +116,30 @@ self.addEventListener('fetch', (event) => {
         url.pathname === '/' || /\/index\.html$/.test(url.pathname);
 
     if (isNavigation) {
-        // Network-first: new deployments must reach players as soon as the
-        // refreshed worker is active. With a cached copy, a slow network
-        // (lie-fi) yields to the cache after NAVIGATION_TIMEOUT_MS, while the
-        // fetch keeps running in the background to refresh the cache.
-        let storing = Promise.resolve();
-        const network = fetch(req).then((res) => {
-            if (res && res.ok && (res.type === 'basic' || res.type === 'default')) {
-                const clone = res.clone();
-                storing = caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
-            }
-            return res;
-        });
-        event.waitUntil(network.then(() => storing, () => {}));
-        event.respondWith(navigationResponse(req, network));
+        // Cache-first: resposta imediata quando já há documento em cache. A rede segue
+        // em segundo plano (waitUntil) revalidando; a atualização de versão chega pelo
+        // worker novo, que pré-cacheia o index antes de assumir (ver cabeçalho).
+        const network = revalidate(req);
+        // Registrado aqui (e não dentro do respondWith) para a revalidação sobreviver
+        // ao fim do evento quando a resposta veio do cache.
+        event.waitUntil(network.catch(() => {}));
+        event.respondWith(
+            cachedNavigation(req).then((cached) => {
+                if (cached) return cached;
+                // Primeira visita (ou cache vazio): rede e, falhando, o que houver.
+                return network.catch(() => cachedNavigation(req).then((hit) => hit || Response.error()));
+            })
+        );
         return;
     }
 
-    // Stale-while-revalidate for everything else.
+    // Stale-while-revalidate para tudo o mais. É por aqui que art/ e cutscenes/
+    // entram no cache sob demanda: o primeiro download grava a resposta, e as
+    // visitas seguintes servem do cache. (Na primeiríssima visita, antes do
+    // clients.claim, um asset pedido pode não ser gravado; no load seguinte é.)
     event.respondWith(
         caches.match(req).then((cached) => {
-            const network = fetch(req)
-                .then((res) => {
-                    if (res && res.ok && (res.type === 'basic' || res.type === 'default')) {
-                        const clone = res.clone();
-                        caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
-                    }
-                    return res;
-                })
-                .catch(() => cached); // offline: fall back to cache
+            const network = revalidate(req).catch(() => cached); // offline: cai no cache
             return cached || network;
         })
     );
