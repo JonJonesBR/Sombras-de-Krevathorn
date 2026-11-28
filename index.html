@@ -4472,6 +4472,8 @@ const I18n = {
         'update.entry.v119.l2': 'Tochas com fogo animado nas laterais dos painéis; com "Menos movimento" ativado ou gráficos em Baixa, ficam paradas.',
         'update.entry.v119.l3': 'Botão de fechar mais fácil de ver em todos os painéis.',
         'update.entry.v119.l4': 'O menu de tutorial agora tem um botão X para voltar ao menu principal.',
+        'update.entry.v122.title': 'v122 - Correção na entrada de chefes',
+        'update.entry.v122.l1': 'Corrigido o erro visual que aparecia ao entrar no piso do chefe durante a vinheta de abertura.',
         'update.entry.v121.title': 'v121 - Interface conceitual e menos custo',
         'update.entry.v121.l1': 'HUD, ações, minimapa, cartões, diálogos e telas de fim agora usam a moldura de pedra, latão e gemas dos menus.',
         'update.entry.v121.l2': 'A cromática copia o cenário na resolução automática e efeitos de luz sem uso foram removidos: menos trabalho no celular.',
@@ -6917,6 +6919,8 @@ const I18n = {
         'update.entry.v119.l2': 'Torches with animated fire on the sides of the panels; with "Less motion" on or graphics on Low, they stay still.',
         'update.entry.v119.l3': 'Close button easier to see on all panels.',
         'update.entry.v119.l4': 'The tutorial menu now has an X button to go back to the main menu.',
+        'update.entry.v122.title': 'v122 - Boss floor intro fix',
+        'update.entry.v122.l1': 'Fixed the visual error that appeared when entering a boss floor during the spawn vignette.',
         'update.entry.v121.title': 'v121 - Concept interface and lower cost',
         'update.entry.v121.l1': 'HUD, actions, minimap, cards, dialogs and end screens now share the stone, brass and gem frame from the menus.',
         'update.entry.v121.l2': 'Chromatic aberration now copies the scene at automatic resolution and unused light effects are gone: less work on phones.',
@@ -9362,6 +9366,8 @@ const I18n = {
         'update.entry.v119.l2': 'Antorchas con fuego animado a los lados de los paneles; con "Menos movimiento" activado o gráficos en Baja, quedan quietas.',
         'update.entry.v119.l3': 'Botón de cerrar más fácil de ver en todos los paneles.',
         'update.entry.v119.l4': 'El menú de tutorial ahora tiene un botón X para volver al menú principal.',
+        'update.entry.v122.title': 'v122 - Corrección en la entrada de jefes',
+        'update.entry.v122.l1': 'Corregido el error visual que aparecía al entrar al piso del jefe durante la viñeta de aparición.',
         'update.entry.v121.title': 'v121 - Interfaz conceptual y menos costo',
         'update.entry.v121.l1': 'HUD, acciones, minimapa, tarjetas, diálogos y pantallas finales usan el marco de piedra, latón y gemas de los menús.',
         'update.entry.v121.l2': 'La aberración cromática copia la escena con resolución automática y se quitaron efectos de luz sin uso: menos trabajo en el móvil.',
@@ -27005,6 +27011,7 @@ const ScreenEffects = {
                 ctx.restore();
             }
             // Low-HP red pulse vignette
+            const _lowHp = typeof player !== 'undefined' && player && player.alive && player.maxHp > 0 && player.hp < player.maxHp * 0.30;
             if (_lowHp) {
                 const danger = 1 - player.hp / (player.maxHp * 0.30);
                 const pulse = (window.GameSettings && GameSettings.reducedMotion) ? 0.6 : 0.5 + Math.sin(gameTime * 0.1) * 0.5;
@@ -51641,8 +51648,11 @@ Input.init();
        current MUST stay in sync with the SW CACHE_VERSION suffix (sw.js).
     */
     window.UPDATE_LOG = {
-        current: 'v121',
+        current: 'v122',
         entries: [
+            { v: 'v122', date: '2026-11-28', titleKey: 'update.entry.v122.title', title: 'v122 — Correção na entrada de chefes',
+              linesKeys: ['update.entry.v122.l1'],
+              lines: ['Corrigido o erro visual que aparecia ao entrar no piso do chefe durante a vinheta de abertura.'] },
             { v: 'v121', date: '2026-11-28', titleKey: 'update.entry.v121.title', title: 'v121 — Interface conceitual e menos custo',
               linesKeys: ['update.entry.v121.l1', 'update.entry.v121.l2', 'update.entry.v121.l3'],
               lines: ['HUD, ações, minimapa, cartões, diálogos e telas de fim agora usam a moldura de pedra, latão e gemas dos menus.',

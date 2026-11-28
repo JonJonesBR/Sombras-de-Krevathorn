@@ -20,7 +20,7 @@
  * Cache Storage com prefixo krevathorn- são limpas no activate, e só quando o cache
  * atual está completo.
  */
-const CACHE_VERSION = 'krevathorn-v121';
+const CACHE_VERSION = 'krevathorn-v122';
 const CACHE_NAME = CACHE_VERSION;
 // Mínimo para jogar offline. Se algum destes faltar, o worker novo não assume o
 // controle e o cache antigo é preservado (rede ruim não deve custar o offline).
