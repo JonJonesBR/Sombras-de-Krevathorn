@@ -2708,6 +2708,34 @@ const StorageManager = {
         try { localStorage.removeItem(key); } catch(e) {}
     },
 
+    // Chaves dinâmicas (um registro por dia/semente) crescem sem limite: mantém 30 dias.
+    pruneDynamicKeys() {
+        return Debug.safe(() => {
+            const limite = new Date();
+            limite.setDate(limite.getDate() - 30);
+            const corteData = limite.getFullYear() + '-' + String(limite.getMonth() + 1).padStart(2, '0') + '-' + String(limite.getDate()).padStart(2, '0');
+            const corteTempo = limite.getTime();
+            let removidas = 0;
+            for (let i = localStorage.length - 1; i >= 0; i--) {
+                const chave = localStorage.key(i);
+                if (!chave) continue;
+                let antiga = false;
+                if (/^daily_\d{4}-\d{2}-\d{2}$/.test(chave)) {
+                    antiga = chave.slice(6) < corteData;
+                } else if (/^krev_ghost_\d+$/.test(chave)) {
+                    try {
+                        const dados = JSON.parse(localStorage.getItem(chave));
+                        antiga = !dados || typeof dados.t !== 'number' || dados.t < corteTempo;
+                    } catch (e) { antiga = true; }
+                }
+                if (antiga) {
+                    try { localStorage.removeItem(chave); removidas++; } catch (e) {}
+                }
+            }
+            return removidas;
+        }, 'Storage.pruneDynamicKeys', 0);
+    },
+
     // Migrations: version -> version+1
     MIGRATIONS: {
         // v1 -> v2: Add _version field and _migratedAt timestamp
@@ -2773,13 +2801,29 @@ const StorageManager = {
         }, `Storage.get(${storeName})`, this._cloneDefaults(storeName));
     },
 
+    // Armazenamento cheio ou bloqueado: avisa uma vez por sessão, sem interromper o jogo.
+    _warnStorageFull(storeName) {
+        if (this._storageFullWarned) return;
+        this._storageFullWarned = true;
+        Debug.warn('Storage: falha ao gravar ' + storeName);
+        if (typeof showToast === 'function') {
+            showToast(window.I18n ? I18n.t('save.storageFull') : 'Não foi possível salvar: armazenamento cheio ou bloqueado.', 'error');
+        }
+    },
+
     // Core save with version stamp
     set(storeName, data) {
         return Debug.safe(() => {
             data._version = this.CURRENT_VERSION;
             const key = this._getKey(storeName);
-            localStorage.setItem(key, JSON.stringify(data));
-        }, `Storage.set(${storeName})`);
+            try {
+                localStorage.setItem(key, JSON.stringify(data));
+                return true;
+            } catch (e) {
+                this._warnStorageFull(storeName);
+                return false;
+            }
+        }, `Storage.set(${storeName})`, false);
     },
 
     // Check if store exists
@@ -26146,6 +26190,7 @@ const DailyChallenge = {
 };
 
 DailyChallenge.init();
+StorageManager.pruneDynamicKeys();
 window.DailyChallenge = DailyChallenge;
 
 
@@ -38016,7 +38061,7 @@ window.GhostReplay = {
         if (!key || this._rec.length < 2) return;
         try {
             const cls = (typeof player !== 'undefined' && player) ? player.type : 'warrior';
-            localStorage.setItem(key, JSON.stringify({ c: cls, f: this._rec }));
+            localStorage.setItem(key, JSON.stringify({ c: cls, f: this._rec, t: Date.now() }));
         } catch (e) {}
     },
 
