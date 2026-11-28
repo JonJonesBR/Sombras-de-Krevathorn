@@ -3229,6 +3229,22 @@ const SaveSystem = {
         return Debug.safe(() => localStorage.getItem(this.BAK_KEY) !== null, 'SaveSystem.hasBackup', false);
     },
 
+    restoreBackup() {
+        return Debug.safe(() => {
+            const raw = localStorage.getItem(this.BAK_KEY);
+            if (!raw) return false;
+            const data = JSON.parse(raw);
+            const prepared = this.prepare(data);
+            localStorage.setItem(this.KEY, JSON.stringify(prepared));
+            try { localStorage.removeItem(this.BAK_KEY); } catch (e) {}
+            return true;
+        }, 'SaveSystem.restoreBackup', false);
+    },
+
+    clearBackup() {
+        return Debug.safe(() => { localStorage.removeItem(this.BAK_KEY); }, 'SaveSystem.clearBackup');
+    },
+
     clear() {
         return Debug.safe(() => { localStorage.removeItem(this.KEY); }, 'SaveSystem.clear');
     },
@@ -5492,6 +5508,13 @@ const I18n = {
             'log.saveImported': 'Save importado! Reinicie a run para aplicar.',
             'log.saveInvalid': 'Save inválido ou incompatível; o arquivo atual foi preservado.',
             'log.saveBackup': 'Uma cópia do arquivo danificado ficou guardada no aparelho.',
+            'log.saveRestored': 'Backup do save restaurado!',
+            'log.saveBackupCorrupt': 'Não foi possível restaurar o backup: arquivo danificado.',
+            'ui.restoreBackup': 'Restaurar Backup',
+            'log.warCry': ' GRITO DE GUERRA!',
+            'log.groundSlam': ' GOLPE SÍSMICO!',
+            'log.arrowStorm': ' TEMPESTADE DE FLECHAS!',
+            'log.arrowBarrage': ' SARAIVADA DE FLECHAS!',
             'scene.rewardFailed': 'A recompensa não foi aplicada por inteiro; a cena foi encerrada.',
             'log.equipped': 'Equipou: ',
             'log.soldPrefix': 'Vendeu por ',
@@ -7930,6 +7953,13 @@ const I18n = {
             'log.saveImported': 'Save imported! Restart the run to apply.',
             'log.saveInvalid': 'Save is invalid or incompatible; the current file was preserved.',
             'log.saveBackup': 'A copy of the damaged file was kept on this device.',
+            'log.saveRestored': 'Save backup restored!',
+            'log.saveBackupCorrupt': 'Could not restore backup: damaged file.',
+            'ui.restoreBackup': 'Restore Backup',
+            'log.warCry': ' WAR CRY!',
+            'log.groundSlam': ' GROUND SLAM!',
+            'log.arrowStorm': ' ARROW STORM!',
+            'log.arrowBarrage': ' ARROW BARRAGE!',
             'scene.rewardFailed': 'The reward was not fully applied; the scene was closed.',
             'log.equipped': 'Equipped: ',
             'log.soldPrefix': 'Sold for ',
@@ -10367,6 +10397,13 @@ const I18n = {
             'log.saveImported': '¡Partida importada! Reinicia la run para aplicarla.',
             'log.saveInvalid': 'La partida no es válida o compatible; se conservó el archivo actual.',
             'log.saveBackup': 'Se guardó una copia del archivo dañado en este dispositivo.',
+            'log.saveRestored': '¡Respaldo de partida restaurado!',
+            'log.saveBackupCorrupt': 'No se pudo restaurar el respaldo: archivo dañado.',
+            'ui.restoreBackup': 'Restaurar Respaldo',
+            'log.warCry': ' ¡GRITO DE GUERRA!',
+            'log.groundSlam': ' ¡GOLPE SÍSMICO!',
+            'log.arrowStorm': ' ¡TORMENTA DE FLECHAS!',
+            'log.arrowBarrage': ' ¡LLUVIA DE FLECHAS!',
             'scene.rewardFailed': 'La recompensa no se aplicó por completo; la escena se cerró.',
             'log.equipped': 'Equipado: ',
             'log.soldPrefix': 'Vendido por ',
@@ -18235,6 +18272,21 @@ window._importSaveConfirm = function() {
     if (window.addLog) addLog(window.I18n ? I18n.t('log.saveImported') : 'Save importado! Reinicie a run para aplicar.');
     window._refreshContinueButton && window._refreshContinueButton();
     return true;
+};
+window._restoreSaveBackup = function() {
+    if (!window.SaveSystem || !SaveSystem.hasBackup()) return false;
+    if (SaveSystem.restoreBackup()) {
+        const msg = window.I18n ? I18n.t('log.saveRestored') : 'Backup do save restaurado!';
+        if (typeof showToast === 'function') showToast(msg, 'success');
+        if (window.addLog) addLog(msg);
+        window._refreshContinueButton && window._refreshContinueButton();
+        if (window.SettingsUI && SettingsUI.open && typeof SettingsUI.render === 'function') SettingsUI.render();
+        return true;
+    }
+    const errMsg = window.I18n ? I18n.t('log.saveBackupCorrupt') : 'Não foi possível restaurar o backup: arquivo danificado.';
+    if (typeof showToast === 'function') showToast(errMsg, 'error');
+    if (window.addLog) addLog(errMsg);
+    return false;
 };
 (function() {
     const overlay = document.getElementById('save-import-overlay');
@@ -39429,7 +39481,7 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
                     }
                 }
             }
-            shake = CONFIG.SHAKE_BOSS_SPAWN; addLog(this.skills.ult1 ? " WAR CRY!" : " GROUND SLAM!");
+            shake = CONFIG.SHAKE_BOSS_SPAWN; addLog(this.skills.ult1 ? I18n.t('log.warCry') : I18n.t('log.groundSlam'));
             // Terremoto (v56): o slam dá um segundo pulso com atraso
             if(this.skills.quake) this._schedulePulse(this.x, this.y, Math.max(1, Math.floor(CONFIG.WARRIOR_SLAM_DAMAGE * CONFIG.SKILL_PULSE_MULT)), '#ff8800');
             if(this.skills.berserk) {
@@ -39479,7 +39531,7 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
                     }
                 }
             }
-            spawnParticles(this.x, this.y, '#33ff33', 25, 5); SND.play(600, 'square', 0.1, 0.25); SND.schedule(() => SND.play(800, 'square', 0.08, 0.2), 60); shake = 5; addLog(this.skills.ult1 ? " ARROW STORM!" : " ARROW BARRAGE!");
+            spawnParticles(this.x, this.y, '#33ff33', 25, 5); SND.play(600, 'square', 0.1, 0.25); SND.schedule(() => SND.play(800, 'square', 0.08, 0.2), 60); shake = 5; addLog(this.skills.ult1 ? I18n.t('log.arrowStorm') : I18n.t('log.arrowBarrage'));
             ScreenEffects.specialFX(this.x, this.y, '#33ff33', 150, 'spokes', 3, 6);
             if(this.skills.deathmark) {
                 const markRangeSq = 300 * 300;
@@ -44039,6 +44091,8 @@ var SettingsUI = {
                             <button type="button" id="settings-import-btn" data-sk="data-import" class="${segCls(false)}"
                                 onclick="if(window.SaveSystem) window._openSaveImport(this); event.stopPropagation();">${T('ui.importSave', 'Importar Save')}</button>
                         </div>
+                        ${(window.SaveSystem && SaveSystem.hasBackup()) ? `<button type="button" id="settings-restore-bak-btn" data-sk="data-restore-bak" class="${segCls(false)} w-full mb-3"
+                            onclick="if(window.SaveSystem) window._restoreSaveBackup(); event.stopPropagation();">${T('ui.restoreBackup', 'Restaurar Backup')}</button>` : ''}
                         ${PWAInstall.html(T)}
                     </section>
 

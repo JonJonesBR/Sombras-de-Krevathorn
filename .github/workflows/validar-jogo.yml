@@ -123,10 +123,27 @@ jobs:
           checarI18n();
 
           // --- 4) Paridade CACHE_VERSION (sw.js) x UPDATE_LOG.current (index.html) ---
-          const sw = fs.readFileSync('sw.js', 'utf8').match(/CACHE_VERSION\s*=\s*['"]krevathorn-(v\d+)['"]/);
+          const swSrc = fs.readFileSync('sw.js', 'utf8');
+          const sw = swSrc.match(/CACHE_VERSION\s*=\s*['"]krevathorn-(v\d+)['"]/);
           const cur = html.match(/UPDATE_LOG\s*=\s*\{[\s\S]*?current:\s*['"](v\d+)['"]/);
           console.log('sw.js:', sw && sw[1], '| index.html:', cur && cur[1]);
           if (!sw || !cur || sw[1] !== cur[1]) falha('versão dessincronizada entre sw.js e index.html');
+
+          // --- 5) Arquivos de ESSENTIAL e APP_SHELL do sw.js existem no disco ---
+          try {
+            const swShell = vm.runInNewContext(swSrc + '\n;({ ESSENTIAL, APP_SHELL })', {
+              self: { addEventListener() {} }, caches: {}
+            });
+            if (!Array.isArray(swShell.ESSENTIAL) || !swShell.ESSENTIAL.length) falha('ESSENTIAL ausente ou vazio no sw.js');
+            if (!Array.isArray(swShell.APP_SHELL) || !swShell.APP_SHELL.length) falha('APP_SHELL ausente ou vazio no sw.js');
+            else {
+              const faltando = swShell.APP_SHELL.filter((u) => typeof u !== 'string' || !fs.existsSync(u));
+              console.log('APP_SHELL:', swShell.APP_SHELL.length, 'arquivos, faltando:', faltando.length);
+              if (faltando.length) falha('APP_SHELL do sw.js aponta para arquivo inexistente: ' + faltando.join(', '));
+            }
+          } catch (e) {
+            falha('erro ao ler APP_SHELL do sw.js: ' + e.message);
+          }
 
           if (falhas.length) process.exit(1);
           JS
