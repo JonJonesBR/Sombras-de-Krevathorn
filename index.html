@@ -814,6 +814,55 @@ body.reduce-motion .glass-panel::before,body.reduce-motion .glass-panel::after,b
 #game-dialog-title{margin-right:10px!important}
 #game-dialog-title::before,#game-dialog-title::after{width:8px;height:8px;margin-top:-4px;background:linear-gradient(135deg,#f0d690,#8a6428);border:1px solid #2a1c0a}
 #game-dialog-title::before{left:-5px}#game-dialog-title::after{right:-5px}
+
+/* ===== Pele conceitual compacta: HUD, ações, minimapa e cartões de jogo =====
+   Reaproveita os tokens v119 sem o peso dos painéis grandes: pedra escura,
+   moldura de ferro/latão e gemas apenas nos pontos de leitura. Nenhuma nova
+   animação e nenhum backdrop-filter entram na hierarquia do HUD. */
+#hud-left{position:relative!important;padding:4px 6px 5px!important;border:2px solid transparent!important;border-radius:10px!important;background:linear-gradient(180deg,rgba(45,40,54,.92),rgba(18,14,26,.96)) padding-box,var(--k-frame) border-box!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.72),inset 0 1px 0 rgba(255,236,190,.12),0 3px 0 rgba(0,0,0,.45),0 5px 14px rgba(0,0,0,.32)!important}
+#hud-left::before{content:"";position:absolute;left:-5px;top:7px;width:9px;height:9px;transform:rotate(45deg);background:var(--k-gem);border:1px solid #c9a24a;box-shadow:0 0 7px rgba(170,100,255,.65);pointer-events:none;z-index:2}
+.hp-container{height:20px!important;border:2px solid transparent!important;border-radius:7px!important;background:linear-gradient(180deg,#08060d,#1a0c14) padding-box,linear-gradient(180deg,#7a5a26,#e6c677 42%,#5a3d16) border-box!important;box-shadow:inset 0 2px 4px rgba(0,0,0,.85),0 1px 0 rgba(255,255,255,.08)!important}
+#health-bar{background:linear-gradient(90deg,#7a0d12,#c0392b 42%,#ff6b5a 82%,#ffb08a)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -2px 3px rgba(0,0,0,.32),0 0 10px rgba(230,57,70,.4)!important}
+#health-trail{background:rgba(120,18,28,.62)!important}
+.hp-label{font-variant-numeric:tabular-nums;letter-spacing:.06em!important}
+#dungeon-progress{background:linear-gradient(180deg,rgba(44,36,52,.94),rgba(18,14,24,.94))!important;border:1.5px solid #8a6a3a!important;border-radius:6px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 2px 0 rgba(0,0,0,.4)!important}
+#dp-floor{color:#ffd98a!important}
+#difficulty-badge,#level-badge{border:1.5px solid transparent!important;border-radius:6px!important;background:linear-gradient(180deg,#3a3040,#1b1424) padding-box,var(--k-steel) border-box!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 0 rgba(0,0,0,.4)!important;color:#eadfff!important;text-shadow:0 1px 2px #000!important}
+#boss-hp-container{background:linear-gradient(180deg,rgba(42,32,50,.92),rgba(16,11,22,.94)) padding-box,var(--k-frame) border-box!important;border:2px solid transparent!important;border-radius:9px!important;padding:4px 8px!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.7),0 3px 0 rgba(0,0,0,.5),0 6px 16px rgba(0,0,0,.4)!important}
+#boss-name{color:#ffb3a0!important;text-shadow:0 1px 2px #000,0 0 8px rgba(255,80,60,.5)!important}
+#minimap-container{padding:3px!important;border:3px solid transparent!important;border-radius:10px!important;overflow:visible!important;background:radial-gradient(circle at 30% 20%,rgba(120,64,200,.2),transparent 58%),linear-gradient(180deg,#241d2e,#100c18) padding-box,var(--k-frame) border-box!important;box-shadow:inset 0 0 0 1px #c9a24a,inset 0 0 0 3px rgba(0,0,0,.7),0 3px 0 rgba(0,0,0,.5),0 6px 16px rgba(0,0,0,.42)!important}
+#minimap-container::before,#minimap-container::after{content:"";position:absolute;width:9px;height:9px;transform:rotate(45deg);background:var(--k-gem);border:1px solid #c9a24a;box-shadow:0 0 6px rgba(170,100,255,.7);pointer-events:none;z-index:2}
+#minimap-container::before{left:-5px;top:-5px}
+#minimap-container::after{right:-5px;bottom:-5px}
+#minimapCanvas{border-radius:7px;background:#0d0914;display:block}
+.action-btn.dodge,.action-btn.dodge:active{border:3px solid transparent!important;background:radial-gradient(circle at 34% 28%,rgba(52,140,86,.95),rgba(12,26,20,.98) 72%) padding-box,var(--k-frame) border-box!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -8px 14px rgba(0,0,0,.3),0 3px 0 rgba(0,0,0,.55),0 0 12px rgba(74,222,128,.22)!important}
+.action-btn.special,.action-btn.special:active{border:3px solid transparent!important;background:radial-gradient(circle at 34% 28%,rgba(138,74,32,.95),rgba(30,14,12,.98) 72%) padding-box,var(--k-frame) border-box!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -8px 14px rgba(0,0,0,.3),0 3px 0 rgba(0,0,0,.55),0 0 12px rgba(255,170,68,.22)!important}
+.action-btn.tech,.action-btn.tech:active{border:3px solid transparent!important;background:radial-gradient(circle at 34% 28%,rgba(48,74,138,.95),rgba(14,12,30,.98) 72%) padding-box,var(--k-frame) border-box!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -8px 14px rgba(0,0,0,.3),0 3px 0 rgba(0,0,0,.55),0 0 12px rgba(112,214,255,.22)!important}
+.util-btn{border:2px solid transparent!important;border-radius:9px!important;background:linear-gradient(180deg,#3a3040,#1b1424) padding-box,var(--k-frame) border-box!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 0 rgba(0,0,0,.5)!important}
+#bottom-controls > div:nth-child(2){border:2px solid transparent!important;border-radius:10px!important;padding:3px!important;background:linear-gradient(180deg,rgba(42,34,50,.9),rgba(16,12,24,.92)) padding-box,var(--k-frame) border-box!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.5)!important}
+#currency-display > div{border:1.5px solid transparent!important;border-radius:7px!important;background:linear-gradient(180deg,#3a3040,#1b1424) padding-box,var(--k-frame) border-box!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 2px 0 rgba(0,0,0,.45)!important}
+#minimap-toggle-btn{border:1.5px solid transparent!important;border-radius:7px!important;background:linear-gradient(180deg,#3a3040,#1b1424) padding-box,var(--k-frame) border-box!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 2px 0 rgba(0,0,0,.45)!important}
+#run-objective > div:first-child{border:2px solid transparent!important;border-radius:7px!important;background:linear-gradient(180deg,rgba(44,36,52,.94),rgba(16,12,24,.94)) padding-box,var(--k-frame) border-box!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.45)!important}
+#run-objective > div:last-child{height:4px!important;background:rgba(8,5,14,.88)!important;border:1px solid rgba(201,162,74,.5)!important;border-radius:3px!important}
+#achievement-toast > div,#equip-card-inner{border:2px solid transparent!important;border-radius:10px!important;background:radial-gradient(120% 60% at 50% 0%,rgba(120,64,200,.2),transparent 64%),linear-gradient(180deg,rgba(36,28,46,.97),rgba(14,10,22,.98)) padding-box,var(--k-frame) border-box!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.65),0 3px 0 rgba(0,0,0,.5),0 8px 22px rgba(0,0,0,.5)!important}
+
+/* Telas de fim, recompensas e faixas narrativas fora dos painéis */
+#game-over-screen > .glass-panel,#win-screen > .glass-panel,#continue-screen > .glass-panel,#boss-reward-overlay > .glass-panel{border-width:6px!important;border-radius:12px!important}
+#game-over-screen .go-stats-table td,#win-screen .go-stats-table td{border-bottom-color:rgba(201,162,74,.28)!important;color:#cfc3e0!important}
+#game-over-screen .go-stats-table td:last-child,#win-screen .go-stats-table td:last-child{color:#ffd86b!important}
+.grade-badge{border:2px solid transparent!important;border-radius:8px!important;background:rgba(10,6,18,.78) padding-box,var(--k-frame) border-box!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.5)!important}
+#game-over-screen > .glass-panel button,#win-screen > .glass-panel button,#continue-screen > .glass-panel button,#boss-reward-overlay > .glass-panel button,#echo-card-overlay .ec-btn,#ending-confirm{border:2px solid transparent!important;border-radius:9px!important;background:linear-gradient(180deg,#40364a,#1c1528) padding-box,var(--k-frame) border-box!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 3px 0 rgba(0,0,0,.55)!important;color:#eadfff!important;text-shadow:0 1px 2px #000!important}
+#game-over-screen > .glass-panel #go-newrun-btn,#game-over-screen > .glass-panel #restart-btn,#boss-reward-overlay > .glass-panel #boss-reward-dismiss{background:linear-gradient(180deg,#5b2a2a,#2a1118) padding-box,var(--k-frame) border-box!important}
+#game-over-screen > .glass-panel #go-prestige-btn{background:linear-gradient(180deg,#5a3a1c,#2a1a10) padding-box,var(--k-frame) border-box!important;color:#ffd08a!important}
+#game-over-screen > .glass-panel #go-share-btn,#game-over-screen > .glass-panel #go-race-btn,#win-screen > .glass-panel #win-share-btn,#win-screen > .glass-panel #win-race-btn{background:linear-gradient(180deg,#29435e,#121d2c) padding-box,var(--k-steel) border-box!important;color:#bfe0ff!important}
+#continue-screen > .glass-panel #continue-btn,#pause-overlay > .glass-panel #pause-resume,#win-screen > .glass-panel #win-playagain-btn{background:linear-gradient(180deg,#1f7a55,#0b3f2d) padding-box,var(--k-frame) border-box!important;color:#eafff3!important}
+#floor-intro .fi-card{border:2px solid transparent!important;border-radius:10px!important;background:radial-gradient(120% 60% at 50% 0%,rgba(120,64,200,.2),transparent 62%),linear-gradient(180deg,rgba(42,34,50,.94),rgba(14,10,22,.96)) padding-box,var(--k-frame) border-box!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.65),0 3px 0 rgba(0,0,0,.5),0 8px 26px rgba(0,0,0,.5)!important}
+#fi-label{color:#ffd98a!important}
+#whisper-text{border:2px solid transparent!important;border-radius:9px!important;background:linear-gradient(180deg,rgba(36,28,46,.94),rgba(12,8,22,.96)) padding-box,var(--k-steel) border-box!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.6),0 3px 0 rgba(0,0,0,.45)!important}
+#boss-echo-ribbon .ber-card{border:2px solid transparent!important;border-radius:10px!important;background:linear-gradient(180deg,rgba(48,34,42,.95),rgba(16,10,20,.97)) padding-box,var(--k-frame) border-box!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.65),0 3px 0 rgba(0,0,0,.5),0 8px 24px rgba(0,0,0,.55)!important}
+#boss-echo-ribbon .ber-img{border-color:#c9a24a!important}
+#echo-card-overlay .ec-box{border:3px solid transparent!important;border-radius:12px!important;background:radial-gradient(120% 55% at 50% 0%,rgba(120,64,200,.22),transparent 62%),linear-gradient(180deg,#2d2438,#120d1e) padding-box,var(--k-frame) border-box!important;box-shadow:inset 0 0 0 2px rgba(0,0,0,.65),0 12px 36px rgba(0,0,0,.75)!important}
+.toast-stack > div{border:2px solid transparent!important;border-radius:9px!important;background:linear-gradient(180deg,rgba(42,34,50,.94),rgba(14,10,22,.96)) padding-box,var(--k-frame) border-box!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.6),0 3px 0 rgba(0,0,0,.45)!important}
 </style>
 
 </head>
@@ -24180,9 +24229,9 @@ class ActiveEvent {
             ctx.font = (bold ? 'bold ' : '') + s + 'px ' + COLORS.CANVAS_FONT;
             while (s > 9 && ctx.measureText(txt).width > W - 12) { s--; ctx.font = (bold ? 'bold ' : '') + s + 'px ' + COLORS.CANVAS_FONT; }
         };
-        ctx.globalAlpha = 0.8; ctx.fillStyle = '#000'; ctx.fillRect(x - W / 2, y, W, H);
-        ctx.strokeStyle = this.color; ctx.lineWidth = 2; ctx.strokeRect(x - W / 2, y, W, H);
-        ctx.globalAlpha = 1; ctx.fillStyle = this.color; ctx.textAlign = 'center';
+        ctx.globalAlpha = 1;
+        _kCanvasFrame(ctx, x - W / 2, y, W, H, 5, 'rgba(10,6,18,0.9)', '#c9a24a', null, false);
+        ctx.fillStyle = this.color; ctx.textAlign = 'center';
         fit(name, compact ? 11 : 13, true);
         ctx.fillText(name, x, y + 13);
         if (!compact) { ctx.fillStyle = '#fff'; fit(desc, 11, false); ctx.fillText(desc, x, y + 26); }
@@ -42220,15 +42269,9 @@ const NPCInteractionPanel = {
         ctx.save();
         ctx.fillStyle = 'rgba(6, 4, 14, 0.68)';
         ctx.fillRect(0, 0, screenW, screenH);
-        const bgGrad = ctx.createLinearGradient(panelX, panelY, panelX, panelY + panelH);
-        bgGrad.addColorStop(0, 'rgba(18, 12, 38, 0.96)');
-        bgGrad.addColorStop(1, 'rgba(8, 5, 18, 0.96)');
-        ctx.fillStyle = bgGrad;
-        ctx.strokeStyle = (this.npc && this.npc.color) ? this.npc.color : '#7c52d4';
-        ctx.lineWidth = 1.8;
-        _roundRect(ctx, panelX, panelY, panelW, panelH, 10);
-        ctx.fill();
-        ctx.stroke();
+        _kCanvasFrame(ctx, panelX, panelY, panelW, panelH, 10,
+            'rgba(16,12,26,0.96)', '#c9a24a',
+            (this.npc && this.npc.color) || '#b878ff', true);
 
         // Aviso ("Comprado!", "Moedas insuficientes") ou contador de página no canto direito do cabeçalho
         const hasFb = !!(this.feedback && this.feedbackTimer > 0);
@@ -42285,7 +42328,7 @@ const NPCInteractionPanel = {
         const npcName = this.npc ? this.npc.displayName : 'NPC';
         const nameX = this.npc ? panelX + pad + pR * 2 + 8 : panelX + pad;
         const nameW = Math.max(20, innerW - (this.npc ? pR * 2 + 8 : 0));
-        ctx.fillStyle = this.npc ? this.npc.nameColor : '#ffcc00';
+        ctx.fillStyle = (this.npc && this.npc.nameColor) ? this.npc.nameColor : '#ffe08a';
         ctx.textAlign = 'left';
         const nameShown = _npcFitText(ctx, npcName, rightTag ? nameW - fbW - 8 : nameW, 13, true);
         ctx.fillText(nameShown, nameX, panelY + M.headBase);
@@ -42337,12 +42380,8 @@ const NPCInteractionPanel = {
         // Dica de sistema: caixa própria em tom dourado, abaixo da fala e acima dos botões
         if (g.noteLines.length) {
             const noteX = panelX + pad, noteY = g.noteY;
-            ctx.fillStyle = 'rgba(38, 28, 8, 0.9)';
-            ctx.strokeStyle = '#b8903a';
-            ctx.lineWidth = 1;
-            _roundRect(ctx, noteX, noteY, innerW, g.noteBoxH, 6);
-            ctx.fill();
-            ctx.stroke();
+            _kCanvasFrame(ctx, noteX, noteY, innerW, g.noteBoxH, 6,
+                'rgba(38,28,8,0.92)', '#b8903a', null, false);
             ctx.fillStyle = '#e8d08a';
             ctx.font = _npcFont(M.noteSize, false);
             ctx.textAlign = 'left';
@@ -42355,12 +42394,9 @@ const NPCInteractionPanel = {
         for (let i = 0; i < this.buttons.length; i++) {
             const bx = g.cols[i].x, btnW = g.cols[i].w, btnY = (g.cols[i].y != null ? g.cols[i].y : g.btnY);
             const dis = !!this.buttons[i].disabled;
-            ctx.fillStyle = dis ? 'rgba(60,55,70,0.55)' : 'rgba(60, 40, 120, 0.9)';
-            ctx.strokeStyle = dis ? 'rgba(255,255,255,0.22)' : '#8866dd';
-            ctx.lineWidth = 1.5;
-            _roundRect(ctx, bx, btnY, btnW, btnH, 6);
-            ctx.fill();
-            ctx.stroke();
+            _kCanvasFrame(ctx, bx, btnY, btnW, btnH, 6,
+                dis ? 'rgba(52,46,62,0.82)' : 'rgba(58,38,102,0.94)',
+                dis ? 'rgba(200,190,220,0.35)' : '#c9a24a', null, false);
             if (i === CanvasMenuNav.sel && !dis) CanvasMenuNav.highlight(ctx, bx, btnY, btnW, btnH);
             ctx.fillStyle = dis ? '#8a8596' : '#eee';
             ctx.textAlign = 'center';
@@ -42460,7 +42496,7 @@ const CanvasMenuNav = {
 
     highlight(ctx, x, y, w, h) {
         if (!this.kb) return;
-        ctx.strokeStyle = '#ffcc00';
+        ctx.strokeStyle = '#ffe08a';
         ctx.lineWidth = 2.5;
         _roundRect(ctx, x - 2, y - 2, w + 4, h + 4, 8);
         ctx.stroke();
@@ -42484,6 +42520,39 @@ function _roundRect(ctx, x, y, w, h, r) {
     ctx.lineTo(x, y + r);
     ctx.quadraticCurveTo(x, y, x + r, y);
     ctx.closePath();
+}
+
+// Pele conceitual para superfícies desenhadas em canvas (pedra escura, moldura
+// de latão e, opcionalmente, duas gemas nos cantos). Sem gradientes por quadro.
+function _kCanvasFrame(ctx, x, y, w, h, r, fill, border, accent, gems) {
+    ctx.save();
+    ctx.fillStyle = fill || 'rgba(16,12,24,0.94)';
+    _roundRect(ctx, x, y, w, h, r);
+    ctx.fill();
+    ctx.strokeStyle = border || '#c9a24a';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    if (w > 70 && h > 40) {
+        ctx.strokeStyle = 'rgba(0,0,0,.65)';
+        ctx.lineWidth = 1;
+        _roundRect(ctx, x + 3, y + 3, w - 6, h - 6, Math.max(1, r - 2));
+        ctx.stroke();
+    }
+    if (accent && gems) {
+        ctx.fillStyle = accent;
+        const d = Math.max(4, Math.min(8, Math.floor(h / 8)));
+        ctx.save();
+        ctx.translate(x + 6, y + h / 2);
+        ctx.rotate(Math.PI / 4);
+        ctx.fillRect(-d / 2, -d / 2, d, d);
+        ctx.restore();
+        ctx.save();
+        ctx.translate(x + w - 6, y + h / 2);
+        ctx.rotate(Math.PI / 4);
+        ctx.fillRect(-d / 2, -d / 2, d, d);
+        ctx.restore();
+    }
+    ctx.restore();
 }
 
 // Helper: word-wrap text
