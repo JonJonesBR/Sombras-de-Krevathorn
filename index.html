@@ -26924,18 +26924,22 @@ const ScreenEffects = {
         // Aberração cromática real (canal vermelho deslocado sem lavar a tela de branco + franja ciano lateral)
         if (this._chromaIntensity > 1 && (window.GFX === undefined || window.GFX.chroma) && !(window.GameSettings && GameSettings.reducedMotion)) {
             const shift = Math.round(Math.min(this._chromaIntensity * 1.4, 8));
+            // Copia o buffer do mundo (que já segue o auto-res) em vez do canvas
+            // principal em DPR nativo: menos pixels copiados por quadro e o custo
+            // cai junto com a resolução dinâmica. O HUD fica fora do efeito.
+            const src = (typeof worldCanvas !== 'undefined' && worldCanvas) ? worldCanvas : ctx.canvas;
             if (!this._chromaCanvas) {
                 this._chromaCanvas = document.createElement('canvas');
                 this._chromaCtx = this._chromaCanvas.getContext('2d');
             }
-            if (this._chromaCanvas.width !== ctx.canvas.width || this._chromaCanvas.height !== ctx.canvas.height) {
-                this._chromaCanvas.width = ctx.canvas.width;
-                this._chromaCanvas.height = ctx.canvas.height;
+            if (this._chromaCanvas.width !== src.width || this._chromaCanvas.height !== src.height) {
+                this._chromaCanvas.width = src.width;
+                this._chromaCanvas.height = src.height;
             }
             const cctx = this._chromaCtx;
             cctx.globalCompositeOperation = 'source-over';
             cctx.clearRect(0, 0, this._chromaCanvas.width, this._chromaCanvas.height);
-            cctx.drawImage(ctx.canvas, 0, 0);
+            cctx.drawImage(src, 0, 0);
             cctx.globalCompositeOperation = 'multiply';
             cctx.fillStyle = '#ff2848';
             cctx.fillRect(0, 0, this._chromaCanvas.width, this._chromaCanvas.height);
