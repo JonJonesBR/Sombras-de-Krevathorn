@@ -197,9 +197,9 @@ input:focus-visible, textarea:focus-visible { outline: 2px solid #e0b6ff; outlin
 #settings-panel .settings-box select { color-scheme: dark; }
 #settings-panel .settings-box select option { color: #ffffff; background-color: #1e1628; }
 body.font-small { --font-scale: 0.9; }
-body.font-large { --font-scale: 1.15; }
+body.font-large { --font-scale: 1.28; }
 body.font-small #hud,   body.font-small #top-bar,body.font-small #actions-right,body.font-small #bottom-controls, body.font-small #minimap-container,body.font-small #combo-display, body.font-small #status-chips,body.font-small #boss-hp-container, body.font-small #xp-strip { font-size: 0.9em; }
-body.font-large #hud,   body.font-large #top-bar,body.font-large #actions-right,body.font-large #bottom-controls, body.font-large #minimap-container,body.font-large #combo-display, body.font-large #status-chips,body.font-large #boss-hp-container, body.font-large #xp-strip { font-size: 1.15em; }
+body.font-large #hud,   body.font-large #top-bar,body.font-large #actions-right,body.font-large #bottom-controls, body.font-large #minimap-container,body.font-large #combo-display, body.font-large #status-chips,body.font-large #boss-hp-container, body.font-large #xp-strip { font-size: 1.28em; }
 :is(#modal-overlay, #settings-panel, #pause-overlay, #game-over-screen) > .glass-panel, #settings-panel .settings-box { max-width: min(94vw, 440px); max-height: 88dvh; box-sizing: border-box; }
 body.font-small :is(#modal-overlay, #settings-panel, #pause-overlay, #game-over-screen, #start-screen), body.font-large :is(#modal-overlay, #settings-panel, #pause-overlay, #game-over-screen, #start-screen) { font-size: calc(1em * var(--font-scale, 1)); }
 body.font-large :is(#modal-overlay, #settings-panel, #pause-overlay, #game-over-screen, #start-screen) button { white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
@@ -2225,7 +2225,7 @@ var gameMode = 'dungeon';
 
 // "Tamanho da Fonte": fatores únicos. Os mesmos valores estão nas regras CSS
 // `body.font-small` / `body.font-large` (bloco "Fase B"); se mudar um, mude os dois.
-const FONT_SCALE = { small: 0.9, medium: 1, large: 1.15 };
+const FONT_SCALE = { small: 0.9, medium: 1, large: 1.28 };
 
 function getFontScale() {
     try {
@@ -2234,6 +2234,11 @@ function getFontScale() {
         if (s) return s;
     } catch(e) {}
     return 1.0;
+}
+
+function _canvasFontBase() {
+    const k = (typeof _hudLayout !== 'undefined' && _hudLayout && _hudLayout.k) ? _hudLayout.k : 1;
+    return Math.max(0.85, Math.min(1.65, k / 0.72));
 }
 
 // Escala central do texto do canvas: todo `ctx.font = 'Npx ...'` tem o N multiplicado
@@ -2250,8 +2255,7 @@ let _fontScaleBypass = false;
         enumerable: desc.enumerable,
         get: desc.get,
         set(value) {
-            const _base = Math.max(0.85, Math.min(1.5, ((typeof _hudLayout !== 'undefined' && _hudLayout && _hudLayout.k) ? _hudLayout.k : 1) / 0.8));
-            const k = (_fontScaleBypass || typeof value !== 'string') ? 1 : (getFontScale() * _base);
+            const k = (_fontScaleBypass || typeof value !== 'string') ? 1 : (getFontScale() * _canvasFontBase());
             desc.set.call(this, k === 1 ? value : value.replace(/(\d*\.?\d+)px/g, (m, n) => (parseFloat(n) * k).toFixed(2) + 'px'));
         }
     });
@@ -40941,14 +40945,16 @@ const NPC_PANEL_METRICS = {
     maxW: 320,      // largura máxima limpa e legível para celular retrato
     pad: 12,        // margem lateral
     headBase: 26,   // linha de base do nome (alinhada ao retrato 34px)
+    headSize: 14,   // nome do NPC
+    tagSize: 11.5,  // aviso / contador de página
     divider: 42,    // divisor abaixo do cabeçalho
     msgTop: 50,     // topo da fala
-    msgSize: 13,    // fala: nunca abaixo de 13
-    msgLH: 15,      // altura de linha da fala
-    noteSize: 11,   // dica
-    noteLH: 12,
-    btnH: 34,       // altura dos botões
-    btnSize: 11,    // rótulo dos botões (reduz até 9 se não couber)
+    msgSize: 14,    // fala: nunca abaixo de 14
+    msgLH: 18,      // altura de linha da fala
+    noteSize: 12,   // dica
+    noteLH: 16,
+    btnH: 38,       // altura dos botões
+    btnSize: 12.5,  // rótulo dos botões (reduz até 9 se não couber)
     btnGap: 6,
     bottomPad: 10,
 };
@@ -41110,11 +41116,37 @@ const NPCInteractionPanel = {
         return lim;
     },
 
+    _metrics(screenW) {
+        const fsc = (typeof getFontScale === 'function' ? getFontScale() : 1) * (typeof _canvasFontBase === 'function' ? _canvasFontBase() : 1);
+        const k = (typeof _hudLayout !== 'undefined' && _hudLayout && _hudLayout.k) ? _hudLayout.k : 1;
+        const divider = Math.round(NPC_PANEL_METRICS.divider * Math.max(1, fsc * 0.92));
+        return {
+            maxW: Math.min(Math.round(350 * k), screenW - 16),
+            pad: Math.round(NPC_PANEL_METRICS.pad * Math.max(1, k * 0.95)),
+            pR: Math.round(18 * Math.max(0.95, fsc * 0.85)),
+            headBase: Math.round(NPC_PANEL_METRICS.headBase * Math.max(1, fsc * 0.92)),
+            divider,
+            msgTop: divider + Math.round(10 * fsc),
+            msgSize: NPC_PANEL_METRICS.msgSize,
+            msgLH: Math.round(NPC_PANEL_METRICS.msgLH * fsc),
+            noteSize: NPC_PANEL_METRICS.noteSize,
+            noteLH: Math.round(NPC_PANEL_METRICS.noteLH * fsc),
+            btnSize: NPC_PANEL_METRICS.btnSize,
+            btnH: Math.round(NPC_PANEL_METRICS.btnH * Math.max(1, fsc * 0.92)),
+            btnGap: Math.round(NPC_PANEL_METRICS.btnGap * Math.max(1, fsc * 0.85)),
+            bottomPad: Math.round(NPC_PANEL_METRICS.bottomPad * Math.max(1, fsc * 0.85)),
+            headSize: NPC_PANEL_METRICS.headSize,
+            tagSize: NPC_PANEL_METRICS.tagSize,
+            fsc,
+        };
+    },
+
     // Colunas dos botões: setas "<"/">" ficam estreitas para sobrar espaço ao
     // rótulo com preço. Desenho e toque usam a mesma divisão.
     // F3 (stacked): lista vertical, um botão por linha, rótulo inteiro.
-    _btnLayout(panelX, panelW) {
-        const n = this.buttons.length, gap = NPC_PANEL_METRICS.btnGap, pad = NPC_PANEL_METRICS.pad;
+    _btnLayout(panelX, panelW, M) {
+        M = M || this._metrics(panelW);
+        const n = this.buttons.length, gap = M.btnGap, pad = M.pad;
         if (this.stacked) {
             const w = panelW - pad * 2;
             const out = [];
@@ -41139,8 +41171,8 @@ const NPCInteractionPanel = {
     // Coordenadas absolutas na tela lógica. Altura: fala até msgTop + linhas,
     // caixa de dica (se houver) com 6 px de folga, botões com 8 px de folga.
     _geom(screenW) {
-        const M = NPC_PANEL_METRICS;
-        const panelW = Math.min(M.maxW, screenW - 24);
+        const M = this._metrics(screenW);
+        const panelW = M.maxW;
         const panelX = (screenW - panelW) / 2;
         const innerW = panelW - M.pad * 2;
         const ctx = this._measureCtx();
@@ -41171,7 +41203,7 @@ const NPCInteractionPanel = {
                 }
             }
             if (noteLines.length) {
-                noteBoxH = noteLines.length * M.noteLH + 8;
+                noteBoxH = noteLines.length * M.noteLH + Math.round(10 * M.fsc);
                 contentEnd = noteRel + noteBoxH;
             }
         }
@@ -41181,7 +41213,7 @@ const NPCInteractionPanel = {
         // verticalmente o painel com margens seguras em 360x800 e desktop.
         const panelY = Math.max(topMargin, Math.min(hh - panelH - bottomMargin, Math.round((hh - panelH) / 2)));
         const btnY = panelY + btnRel;
-        const cols = this._btnLayout(panelX, panelW);
+        const cols = this._btnLayout(panelX, panelW, M);
         if (this.stacked) {
             for (let i = 0; i < cols.length; i++) cols[i].y = btnY + i * (M.btnH + M.btnGap);
         } else {
@@ -41217,7 +41249,7 @@ const NPCInteractionPanel = {
     draw(ctx, screenW) {
         if (!this.visible) return;
 
-        const M = NPC_PANEL_METRICS, pad = M.pad;
+        const M = this._metrics(screenW), pad = M.pad;
         const g = this._geom(screenW);
         const { panelX, panelY, panelW, panelH, innerW } = g;
         const screenH = (typeof height === 'number' && height > 0) ? height : 800;
@@ -41235,13 +41267,13 @@ const NPCInteractionPanel = {
         const rightTag = hasFb ? this.feedback : this._pageTag;
         let fbW = 0;
         if (rightTag) {
-            ctx.font = _npcFont(hasFb ? 11 : 10, true);
+            ctx.font = _npcFont(M.tagSize, true);
             fbW = Math.min(ctx.measureText(rightTag).width, innerW * 0.62);
         }
 
-        // Retrato do falante: busto ilustrado 34×34 com halo sutil ou sprite pixel art 24×24
-        const pR = 17;
-        const portraitX = panelX + pad + pR, portraitY = panelY + 22;
+        // Retrato do falante: busto ilustrado com halo sutil ou sprite pixel art
+        const pR = M.pR;
+        const portraitX = panelX + pad + pR, portraitY = panelY + Math.round(M.divider / 2);
         if (this.npc) {
             const pImg = _getNpcPortrait(this.npc);
             const npcArt = this.npc.art || this.npc.type;
@@ -41260,12 +41292,13 @@ const NPCInteractionPanel = {
                 ctx.lineWidth = 1.8;
                 ctx.beginPath(); ctx.arc(portraitX, portraitY, pR, 0, Math.PI * 2); ctx.stroke();
             } else if (sp) {
+                const spSize = Math.round(pR * 1.4);
                 ctx.save();
                 ctx.fillStyle = 'rgba(20, 16, 36, 0.92)';
                 ctx.beginPath(); ctx.arc(portraitX, portraitY, pR, 0, Math.PI * 2); ctx.fill();
                 ctx.clip();
                 ctx.imageSmoothingEnabled = false;
-                ctx.drawImage(sp, Math.round(portraitX - 12), Math.round(portraitY - 12), 24, 24);
+                ctx.drawImage(sp, Math.round(portraitX - spSize / 2), Math.round(portraitY - spSize / 2), spSize, spSize);
                 ctx.restore();
                 ctx.strokeStyle = this.npc.color || 'rgba(255,255,255,0.65)';
                 ctx.lineWidth = 1.6;
@@ -41287,14 +41320,14 @@ const NPCInteractionPanel = {
         const nameW = Math.max(20, innerW - (this.npc ? pR * 2 + 8 : 0));
         ctx.fillStyle = (this.npc && this.npc.nameColor) ? this.npc.nameColor : '#ffe08a';
         ctx.textAlign = 'left';
-        const nameShown = _npcFitText(ctx, npcName, rightTag ? nameW - fbW - 8 : nameW, 13, true);
+        const nameShown = _npcFitText(ctx, npcName, rightTag ? nameW - fbW - 8 : nameW, M.headSize, true);
         ctx.fillText(nameShown, nameX, panelY + M.headBase);
 
         if (rightTag) {
             ctx.globalAlpha = hasFb ? Math.min(1, this.feedbackTimer / 20) : 0.72;
             ctx.fillStyle = hasFb ? '#33ff88' : '#c4b5fd';
             ctx.textAlign = 'right';
-            const fb = _npcFitText(ctx, rightTag, fbW + 2, hasFb ? 11 : 10, true);
+            const fb = _npcFitText(ctx, rightTag, fbW + 2, M.tagSize, true);
             ctx.fillText(fb, panelX + panelW - pad, panelY + M.headBase);
             ctx.globalAlpha = 1;
         }
@@ -41331,7 +41364,7 @@ const NPCInteractionPanel = {
             if (rem <= 0) return;
             const part = rem >= ln.length ? ln : ln.slice(0, rem);
             rem -= ln.length + 1;
-            ctx.fillText(part, panelX + pad, panelY + M.msgTop + 11 + i * M.msgLH);
+            ctx.fillText(part, panelX + pad, panelY + M.msgTop + Math.round(M.msgSize * M.fsc * 0.85) + i * M.msgLH);
         });
 
         // Dica de sistema: caixa própria em tom dourado, abaixo da fala e acima dos botões
@@ -41342,7 +41375,7 @@ const NPCInteractionPanel = {
             ctx.fillStyle = '#e8d08a';
             ctx.font = _npcFont(M.noteSize, false);
             ctx.textAlign = 'left';
-            g.noteLines.forEach((ln, i) => ctx.fillText(ln, noteX + 8, noteY + 12 + i * M.noteLH));
+            g.noteLines.forEach((ln, i) => ctx.fillText(ln, noteX + 8, noteY + Math.round(M.noteSize * M.fsc * 0.95) + i * M.noteLH));
         }
 
         // Botões (F3: desabilitado = cinza, rótulo segue legível; o toque/tecla
@@ -41360,7 +41393,9 @@ const NPCInteractionPanel = {
             // Com 4 botões numa tela estreita "Comprar (50)" vazava do botão: reduz a
             // fonte até 9 px e, se ainda não couber, corta com reticências.
             const label = _npcFitText(ctx, String(this.buttons[i].label), btnW - 6, M.btnSize, true);
-            ctx.fillText(label, bx + btnW / 2, btnY + btnH / 2 + 4);
+            ctx.textBaseline = 'middle';
+            ctx.fillText(label, bx + btnW / 2, btnY + btnH / 2);
+            ctx.textBaseline = 'alphabetic';
         }
 
         ctx.restore();
