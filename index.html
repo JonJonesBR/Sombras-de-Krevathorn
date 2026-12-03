@@ -85,7 +85,7 @@ body.mm-hidden #top-bar .top-right-chips { margin-right: 0; }
 40% { transform: scale(1.3); color: #ffdd00; text-shadow: 0 0 25px rgba(255,221,0,0.6); }
 100% { transform: scale(1); color: #e0b6ff; }}
 #minimap-container {width: min(80px, 18vw);height: min(80px, 18vw);min-width: 64px;min-height: 64px;background: rgba(18, 14, 28, 0.92);border: 1.5px solid rgba(224, 182, 255, 0.25);border-radius: min(14px, 3vw);overflow: hidden;backdrop-filter: blur(10px);-webkit-backdrop-filter: blur(10px);box-shadow: 0 3px 15px rgba(0, 0, 0, 0.5), 0 0 10px rgba(100, 50, 160, 0.15);flex-shrink: 0;transition: all 0.25s ease}
-#minimap-container:active { transform: scale(0.92); }
+#minimap-container:active { transform: scale(calc(var(--hud-scale, 1) * 0.92)); }
 #minimapCanvas { width: 100%; height: 100%; }
 #actions-right {position: absolute;bottom: max(60px, calc(12px + var(--util-btn) + 4px));right: max(14px, env(safe-area-inset-right, 14px));display: flex;flex-direction: column;gap: 12px;z-index: 120;align-items: center;pointer-events: none}
 #actions-right > * { pointer-events: auto; }
@@ -128,7 +128,7 @@ to { opacity: 1; transform: translateY(0) scale(1); }}
 body.gfx-low,body.gfx-low * {backdrop-filter: none !important;-webkit-backdrop-filter: none !important}
 body.gfx-low .fade-in,body.gfx-low .fade-out,body.gfx-low .fade-in-panel,body.gfx-low .fade-out-panel,body.gfx-low .glass-panel,body.gfx-low #modal-overlay,body.gfx-low #settings-panel,body.gfx-low #pause-overlay,body.gfx-low #pause-overlay.hidden {animation: none !important;transition: none !important}
 body.gfx-low #pause-overlay.hidden,body.gfx-low #modal-overlay.hidden {opacity: 0 !important;pointer-events: none !important}
-.panel-btn {padding: 10px 14px;border-radius: 12px;font-weight: 600;font-size: 12px;background: rgba(30, 22, 45, 0.8);border: 1.5px solid rgba(224, 182, 255, 0.2);color: #c4b0de;transition: all 0.2s ease;cursor: pointer;text-align: center;touch-action: manipulation}
+.panel-btn {padding: 10px 14px;border-radius: 12px;font-weight: 600;font-size: calc(12px * var(--font-scale, 1));background: rgba(30, 22, 45, 0.8);border: 1.5px solid rgba(224, 182, 255, 0.2);color: #c4b0de;transition: all 0.2s ease;cursor: pointer;text-align: center;touch-action: manipulation}
 .panel-btn:active { transform: scale(0.95); }
 .panel-btn.selected {background: rgba(90, 55, 160, 0.5);color: #fff;border-color: rgba(224, 182, 255, 0.7);box-shadow: 0 0 12px rgba(157, 78, 221, 0.25)}
 .flex { display: flex; }
@@ -156,10 +156,10 @@ body.gfx-low #pause-overlay.hidden,body.gfx-low #modal-overlay.hidden {opacity: 
 .text-3xl { font-size: 30px; line-height: 1.2; }
 .text-4xl { font-size: 36px; line-height: 1.1; }
 .text-5xl { font-size: 48px; line-height: 1; }
-.text-\[10px\] { font-size: 10px; }
-.text-\[11px\] { font-size: 11px; }
-.text-xs { font-size: 12px; }
-.text-sm { font-size: 14px; }
+.text-\[10px\] { font-size: calc(10px * var(--font-scale, 1)); }
+.text-\[11px\] { font-size: calc(11px * var(--font-scale, 1)); }
+.text-xs { font-size: calc(12px * var(--font-scale, 1)); }
+.text-sm { font-size: calc(14px * var(--font-scale, 1)); }
 .font-bold { font-weight: 700; }
 .text-center { text-align: center; }
 .text-white { color: #ffffff; }
@@ -200,9 +200,10 @@ body.font-small { --font-scale: 0.9; }
 body.font-large { --font-scale: 1.15; }
 body.font-small #hud,   body.font-small #top-bar,body.font-small #actions-right,body.font-small #bottom-controls, body.font-small #minimap-container,body.font-small #combo-display, body.font-small #status-chips,body.font-small #boss-hp-container, body.font-small #xp-strip { font-size: 0.9em; }
 body.font-large #hud,   body.font-large #top-bar,body.font-large #actions-right,body.font-large #bottom-controls, body.font-large #minimap-container,body.font-large #combo-display, body.font-large #status-chips,body.font-large #boss-hp-container, body.font-large #xp-strip { font-size: 1.15em; }
-body.font-small :is(#modal-overlay, #settings-panel, #pause-overlay, #game-over-screen, #start-screen),body.font-large :is(#modal-overlay, #settings-panel, #pause-overlay, #game-over-screen, #start-screen) {zoom: var(--font-scale);width: 100%;height: 100%}
-body.font-small #modal-overlay > .glass-panel, body.font-large #modal-overlay > .glass-panel {width: calc(92vw / var(--font-scale)) !important;max-height: calc(85vh / var(--font-scale)) !important}
-body.font-small :is(#modal-overlay, #settings-panel, #pause-overlay, #game-over-screen, #start-screen) button,body.font-large :is(#modal-overlay, #settings-panel, #pause-overlay, #game-over-screen, #start-screen) button {min-height: calc(24px / var(--font-scale))}
+:is(#modal-overlay, #settings-panel, #pause-overlay, #game-over-screen) > .glass-panel, #settings-panel .settings-box { max-width: min(94vw, 440px); max-height: 88dvh; box-sizing: border-box; }
+body.font-small :is(#modal-overlay, #settings-panel, #pause-overlay, #game-over-screen, #start-screen), body.font-large :is(#modal-overlay, #settings-panel, #pause-overlay, #game-over-screen, #start-screen) { font-size: calc(1em * var(--font-scale, 1)); }
+body.font-large :is(#modal-overlay, #settings-panel, #pause-overlay, #game-over-screen, #start-screen) button { white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
+body.font-large #settings-panel .settings-box .flex.gap-2 { flex-wrap: wrap; }
 body.font-small #settings-panel .settings-box button, body.font-large #settings-panel .settings-box button { min-height: 44px; }
 body.font-large #start-screen [style*="gap:6px"],body.font-large #start-screen .start-seg { flex-wrap: wrap; }
 body.font-large #start-screen .start-classes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -292,8 +293,6 @@ body.font-large .abyss-records-table thead th { font-size: 0.8em; }
 .start-seg-mode .start-seg-btn { text-transform: uppercase; letter-spacing: 0.08em; font-size: clamp(0.72rem,2.8vw,0.9rem); font-weight: 700; }
 .start-seg-btn.is-selected { color: var(--seg-accent, #f0e0ff); background: var(--seg-tint, rgba(224,182,255,0.15)); border-color: var(--seg-accent, rgba(224,182,255,0.5)); box-shadow: 0 0 12px var(--seg-glow, rgba(224,182,255,0.25)); font-weight: 800; }
 .start-seg-btn:focus-visible { outline: 2px solid rgba(224,182,255,0.7); outline-offset: 2px; }
-body.font-small #start-screen .start-seg-btn, body.font-large #start-screen .start-seg-btn { min-height: calc(40px / var(--font-scale, 1)); }
-body.font-small #start-screen .start-tile, body.font-large #start-screen .start-tile { min-height: calc(52px / var(--font-scale, 1)); }
 .start-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .start-tile { position: relative; min-width: 0; min-height: 52px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 6px 4px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.04); color: rgba(255,255,255,0.75); font-size: 0.68rem; font-weight: 700; line-height: 1.1; text-transform: uppercase; letter-spacing: 0.05em; cursor: pointer; touch-action: manipulation; transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease; }
 .start-tile-ic { width: 18px; height: 18px; flex: none; color: var(--tile-ic, rgba(255,255,255,0.75)); }
@@ -684,7 +683,7 @@ body.pause-open #boss-echo-ribbon{display:none !important}
 .boss-stagger-track { width: 100%; height: 4px; margin-top: 2px; background: rgba(8,4,12,0.78); border-radius: 2px; overflow: hidden; border: 1px solid rgba(255,204,80,0.25); }
 #boss-stagger-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #d97706, #ffd86b); transition: width 0.15s ease-out; }
 #boss-stagger-fill.is-staggered { background: linear-gradient(90deg, #fff, #ffd86b, #ff8800); animation: heatPulse 0.35s ease-in-out infinite; }
-@keyframes bossJolt { 0%, 100% { transform: translateX(-50%); } 35% { transform: translateX(calc(-50% + 3px)); } 70% { transform: translateX(calc(-50% - 2px)); } }
+@keyframes bossJolt { 0%, 100% { transform: translateX(-50%) scale(var(--hud-scale, 1)); } 35% { transform: translateX(calc(-50% + 3px)) scale(var(--hud-scale, 1)); } 70% { transform: translateX(calc(-50% - 2px)) scale(var(--hud-scale, 1)); } }
 #boss-hp-container.boss-jolt { animation: bossJolt 0.16s ease-out; }
 #boss-hp-container.boss-enraged .boss-hp-track { border-color: rgba(255,140,60,0.85); box-shadow: 0 0 12px rgba(255,60,40,0.45); }
 #combo-timer-track { width: 56px; height: 3px; margin: 3px 0 0 auto; background: rgba(0,0,0,0.65); border-radius: 2px; overflow: hidden; border: 1px solid rgba(255,204,0,0.28); }
@@ -864,6 +863,15 @@ body.reduce-motion .glass-panel::before,body.reduce-motion .glass-panel::after,b
 #boss-echo-ribbon .ber-img{border-color:#c9a24a!important}
 #echo-card-overlay .ec-box{border:3px solid transparent!important;border-radius:12px!important;background:radial-gradient(120% 55% at 50% 0%,rgba(120,64,200,.22),transparent 62%),linear-gradient(180deg,#2d2438,#120d1e) padding-box,var(--k-frame) border-box!important;box-shadow:inset 0 0 0 2px rgba(0,0,0,.65),0 12px 36px rgba(0,0,0,.75)!important}
 .toast-stack > div{border:2px solid transparent!important;border-radius:9px!important;background:linear-gradient(180deg,rgba(42,34,50,.94),rgba(14,10,22,.96)) padding-box,var(--k-frame) border-box!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.6),0 3px 0 rgba(0,0,0,.45)!important}
+#hud-left { transform: scale(var(--hud-scale, 1)); transform-origin: top left; }
+#top-bar .top-right-chips { transform: scale(var(--hud-scale, 1)); transform-origin: top right; }
+#minimap-container { transform: scale(var(--hud-scale, 1)); transform-origin: top right; }
+#minimap-container:active { transform: scale(calc(var(--hud-scale, 1) * 0.92)); }
+#actions-right { transform: scale(var(--hud-scale, 1)); transform-origin: bottom right; }
+body.controls-left #actions-right { transform-origin: bottom left; }
+#bottom-controls { transform: scale(var(--hud-scale, 1)); transform-origin: bottom center; }
+#boss-hp-container { transform: translateX(-50%) scale(var(--hud-scale, 1)); transform-origin: top center; }
+#combo-display { transform: scale(var(--hud-scale, 1)); transform-origin: top right; }
 </style>
 
 </head>
@@ -1297,7 +1305,7 @@ body.reduce-motion .glass-panel::before,body.reduce-motion .glass-panel::after,b
         </div>
 
         <!-- BOSS HP BAR (top center, appears during boss fights) -->
-        <div id="boss-hp-container" class="hidden" style="position:absolute;top:max(50px,calc(env(safe-area-inset-top,50px) + 8px));left:50%;transform:translateX(-50%);z-index:115;pointer-events:auto;width:min(260px,64vw);display:flex;align-items:center;gap:6px;">
+        <div id="boss-hp-container" class="hidden" style="position:absolute;top:max(50px,calc(env(safe-area-inset-top,50px) + 8px));left:50%;z-index:115;pointer-events:auto;width:min(260px,64vw);display:flex;align-items:center;gap:6px;">
             <img id="boss-hp-portrait" alt="" aria-hidden="true" decoding="async" style="display:none;width:32px;height:32px;border-radius:8px;object-fit:cover;object-position:center 20%;border:1.5px solid rgba(255,90,80,0.8);background:#0a0612;flex-shrink:0;" onerror="this.style.display='none'">
             <div style="flex:1;min-width:0;text-align:center;">
                 <div id="boss-hp-head">
@@ -2242,7 +2250,8 @@ let _fontScaleBypass = false;
         enumerable: desc.enumerable,
         get: desc.get,
         set(value) {
-            const k = (_fontScaleBypass || typeof value !== 'string') ? 1 : getFontScale();
+            const _base = Math.max(0.85, Math.min(1.5, ((typeof _hudLayout !== 'undefined' && _hudLayout && _hudLayout.k) ? _hudLayout.k : 1) / 0.8));
+            const k = (_fontScaleBypass || typeof value !== 'string') ? 1 : (getFontScale() * _base);
             desc.set.call(this, k === 1 ? value : value.replace(/(\d*\.?\d+)px/g, (m, n) => (parseFloat(n) * k).toFixed(2) + 'px'));
         }
     });
@@ -2400,17 +2409,19 @@ function resize() {
     // (autoRes) only steps between 1 and 0.5 on the offscreen world/light
     // buffers, keeping an exact integer ratio to physical device pixels.
     const _devScale = Math.min(2, window.devicePixelRatio || 1);
-    const _worldIntScale = Math.max(1, Math.round(_devScale));
+    const _baseIntScale = Math.max(1, Math.round(_devScale));
+    const _camDist = (window.GameSettings && GameSettings.cameraDistance) || 'normal';
+    const _worldScale = _camDist === 'close' ? (_baseIntScale + 1) : (_camDist === 'far' ? Math.max(0.75, _baseIntScale === 1 ? 0.8 : _baseIntScale - 0.5) : _baseIntScale);
     canvas.width = Math.max(1, Math.round(winW * _devScale));
     canvas.height = Math.max(1, Math.round(winH * _devScale));
-    width = Math.max(1, Math.ceil(canvas.width / _worldIntScale));
-    height = Math.max(1, Math.ceil(canvas.height / _worldIntScale));
+    width = Math.max(1, Math.ceil(canvas.width / _worldScale));
+    height = Math.max(1, Math.ceil(canvas.height / _worldScale));
     canvas.style.width = winW + 'px';
     canvas.style.height = winH + 'px';
     canvas.style.imageRendering = 'pixelated'; // for pixel art (inert at 1:1)
-    _cssScale = _worldIntScale;
+    _cssScale = _worldScale;
     if (ctx) {
-        Debug.info(`[Resize] Logical ${width}x${height} main ${canvas.width}x${canvas.height} (intScale ${_worldIntScale}, cssScale ${_cssScale}, dev ${_devScale.toFixed(2)}), world res ${res}`);
+        Debug.info(`[Resize] Logical ${width}x${height} main ${canvas.width}x${canvas.height} (worldScale ${_worldScale}, cssScale ${_cssScale}, dev ${_devScale.toFixed(2)}), world res ${res}`);
         // Map the logical coordinate space into the full-resolution physical
         // buffer. Resizing the canvas resets the context transform to identity,
         // so this must be applied here on every resize; draw() also re-applies
@@ -2421,6 +2432,7 @@ function resize() {
     _resizeWorldBuffers();
     _mmDirty = true;
     _refreshHudLayout();
+    if (typeof _syncCanvasHudMetrics === 'function') _syncCanvasHudMetrics();
 }
 
 // Offscreen world/light buffers follow the dynamic resolution. The drawImage
@@ -2472,11 +2484,17 @@ function _pumpHudLayout() {
     _hudLayoutDirty = false;
     _refreshHudLayout();
 }
+function _syncCanvasHudMetrics() {
+    const k = (_hudLayout && _hudLayout.k) || 1;
+    const hs = (window.GameSettings && GameSettings.hudScale) || 1;
+    if (typeof CONFIG !== 'undefined') CONFIG.JOYSTICK_RADIUS = Math.max(36, Math.round(54 * k * hs));
+}
 function _refreshHudLayout() {
     try {
         const vis = el => el && !el.classList.contains('hidden') && el.offsetParent !== null;
         const cw = (canvas && canvas.clientWidth) || window.innerWidth || 1;
         _hudLayout.k = (width || cw) / cw;
+        _syncCanvasHudMetrics();
         const tb = document.getElementById('top-bar');
         const mm = document.getElementById('minimap-container');
         const boss = document.getElementById('boss-hp-container');
@@ -4358,6 +4376,11 @@ const I18n = {
             'settings.hitstop': 'Hitstop',
             'settings.quality': 'QUALIDADE GRÁFICA',
             'settings.fontSize': 'Tamanho da fonte',
+            'settings.hudSize': 'Tamanho do HUD',
+            'settings.cameraDistance': 'Distância da câmera',
+            'settings.camClose': 'Perto',
+            'settings.camNormal': 'Padrão',
+            'settings.camFar': 'Longe',
             'settings.leftHanded': 'Controles invertidos (canhoto)',
             'settings.btnSize': 'Tamanho dos botões',
             'settings.accessibility': 'ACESSIBILIDADE',
@@ -6805,6 +6828,11 @@ const I18n = {
             'settings.hitstop': 'Hitstop',
             'settings.quality': 'GRAPHICS QUALITY',
             'settings.fontSize': 'Font size',
+            'settings.hudSize': 'HUD size',
+            'settings.cameraDistance': 'Camera distance',
+            'settings.camClose': 'Close',
+            'settings.camNormal': 'Standard',
+            'settings.camFar': 'Far',
             'settings.leftHanded': 'Inverted controls (left-handed)',
             'settings.btnSize': 'Button size',
             'settings.accessibility': 'ACCESSIBILITY',
@@ -9252,6 +9280,11 @@ const I18n = {
             'settings.hitstop': 'Hitstop',
             'settings.quality': 'CALIDAD GRÁFICA',
             'settings.fontSize': 'Tamaño de fuente',
+            'settings.hudSize': 'Tamaño del HUD',
+            'settings.cameraDistance': 'Distancia de cámara',
+            'settings.camClose': 'Cerca',
+            'settings.camNormal': 'Estándar',
+            'settings.camFar': 'Lejos',
             'settings.leftHanded': 'Controles invertidos (zurdo)',
             'settings.btnSize': 'Tamaño de los botones',
             'settings.accessibility': 'ACCESIBILIDAD',
@@ -23882,6 +23915,8 @@ _statLabel(key) {
         if(!player.equipment) return;
         if (!_hudLayout.measured) return;
         const k = _hudLayout.k || 1;
+        const hs = (window.GameSettings && GameSettings.hudScale) || 1;
+        const s = Math.max(18, Math.round(22 * k * hs));
         const y = Math.round((_hudLayout.topBarBottom + 4) * k);
         const x0 = Math.round(8 * k);
         const slots = CONFIG.EQUIPMENT_SLOTS;
@@ -23891,17 +23926,17 @@ _statLabel(key) {
         slots.forEach((slot) => {
             const equip = player.equipment[slot];
             if(equip) {
-                const x = x0 + col * 27;
+                const x = x0 + col * (s + 3);
                 col++;
                 const ec = equip.color || '#cccccc';
                 ctx.fillStyle = 'rgba(10,6,20,0.72)';
-                ctx.fillRect(x, y, 24, 24);
+                ctx.fillRect(x, y, s, s);
                 ctx.strokeStyle = ec;
                 ctx.lineWidth = 1;
-                ctx.strokeRect(x + 0.5, y + 0.5, 23, 23);
+                ctx.strokeRect(x + 0.5, y + 0.5, s - 1, s - 1);
                 if (typeof WorldSprites !== 'undefined' && WorldSprites.medal) {
                     const sp = WorldSprites.medal(slot, ec).body;
-                    ctx.drawImage(sp, x + 1, y + 1, 22, 22);
+                    ctx.drawImage(sp, x + 1, y + 1, s - 2, s - 2);
                 }
             }
         });
@@ -43438,6 +43473,8 @@ var GameSettings = {
     hitstopEnabled: true,
     graphicsQuality: 'low', // low | medium | high
     fontSize: 'medium',
+    hudScale: 1,                // Tamanho do HUD: 0.85 | 1 | 1.15
+    cameraDistance: 'normal',   // Distância da câmera: 'close' | 'normal' | 'far'
     leftHanded: false,          // Controles invertidos: joystick de movimento a direita, botoes de acao a esquerda
     uiButtonScale: 1,           // Tamanho dos botoes: 1 | 1.2 | 1.4
     aimAssist: false,           // Fase B: auto-aim at nearest enemy when active
@@ -43508,6 +43545,9 @@ var GameSettings = {
             // Use the player's saved preference; on first run auto-detect a tier
             // that fits the device instead of forcing LOW everywhere.
             this.fontSize     = data.fontSize     || 'medium';
+            const _hs = Number(data.hudScale);
+            this.hudScale = [0.85, 1, 1.15].indexOf(_hs) >= 0 ? _hs : 1;
+            this.cameraDistance = ['close', 'normal', 'far'].includes(data.cameraDistance) ? data.cameraDistance : 'normal';
             this.aimAssist    = data.aimAssist    === true;
             // Migração única do modo de ataque: saves antigos gravavam 'stick' sem o jogador
             // ter escolhido. Só mantém o analógico quando houve escolha explícita; nos demais
@@ -43561,6 +43601,8 @@ var GameSettings = {
             graphicsQuality: this.userSetQuality ? this.graphicsQuality : null,
             userSetQuality: !!this.userSetQuality,
             fontSize:     this.fontSize,
+            hudScale:     this.hudScale,
+            cameraDistance: this.cameraDistance,
             aimAssist:    this.aimAssist,
             attackMode:   this.attackMode,
             attackModeChosen: !!this.attackModeChosen,
@@ -43619,6 +43661,7 @@ var GameSettings = {
         document.body.classList.toggle('reduce-motion', !!this.reducedMotion);
         document.body.classList.toggle('controls-left', !!this.leftHanded);
         document.body.style.setProperty('--ui-btn-scale', String(this.uiButtonScale || 1));
+        document.body.style.setProperty('--hud-scale', String(this.hudScale || 1));
         document.body.classList.remove('cb-deutan', 'cb-protan', 'cb-tritan');
         if (this.colorblindMode && this.colorblindMode !== 'off') document.body.classList.add('cb-' + this.colorblindMode);
         const q = this.graphicsQuality || 'high';
@@ -43647,12 +43690,31 @@ var GameSettings = {
         // um quadro novo e remedida do layout (vale também com painel aberto).
         _frameStale = true;
         _markHudLayoutDirty();
+        if (typeof _syncCanvasHudMetrics === 'function') _syncCanvasHudMetrics();
     },
 
     setFontSize(size) {
         this.fontSize = size;
         this.save();
         this.apply();
+    },
+
+    setHudScale(v) {
+        const n = Number(v);
+        this.hudScale = [0.85, 1, 1.15].indexOf(n) >= 0 ? n : 1;
+        this.save();
+        this.apply();
+        if (typeof _markHudLayoutDirty === 'function') _markHudLayoutDirty();
+        if (typeof _refreshHudLayout === 'function') _refreshHudLayout();
+        if (window.SettingsUI) SettingsUI._renderSoon();
+    },
+
+    setCameraDistance(v) {
+        this.cameraDistance = ['close', 'normal', 'far'].includes(v) ? v : 'normal';
+        this.save();
+        this.apply();
+        if (typeof resize === 'function') resize();
+        if (window.SettingsUI) SettingsUI._renderSoon();
     },
 
     setAimAssist(v) {
@@ -43927,6 +43989,8 @@ var SettingsUI = {
         const hitstopOn = perfPrefs ? perfPrefs.hitstopEnabled : GameSettings.hitstopEnabled;
         const sens     = GameSettings.joystickSensitivity;
         const fontSize = GameSettings.fontSize || 'medium';
+        const hudScale = GameSettings.hudScale || 1;
+        const camDist  = GameSettings.cameraDistance || 'normal';
         const musicPct = Math.round((GameSettings.musicVolume ?? 0.6) * 100);
         const sfxPct = Math.round((GameSettings.sfxVolume ?? 1) * 100);
         const boxClass = animate === true ? 'settings-box glass-panel' : 'settings-box glass-panel settings-static';
@@ -44111,13 +44175,27 @@ var SettingsUI = {
                         ${switchRow('settings.shake', 'Tremor da tela', shakeOn, '_setShake')}
                         ${switchRow('settings.hitstop', 'Hitstop', hitstopOn, '_setHitstop')}
                         ${choiceLabel(T('settings.fontSize', 'Tamanho da fonte'))}
-                        <div class="flex gap-2">
+                        <div class="flex gap-2 mb-3">
                             <button type="button" data-sk="font-small" aria-pressed="${fontSize === 'small'}" aria-label="${T('settings.fontSize', 'Font size')}: ${T('settings.fontSmall', 'Small')}" class="${segCls(fontSize === 'small')}"
                                 onclick="window.GameSettings.setFontSize('small'); window.SettingsUI._render()">P</button>
                             <button type="button" data-sk="font-medium" aria-pressed="${fontSize === 'medium'}" aria-label="${T('settings.fontSize', 'Font size')}: ${T('settings.fontMedium', 'Medium')}" class="${segCls(fontSize === 'medium')}"
                                 onclick="window.GameSettings.setFontSize('medium'); window.SettingsUI._render()">M</button>
                             <button type="button" data-sk="font-large" aria-pressed="${fontSize === 'large'}" aria-label="${T('settings.fontSize', 'Font size')}: ${T('settings.fontLarge', 'Large')}" class="${segCls(fontSize === 'large')}"
                                 onclick="window.GameSettings.setFontSize('large'); window.SettingsUI._render()">G</button>
+                        </div>
+                        ${choiceLabel(T('settings.hudSize', 'Tamanho do HUD'))}
+                        <div class="flex gap-2 mb-3">
+                            ${[[0.85, 'P', 'small', 'Small'], [1, 'M', 'medium', 'Medium'], [1.15, 'G', 'large', 'Large']].map(([v, lbl, k, fb]) => `
+                                <button type="button" data-sk="hud-${k}" aria-pressed="${hudScale === v}" aria-label="${T('settings.hudSize', 'HUD size')}: ${T('settings.font' + fb, fb)}" class="${segCls(hudScale === v)}"
+                                    onclick="window.GameSettings.setHudScale(${v}); event.stopPropagation();">${lbl}</button>
+                            `).join('')}
+                        </div>
+                        ${choiceLabel(T('settings.cameraDistance', 'Distância da câmera'))}
+                        <div class="flex gap-2">
+                            ${[['close', 'settings.camClose', 'Perto'], ['normal', 'settings.camNormal', 'Padrão'], ['far', 'settings.camFar', 'Longe']].map(([v, k, fb]) => `
+                                <button type="button" data-sk="cam-${v}" aria-pressed="${camDist === v}" aria-label="${T('settings.cameraDistance', 'Camera distance')}: ${T(k, fb)}" class="${segCls(camDist === v)}"
+                                    onclick="window.GameSettings.setCameraDistance('${v}'); event.stopPropagation();">${T(k, fb)}</button>
+                            `).join('')}
                         </div>
                     </section>
 
@@ -51213,7 +51291,8 @@ const Input = {
     // ---- DRAW ----
     // Botão de ataque (modo 'button'): disco na posição fixa do anel direito, com uma espada em pixels
     _drawAttackButton(ctx) {
-        const R = 32, k = (_hudLayout && _hudLayout.k) || 1, lh = !!(window.GameSettings && GameSettings.leftHanded);
+        const k = (_hudLayout && _hudLayout.k) || 1, hs = (window.GameSettings && GameSettings.hudScale) || 1;
+        const R = Math.max(22, Math.round(30 * k * hs)), lh = !!(window.GameSettings && GameSettings.leftHanded);
         const aL = (_hudLayout && _hudLayout.actionsLeft) ? _hudLayout.actionsLeft * k : 0;
         const aR = (_hudLayout && _hudLayout.actionsRight) ? _hudLayout.actionsRight * k : 0;
         const x = lh ? (aR ? Math.min(width * 0.42, aR + R + 12) : width * 0.24) : (aL ? Math.max(width * 0.58, aL - R - 12) : width * 0.72);
@@ -51231,7 +51310,7 @@ const Input = {
         ctx.beginPath(); ctx.arc(x, y, R - 4, 0, Math.PI * 2); ctx.stroke();
         ctx.translate(x, y); ctx.rotate(-Math.PI / 4);
         ctx.globalAlpha = on ? 1 : 0.88;
-        const u = 3.2;
+        const u = R / 10;
         ctx.fillStyle = on ? '#ffffff' : '#e8f0ff'; ctx.fillRect(-0.5 * u, -5.5 * u, 1.1 * u, 7.2 * u);
         ctx.fillStyle = '#ffd86b'; ctx.fillRect(-2.4 * u, 1.5 * u, 4.8 * u, 0.9 * u);
         ctx.fillStyle = '#8a5a2b'; ctx.fillRect(-0.5 * u, 2.4 * u, 1.1 * u, 2.6 * u);
