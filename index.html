@@ -3015,7 +3015,10 @@ const SaveSystem = {
         // F4: exceção única — o final aberto na escolha (gameState CUTSCENE). Sem isso,
         // um reload no meio do final refazia a luta do Guardião inteira.
         const _endingPending = this._endingPending();
-        if (!player || (gameState !== 'PLAYING' && !_endingPending)) return null;
+        if (!player || ((gameState !== 'PLAYING' || !player.alive || player.hp <= 0) && !_endingPending)) return null;
+        const _bossDefeated = (typeof floorBossDefeated !== 'undefined' && !!floorBossDefeated) || (typeof _bossDeathPending !== 'undefined' && !!_bossDeathPending);
+        const _curKills = (typeof dungeonKills !== 'undefined') ? dungeonKills : 0;
+        const _curKillTarget = (typeof dungeonKillTarget !== 'undefined') ? dungeonKillTarget : 18;
         return {
             _version: this.VERSION,
             savedAt: Date.now(),
@@ -3061,10 +3064,10 @@ const SaveSystem = {
             campState: (typeof CampSystem !== 'undefined' && CampSystem.state) ? CampSystem.state : null,
             dungeonLevel: (typeof dungeonLevel !== 'undefined') ? dungeonLevel : 1,
             gameMode: (typeof gameMode !== 'undefined') ? gameMode : 'dungeon',
-            dungeonKills: (typeof dungeonKills !== 'undefined') ? dungeonKills : 0,
-            dungeonKillTarget: (typeof dungeonKillTarget !== 'undefined') ? dungeonKillTarget : 18,
+            dungeonKills: _bossDefeated ? Math.max(_curKills || 0, _curKillTarget || 18) : _curKills,
+            dungeonKillTarget: _curKillTarget,
             // Campo opcional (sem DEFAULTS, sem migração): ausente em saves antigos, ver _floorBossFromSave
-            floorBossDefeated: (typeof floorBossDefeated !== 'undefined') ? !!floorBossDefeated : false,
+            floorBossDefeated: _bossDefeated,
             // Dificuldade da run (ausente em saves antigos: o continue segue a do menu, sem recorde) e marca de run sem recorde do Abismo
             difficulty: (typeof DifficultySystem !== 'undefined') ? DifficultySystem.preset : 'normal',
             noRecord: (typeof _abyssNoRecord !== 'undefined') ? !!_abyssNoRecord : false,
@@ -3174,6 +3177,39 @@ const SaveSystem = {
             }
             return true;
         }, 'SaveSystem.save', false);
+    },
+
+    markFloorBossDefeated() {
+        return Debug.safe(() => {
+            if (typeof _secretRoom !== 'undefined' && _secretRoom) return false;
+            if (window.TutorialSystem && window.TutorialSystem.active) return false;
+            if (window.CoopP2P && CoopP2P.isActive()) return false;
+            if (typeof _transitioning !== 'undefined' && _transitioning) return false;
+            const raw = localStorage.getItem(this.KEY);
+            if (!raw) return false;
+            let data;
+            try { data = JSON.parse(raw); } catch (e) { return false; }
+            if (!data || typeof data !== 'object' || Object.getPrototypeOf(data) !== Object.prototype) return false;
+            const curFloor = (typeof dungeonLevel !== 'undefined') ? dungeonLevel : 1;
+            const curMode = (typeof gameMode !== 'undefined') ? gameMode : 'dungeon';
+            if (data.dungeonLevel !== curFloor || (data.gameMode || 'dungeon') !== curMode) return false;
+            if (typeof player !== 'undefined' && player && data.type && data.type !== player.type) return false;
+            const killTarget = (typeof dungeonKillTarget !== 'undefined' && Number.isSafeInteger(dungeonKillTarget) && dungeonKillTarget >= 1)
+                ? dungeonKillTarget
+                : (data.dungeonKillTarget || 18);
+            data.floorBossDefeated = true;
+            data.dungeonKills = Math.max(Number.isSafeInteger(data.dungeonKills) ? data.dungeonKills : 0, killTarget);
+            if (typeof _storyRules === 'function' && _storyRules() && typeof _storyRoom !== 'undefined' && _storyRoom && Number.isSafeInteger(_storyRoom.i) && _storyRoom.i >= 0) {
+                data.storyRoom = { i: _storyRoom.i, cleared: !!_storyRoom.cleared };
+            }
+            if (!this._validate(data)) return false;
+            try {
+                localStorage.setItem(this.KEY, JSON.stringify(data));
+            } catch (e) {
+                return false;
+            }
+            return true;
+        }, 'SaveSystem.markFloorBossDefeated', false);
     },
 
     load() {
@@ -12893,6 +12929,7 @@ function _doContinue() {
     const sp = map.getSafeSpawn(200);
     player && (player.x = sp.x, player.y = sp.y);
     gameState = 'PLAYING'; window.dispatchEvent(new Event('gamestarted'));
+    if (typeof SaveSystem !== 'undefined') Debug.safe(() => SaveSystem.save(), 'autosaveContinue');
     uiG.classList.add('hidden');
     const msg = window.I18n ? I18n.t('continue.revived') : 'Revivido! Seja mais cuidadoso!';
     addLog(msg, true);
@@ -14993,6 +15030,9 @@ function _handlePlayerDeath() {
             _recordDeath(true);
             if (typeof ScreenEffects !== 'undefined' && ScreenEffects.onPlayerDeath) ScreenEffects.onPlayerDeath();
             gameState = 'CONTINUE';
+            if ((typeof floorBossDefeated !== 'undefined' && floorBossDefeated) || (typeof _bossDeathPending !== 'undefined' && _bossDeathPending)) {
+                if (typeof SaveSystem !== 'undefined') Debug.safe(() => SaveSystem.markFloorBossDefeated(), 'saveBossDefeatOnContinue');
+            }
             if (window.UIManager) window.UIManager.updateHUD();
             _showContinueScreen();
         } else {
@@ -16554,6 +16594,11 @@ function _updateEnemySpawning() {
         { const rareTypes = ['fury', 'frenzy', 'magnet', 'aegis']; pickups.push(new Pickup(bossPos.x, bossPos.y, rareTypes[Math.floor(rareRandom() * rareTypes.length)])); }
         addLog(window.I18n ? I18n.t('log.bossChest') : 'Bau do Chefe apareceu!');
         dungeonKills = Math.max(dungeonKills, dungeonKillTarget);
+        if (player && player.alive && player.hp > 0) {
+            Debug.safe(() => SaveSystem.save(), 'autosaveBossDefeat');
+        } else {
+            Debug.safe(() => SaveSystem.markFloorBossDefeated(), 'saveBossDefeatOnDeath');
+        }
     }
     // Portal só com o chefe do andar derrotado (floorBossDefeated). Os modos dungeon e abyss sempre têm chefe.
     // Câmara comum da História fica de fora: a passagem dela é a do _openStoryDoor, não a do andar.
