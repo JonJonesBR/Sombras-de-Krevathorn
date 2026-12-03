@@ -2250,10 +2250,11 @@ let _fontScaleBypass = false;
 
 // Dynamic resolution scaler - lowers internal resolution when FPS drops so the
 // game keeps a stable framerate on weak devices, then recovers when performance allows.
-let _autoResScale = 1;     // current multiplier (1 = full 0.75x base, min _autoResMin)
+let _autoResScale = 1;     // current multiplier (1 = full integer world scale, min _autoResMin)
 let _frameStale = true;    // canvas precisa de um draw mesmo sem passo de simulação (resize, estado não-PLAYING)
-let _autoResMin = 0.6;     // lowest internal resolution multiplier
+let _autoResMin = 0.5;     // lowest internal resolution multiplier
 let _autoResStable = 0;    // consecutive healthy seconds before scaling back up
+let _autoResLow = 0;       // consecutive low-FPS blocks before stepping down
 let _perfSkipSample = false; // true depois de um bloco de FPS com menu aberto: o próximo bloco é descartado
 // EXPERIMENTO (?res=N): fixa a resolução interna do mundo acima (ou abaixo) de 1.
 // Sem o parâmetro nada muda: _resFixa fica false e o auto-res segue como sempre.
@@ -2264,7 +2265,7 @@ let _resFixa = false;
         if (!m) return;
         const v = parseFloat(decodeURIComponent(m[1]));
         if (!Number.isFinite(v)) return;              // ?res=abc (ou vazio) → padrão
-        _autoResScale = Math.max(0.6, Math.min(3, v));
+        _autoResScale = Math.max(0.5, Math.min(3, v));
         _resFixa = true;
     } catch (e) {}
 })();
@@ -2276,7 +2277,7 @@ let _cssScale = 1;
 
 // DEBUG TOOL (temporary): force the internal resolution multiplier and resize,
 // so you can eyeball joystick/HUD/FOV at the extremes without waiting for low FPS.
-// Usage: window._setResScale(0.6)  /  window._setResScale(1)
+// Usage: window._setResScale(0.5)  /  window._setResScale(1)
 window._setResScale = function(s) {
     _autoResScale = Math.max(_autoResMin, Math.min(_resFixa ? 3 : 1, s));
     if (typeof resize === 'function') resize();
@@ -2380,41 +2381,36 @@ function resize() {
         Debug.info('[Resize] Canvas not ready yet, skipping');
         return;
     }
-    // PERF: force DPR=1 for the WORLD buffers (guarded inside _autoResScale via
-    // resize), but the MAIN canvas backing runs at native device pixels (capped
-    // at 2x) so canvas text is crisp on phones — the browser would otherwise
-    // nearest-neighbor-upscale the smaller backing to device pixels and every
-    // glyph turns blocky ("quadriculado").
-    // LOGICAL space: fixed at 0.75 * window size regardless of _autoResScale.
+    // PERF: the MAIN canvas backing runs at native device pixels (capped at 2x)
+    // so canvas text is crisp on phones, and LOGICAL space divides physical
+    // pixels by an integer scale (_worldIntScale = 1 or 2) so each world pixel
+    // maps 1:1 or 2:2 onto physical pixels (no fractional blur/shimmer).
     // The camera, joysticks, HUD, minimap and input mapping all work in this
-    // space, so the field of view and on-screen controls keep an identical size
-    // even when the dynamic resolution kicks in - only the physical pixel
-    // count changes (sharpness), never the game's visible proportions.
+    // logical space, so proportions stay consistent across _autoResScale steps.
     let winW = window.innerWidth || window.screen.width || 360;
     let winH = window.innerHeight || window.screen.height || 640;
     if (winW === 0) winW = 360;
     if (winH === 0) winH = 640;
-    width = Math.floor(winW * 0.75);
-    height = Math.floor(winH * 0.75);
 
     const res = Math.max(0.01, _autoResScale || 1);
 
     // PHYSICAL MAIN BUFFER: full window resolution at native device pixels
-    // (capped at 2x for perf). Dynamic resolution (autoRes) shrinks only the
-    // world/light buffers; text and screen-space HUD drawn on the main context
-    // are rasterized at full resolution and stay crisp/legible even at low
-    // autoRes. (Previously the main buffer itself shrank and was
-    // nearest-neighbor-upscaled to the CSS size, making every canvas glyph
-    // blocky. At DPR 1 the old "0.75x backing upscaled" path also blocked text.)
+    // (capped at 2x for perf), with logical space on an exact integer divisor
+    // (_worldIntScale = 1 at DPR <= 1.49, 2 at DPR >= 1.5). Dynamic resolution
+    // (autoRes) only steps between 1 and 0.5 on the offscreen world/light
+    // buffers, keeping an exact integer ratio to physical device pixels.
     const _devScale = Math.min(2, window.devicePixelRatio || 1);
+    const _worldIntScale = Math.max(1, Math.round(_devScale));
     canvas.width = Math.max(1, Math.round(winW * _devScale));
     canvas.height = Math.max(1, Math.round(winH * _devScale));
+    width = Math.max(1, Math.ceil(canvas.width / _worldIntScale));
+    height = Math.max(1, Math.ceil(canvas.height / _worldIntScale));
     canvas.style.width = winW + 'px';
     canvas.style.height = winH + 'px';
     canvas.style.imageRendering = 'pixelated'; // for pixel art (inert at 1:1)
-    _cssScale = (width > 0) ? (canvas.width / width) : 1;
+    _cssScale = _worldIntScale;
     if (ctx) {
-        Debug.info(`[Resize] Logical ${width}x${height} main ${canvas.width}x${canvas.height} (cssScale ${_cssScale.toFixed(3)}, dev ${_devScale.toFixed(2)}), world res ${res}`);
+        Debug.info(`[Resize] Logical ${width}x${height} main ${canvas.width}x${canvas.height} (intScale ${_worldIntScale}, cssScale ${_cssScale}, dev ${_devScale.toFixed(2)}), world res ${res}`);
         // Map the logical coordinate space into the full-resolution physical
         // buffer. Resizing the canvas resets the context transform to identity,
         // so this must be applied here on every resize; draw() also re-applies
@@ -2453,7 +2449,7 @@ function _resizeWorldBuffers() {
 // delas: painel do NPC, faixa de evento, equipamentos e direcionais fixos.
 // Medida cara (getComputedStyle + vários getBoundingClientRect): só quando algo muda
 // (_markHudLayoutDirty), além de uma rede de segurança a cada 3 s fora do combate.
-const _hudLayout = { measured: false, k: 0.75, topBarBottom: 0, clearTop: 0, bossBottom: 0, actionsTop: 0, actionsLeft: 0, actionsRight: 0, bottomTop: 0, objTop: 0 };
+const _hudLayout = { measured: false, k: 1, topBarBottom: 0, clearTop: 0, bossBottom: 0, actionsTop: 0, actionsLeft: 0, actionsRight: 0, bottomTop: 0, objTop: 0 };
 let _hudLayoutDirty = true;
 let _hudLayoutNextMs = 0;
 const HUD_LAYOUT_SAFETY_MS = 3000;
@@ -2480,7 +2476,7 @@ function _refreshHudLayout() {
     try {
         const vis = el => el && !el.classList.contains('hidden') && el.offsetParent !== null;
         const cw = (canvas && canvas.clientWidth) || window.innerWidth || 1;
-        _hudLayout.k = (width || cw * 0.75) / cw;
+        _hudLayout.k = (width || cw) / cw;
         const tb = document.getElementById('top-bar');
         const mm = document.getElementById('minimap-container');
         const boss = document.getElementById('boss-hp-container');
@@ -2534,7 +2530,7 @@ function _hudClearTopLogical() {
 // do topo, da barra do chefe (se houver) e da faixa de evento (eventH, unidades lógicas).
 // Só escreve no CSS quando o valor muda.
 function _updateToastTop(eventH) {
-    const k = _hudLayout.k || 0.75;
+    const k = _hudLayout.k || 1;
     let top = _hudClearTopLogical() / k;
     const bossEl = document.getElementById('boss-hp-container');
     const liveBossB = (bossEl && !bossEl.classList.contains('hidden')) ? bossEl.getBoundingClientRect().bottom : 0;
@@ -11943,7 +11939,7 @@ var CONFIG = {
 
     // Joystick (raio e curso NÃO seguem "Tamanho da Fonte": é preferência de leitura,
     // não pode mudar o alcance/sensibilidade do controle)
-    JOYSTICK_RADIUS: 50,
+    JOYSTICK_RADIUS: 60,
     JOYSTICK_KNOB_RADIUS: 20,
     JOYSTICK_MAX_DIST: 50,
     JOYSTICK_DEADZONE: 0.3, // 0,5 (= 25 px de 50) deixava o primeiro toque curto sem atirar
@@ -18821,6 +18817,7 @@ function _resetLoopClocks() {
     _fpsTime = 0;
     _simulationAccumulator = 0;
     _autoResStable = 0;
+    _autoResLow = 0;
 }
 
 function _advanceSimulation(deltaMs) {
@@ -18905,6 +18902,7 @@ function loop(timestamp) {
                 _autoGfxStable = 0;
                 _autoGfxRestoreStable = 0;
                 _autoResStable = 0;
+                _autoResLow = 0;
                 _perfSkipSample = true;
             } else if (_perfSkipSample) {
                 // O primeiro bloco depois de fechar o menu ainda mistura quadros do menu (e a animação de saída): descarta
@@ -18916,27 +18914,30 @@ function loop(timestamp) {
                     _setAutoPerf(false);
                 }
                 _autoQualityStep(fps);
-                // Two-tier drop: hard dips (fps < 40) jump a full tier (x0.75) so
-                // the game recovers fast on weak devices; mild dips crawl x0.9.
+                // Degraus inteiros apenas: só reduz de 1 para 0.5 após 2 blocos seguidos com fps < 38,
+                // e volta para 1 após 15 blocos seguidos com fps >= 55.
                 // Com ?res=N a resolução fica FIXA: nem cai nem sobe (o teste se perderia).
                 if (!_resFixa) {
-                if (fps < 40 && _autoResScale > _autoResMin) {
-                    _autoResScale = Math.max(_autoResMin, Math.round((_autoResScale * 0.75) * 100) / 100);
-                    _autoResStable = 0;
-                    _resizeWorldBuffers();
-                } else if (fps < 50 && _autoResScale > _autoResMin) {
-                    _autoResScale = Math.max(_autoResMin, Math.round((_autoResScale * 0.9) * 100) / 100);
-                    _autoResStable = 0;
-                    _resizeWorldBuffers();
-                } else if (fps >= 57 && _autoResScale < 1) {
-                    if (++_autoResStable >= 15) {
-                        _autoResScale = Math.min(1, Math.round((_autoResScale / 0.9) * 100) / 100);
+                    if (fps < 38) {
                         _autoResStable = 0;
-                        _resizeWorldBuffers();
+                        if (_autoResScale > _autoResMin && ++_autoResLow >= 2) {
+                            _autoResScale = _autoResMin;
+                            _autoResLow = 0;
+                            _autoResStable = 0;
+                            _resizeWorldBuffers();
+                        }
+                    } else {
+                        _autoResLow = 0;
+                        if (fps >= 55 && _autoResScale < 1) {
+                            if (++_autoResStable >= 15) {
+                                _autoResScale = 1;
+                                _autoResStable = 0;
+                                _resizeWorldBuffers();
+                            }
+                        } else if (fps < 55) {
+                            _autoResStable = 0;
+                        }
                     }
-                } else if (fps < 57) {
-                    _autoResStable = 0;
-                }
                 }
             }
         }
@@ -23880,7 +23881,7 @@ _statLabel(key) {
     drawEquipmentHUD(ctx, player) {
         if(!player.equipment) return;
         if (!_hudLayout.measured) return;
-        const k = _hudLayout.k || 0.75;
+        const k = _hudLayout.k || 1;
         const y = Math.round((_hudLayout.topBarBottom + 4) * k);
         const x0 = Math.round(8 * k);
         const slots = CONFIG.EQUIPMENT_SLOTS;
@@ -23890,17 +23891,17 @@ _statLabel(key) {
         slots.forEach((slot) => {
             const equip = player.equipment[slot];
             if(equip) {
-                const x = x0 + col * 24;
+                const x = x0 + col * 27;
                 col++;
                 const ec = equip.color || '#cccccc';
                 ctx.fillStyle = 'rgba(10,6,20,0.72)';
-                ctx.fillRect(x, y, 21, 21);
+                ctx.fillRect(x, y, 24, 24);
                 ctx.strokeStyle = ec;
                 ctx.lineWidth = 1;
-                ctx.strokeRect(x + 0.5, y + 0.5, 20, 20);
+                ctx.strokeRect(x + 0.5, y + 0.5, 23, 23);
                 if (typeof WorldSprites !== 'undefined' && WorldSprites.medal) {
                     const sp = WorldSprites.medal(slot, ec).body;
-                    ctx.drawImage(sp, x + 1, y + 1, 19, 19);
+                    ctx.drawImage(sp, x + 1, y + 1, 22, 22);
                 }
             }
         });
@@ -27184,7 +27185,7 @@ const ScreenEffects = {
             ctx.save();
             ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
             const rm = !!(window.GameSettings && GameSettings.reducedMotion);
-            const _k = (_hudLayout && _hudLayout.k) || 0.75;
+            const _k = (_hudLayout && _hudLayout.k) || 1;
             const _fi = document.getElementById('floor-intro');
             const _fiB = (_fi && _fi.classList.contains('show')) ? _fi.getBoundingClientRect().bottom * _k : 0;
             const _bh = document.getElementById('boss-hp-container');
@@ -40902,7 +40903,7 @@ function _tipKeyForAttackMode(key) {
 // ============================================================
 // Medidas do painel do NPC em unidades lógicas (compacto, para caber no celular em retrato)
 const NPC_PANEL_METRICS = {
-    maxW: 264,      // largura máxima limpa e legível para celular retrato
+    maxW: 320,      // largura máxima limpa e legível para celular retrato
     pad: 12,        // margem lateral
     headBase: 26,   // linha de base do nome (alinhada ao retrato 34px)
     divider: 42,    // divisor abaixo do cabeçalho
@@ -50751,7 +50752,7 @@ const Input = {
     // sempre acima de #bottom-controls e #run-objective. O stick de movimento ('left') nunca é
     // arrastado para o meio da tela pela coluna #actions-right do lado oposto.
     _fixedY(side) {
-        const k = (_hudLayout && _hudLayout.k) || 0.75;
+        const k = (_hudLayout && _hudLayout.k) || 1;
         const R = CONFIG.JOYSTICK_RADIUS;
         let y = Math.min(height - R - 56, height * 0.78);
         if (_hudLayout && _hudLayout.bottomTop > 0) {
@@ -51212,7 +51213,7 @@ const Input = {
     // ---- DRAW ----
     // Botão de ataque (modo 'button'): disco na posição fixa do anel direito, com uma espada em pixels
     _drawAttackButton(ctx) {
-        const R = 26, k = (_hudLayout && _hudLayout.k) || 0.75, lh = !!(window.GameSettings && GameSettings.leftHanded);
+        const R = 32, k = (_hudLayout && _hudLayout.k) || 1, lh = !!(window.GameSettings && GameSettings.leftHanded);
         const aL = (_hudLayout && _hudLayout.actionsLeft) ? _hudLayout.actionsLeft * k : 0;
         const aR = (_hudLayout && _hudLayout.actionsRight) ? _hudLayout.actionsRight * k : 0;
         const x = lh ? (aR ? Math.min(width * 0.42, aR + R + 12) : width * 0.24) : (aL ? Math.max(width * 0.58, aL - R - 12) : width * 0.72);
@@ -51230,7 +51231,7 @@ const Input = {
         ctx.beginPath(); ctx.arc(x, y, R - 4, 0, Math.PI * 2); ctx.stroke();
         ctx.translate(x, y); ctx.rotate(-Math.PI / 4);
         ctx.globalAlpha = on ? 1 : 0.88;
-        const u = 2.6;
+        const u = 3.2;
         ctx.fillStyle = on ? '#ffffff' : '#e8f0ff'; ctx.fillRect(-0.5 * u, -5.5 * u, 1.1 * u, 7.2 * u);
         ctx.fillStyle = '#ffd86b'; ctx.fillRect(-2.4 * u, 1.5 * u, 4.8 * u, 0.9 * u);
         ctx.fillStyle = '#8a5a2b'; ctx.fillRect(-0.5 * u, 2.4 * u, 1.1 * u, 2.6 * u);
