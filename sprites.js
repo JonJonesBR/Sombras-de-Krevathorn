@@ -2,6 +2,12 @@
 // SPRITE MANAGER & GENERATOR
 // Procedurally generates pixel art sprite sheets on the fly and animates them.
 
+// `class Map` do jogo (o mapa da dungeon) sombreia o `Map` nativo em todo o escopo global dos
+// scripts clássicos. Este arquivo carrega assíncrono, então o identificador `Map` aqui pode
+// resolver para o nativo ou para a classe do jogo, dependendo da ordem de execução. Capturar o
+// construtor nativo uma vez remove a corrida.
+const SpriteMap = globalThis.Map;
+
 // ===== SpriteCore + arte desenhada (gerados por scratchpad/heroes; ver NÃO COMMITAR.md) =====
 // SpriteCore: síntese de direções, sombreamento volumétrico e contorno colorido para sprites 24x24.
 // Mesmo código roda no gerador (node) e dentro do jogo (index.html). Grades são arrays [y][x] de
@@ -3642,7 +3648,7 @@ if (typeof window !== 'undefined') window.__sheetStats = () => SpriteManager._sh
 // Pipeline unificado com SpriteCore.finish48 + buildPalette (4 tons + contorno #120e1a).
 // ============================================================
 const NpcSprites = (() => {
-    const _cache = new Map();
+    const _cache = new SpriteMap();
     const NPC_ART = {
         // Seraphina, a Guia: ex-capitã da guarda de Krevathorn. Manto cinza-luto com capuz,
         // ombreiras de aço escuro, espada prateada à esquerda e lanterna acesa à direita.
@@ -3980,7 +3986,7 @@ const NpcSprites = (() => {
 // Poses: 0..3 movimento (4 quadros), 4..5 idle vivo (respiração/piscada), 6..7 ataque/habilidade
 // ============================================================
 const PetSprites = (() => {
-    const _cache = new Map();
+    const _cache = new SpriteMap();
 
     // Monta grade 24x24 combinando topo (16 linhas) + base/pernas (8 linhas) com deslocamento dy opcional
     function composeQuad(top16, legs8, dy, tailWag) {
@@ -6235,7 +6241,7 @@ const PetSprites = (() => {
             const d = cv.getContext('2d').getImageData(col * ts, 2 * ts, ts, ts).data;
             const lum = c => (((c >> 16) & 255) * 3 + ((c >> 8) & 255) * 6 + (c & 255)) / 10;
             const band = (y0, y1) => {
-                const m = new Map();
+                const m = new SpriteMap();
                 for (let y = y0; y <= y1; y++) for (let x = 12; x < 36; x++) {
                     const o = (y * ts + x) * 4;
                     if (d[o + 3] < 200) continue;
@@ -6325,7 +6331,7 @@ const PetSprites = (() => {
         for (const [x, y] of add) L[y][x] = 'O';
         return L;
     }
-    const _mountCache = new Map();
+    const _mountCache = new SpriteMap();
     function mountBake(grid, w, h, stage, flash, mir, legs, pal) {
         const cv = document.createElement('canvas');
         cv.width = w; cv.height = h;
@@ -6705,8 +6711,8 @@ const PaperSprites = (() => {
     const BASE = 1;
     const VIRADA_TICKS = 6;         // duração da virada de papel, em ticks de gameTime
     const VISTAS = ['frente', 'costas', 'lado'];
-    const _artes = new Map();       // src -> { img, pronto, falhou } (uma imagem por atlas)
-    const _sil = new Map();         // silhuetas brancas por atlas+vista+quadro, criadas sob demanda
+    const _artes = new SpriteMap();       // src -> { img, pronto, falhou } (uma imagem por atlas)
+    const _sil = new SpriteMap();         // silhuetas brancas por atlas+vista+quadro, criadas sob demanda
     const _compartilhado = {};      // estado de papel quando não há entidade (ex.: tela de seleção)
     // Piloto de papel: agora é opt-in (?papel=1). O padrão voltou a ser a arte original.
     const _ligadoURL = (typeof location !== 'undefined' && /[?&]papel=1(&|$)/.test(location.search));
