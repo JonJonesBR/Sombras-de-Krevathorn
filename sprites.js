@@ -3095,7 +3095,11 @@ const SpriteManager = {
             }) : null;
             // Rim light nas quatro classes: borda voltada para cima/esquerda usa o tom claro do
             // próprio material (M aço/tecido, L realce, W metal claro, A acento).
-            const lit = this._isHeroType(type) ? { tone: 3, mats: 'MLWA' } : null;
+            // Na Elfa e no Mago o couro (V) também forma a borda (capa, cinto, bota, cajado); sem ele
+            // 43% da borda da Elfa ficava sem luz e a silhueta sumia no piso. No Guerreiro o V é o aro
+            // do escudo, então ele fica de fora — incluí-lo apagava a separação escudo/braço (28 -> 17).
+            const RIM_MATS = { mage: 'MLWAV', elf: 'MLWAV' };
+            const lit = this._isHeroType(type) ? { tone: 3, mats: RIM_MATS[type] || 'MLWA' } : null;
             const idx = SpriteCore.finish48(SpriteCore.directions(auth, ref, row), detailFn, lit);
             for (let yy = 0; yy < ts; yy++) for (let xx = 0; xx < ts; xx++) {
                 const k = idx[yy][xx];
