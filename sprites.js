@@ -224,6 +224,26 @@ const SpriteCore = (() => {
         return g;
     }
 
+    // Aro de couro no escudo do Guerreiro. Na arte, o campo do escudo é M igual à armadura, então
+    // ele some no braço (separação de luminância de 12). A caixa abaixo cobre o escudo nas poses
+    // de frente/3/4; quando ela não está preenchida a pose mudou (perfil, morte) e nada é tocado.
+    const SHIELD_BOX = { x0: 16, x1: 20, y0: 11, y1: 17 };
+    function shieldRim(g24) {
+        const B = SHIELD_BOX;
+        let vivos = 0;
+        for (let y = B.y0; y <= B.y1; y++) for (let x = B.x0; x <= B.x1; x++) if (g24[y][x] !== '.') vivos++;
+        if (vivos < 10) return g24;
+        const g = copy(g24);
+        const dentro = (y, x) => y >= B.y0 && y <= B.y1 && x >= B.x0 && x <= B.x1;
+        for (let y = B.y0; y <= B.y1; y++) for (let x = B.x0; x <= B.x1; x++) {
+            if (g[y][x] === '.') continue;
+            for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+                if (!dentro(y + dy, x + dx) || g[y + dy][x + dx] === '.') { g[y][x] = 'V'; break; }
+            }
+        }
+        return g;
+    }
+
     // Versão 48x48: EPX 24->48, detalhe sub-pixel opcional, sombreamento volumétrico e contorno 1px.
     function finish48(grid24, detailFn, lit) {
         let g = (grid24 && grid24.length === M)
@@ -326,7 +346,7 @@ const SpriteCore = (() => {
         return row === undefined ? [0, 1, 2, 3, 4, 5, 6, 7].map(pick) : pick(row);
     }
 
-    return { N, M, blank, bbox, mirror, finish, finishTones, finish48, upscaleRole48, turn, back, directions, buildPalette, ramp, hexRgb, rgbHex, mix, decode, encode, copy, darkenBoots };
+    return { N, M, blank, bbox, mirror, finish, finishTones, finish48, upscaleRole48, turn, back, directions, buildPalette, ramp, hexRgb, rgbHex, mix, decode, encode, copy, darkenBoots, shieldRim };
 })();
 
 // Arte v44: quadros desenhados 24x24 por vista (f frente, b costas, s lado); linhas separadas por "|",
@@ -3064,6 +3084,10 @@ const SpriteManager = {
             // detectado pela base de cada coluna, então vale para qualquer pose (idle, walk, ...).
             if (this._isHeroType(type)) {
                 for (const k of ['f', 'b', 's', 'q', 'r']) if (auth[k]) auth[k] = SpriteCore.darkenBoots(auth[k]);
+                // Escudo só o Guerreiro tem; o aro de couro evita que o campo de aço funda no braço.
+                if (type === 'warrior') {
+                    for (const k of ['f', 'b', 's', 'q', 'r']) if (auth[k]) auth[k] = SpriteCore.shieldRim(auth[k]);
+                }
             }
             const detailFn = (det || gearProfile) ? (g48 => {
                 if (det) det(g48, row, name);
