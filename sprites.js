@@ -211,6 +211,19 @@ const SpriteCore = (() => {
         return outlineGrid(g, shadeTones(g, comps), N);
     }
 
+    // Escurece o solado/botas: em cada coluna, os até 2 pixels de material claro (M) na base da
+    // figura viram D. Sem isso as botas usam o mesmo material do elmo e as pernas somem no corpo.
+    // Por coluna (e não por linha global) porque arco/cajado/espada podem descer abaixo dos pés.
+    function darkenBoots(g24) {
+        const g = copy(g24);
+        for (let x = 0; x < N; x++) {
+            let y = N - 1;
+            while (y >= 0 && g[y][x] === '.') y--;
+            for (let n = 0; n < 2 && y >= 0 && g[y][x] === 'M'; n++) { g[y][x] = 'D'; y--; }
+        }
+        return g;
+    }
+
     // Versão 48x48: EPX 24->48, detalhe sub-pixel opcional, sombreamento volumétrico e contorno 1px.
     function finish48(grid24, detailFn, lit) {
         let g = (grid24 && grid24.length === M)
@@ -313,7 +326,7 @@ const SpriteCore = (() => {
         return row === undefined ? [0, 1, 2, 3, 4, 5, 6, 7].map(pick) : pick(row);
     }
 
-    return { N, M, blank, bbox, mirror, finish, finishTones, finish48, upscaleRole48, turn, back, directions, buildPalette, ramp, hexRgb, rgbHex, mix, decode, encode, copy };
+    return { N, M, blank, bbox, mirror, finish, finishTones, finish48, upscaleRole48, turn, back, directions, buildPalette, ramp, hexRgb, rgbHex, mix, decode, encode, copy, darkenBoots };
 })();
 
 // Arte v44: quadros desenhados 24x24 por vista (f frente, b costas, s lado); linhas separadas por "|",
@@ -3047,6 +3060,11 @@ const SpriteManager = {
             const name = this.COL_NAMES[col];
             const auth = { f: this._frame(type, 'f', name) };
             auth.b = this._frame(type, 'b', name); auth.s = this._frame(type, 's', name); auth.q = this._frame(type, 'q', name); auth.r = this._frame(type, 'r', name);
+            // Botas de couro escuro só nos heróis: separa as pernas do resto do corpo. O solado é
+            // detectado pela base de cada coluna, então vale para qualquer pose (idle, walk, ...).
+            if (this._isHeroType(type)) {
+                for (const k of ['f', 'b', 's', 'q', 'r']) if (auth[k]) auth[k] = SpriteCore.darkenBoots(auth[k]);
+            }
             const detailFn = (det || gearProfile) ? (g48 => {
                 if (det) det(g48, row, name);
                 if (gearProfile) this._applyHeroGearDetail(g48, row, name, type, gearProfile);
