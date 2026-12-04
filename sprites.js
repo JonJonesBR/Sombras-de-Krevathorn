@@ -3051,8 +3051,9 @@ const SpriteManager = {
                 if (det) det(g48, row, name);
                 if (gearProfile) this._applyHeroGearDetail(g48, row, name, type, gearProfile);
             }) : null;
-            // Rim light só no Guerreiro por enquanto (teste): borda iluminada com o tom claro do material.
-            const lit = (type === 'warrior') ? { tone: 3, mats: 'MLWA' } : null;
+            // Rim light nas quatro classes: borda voltada para cima/esquerda usa o tom claro do
+            // próprio material (M aço/tecido, L realce, W metal claro, A acento).
+            const lit = this._isHeroType(type) ? { tone: 3, mats: 'MLWA' } : null;
             const idx = SpriteCore.finish48(SpriteCore.directions(auth, ref, row), detailFn, lit);
             for (let yy = 0; yy < ts; yy++) for (let xx = 0; xx < ts; xx++) {
                 const k = idx[yy][xx];
