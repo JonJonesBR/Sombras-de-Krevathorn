@@ -28859,17 +28859,51 @@ const WorldSprites = (() => {
                 if (Math.abs(d - 0.5) < 1e-9) return v < c ? f + 1 : f;
                 return Math.round(v);
             };
+            // Caixa útil de cada fatia em coordenadas de fatia (centro e meia-extensão do retângulo
+            // preenchido, com 1 célula de folga). Fatia sem célula preenchida vira null e é pulada.
+            const bounds = slices.map(sl => {
+                let x0 = Infinity, x1 = -1, y0 = Infinity, y1 = -1;
+                for (let y = 0; y < sl.length; y++) {
+                    const row = sl[y];
+                    for (let x = 0; x < row.length; x++) {
+                        if (row[x] === '.') continue;
+                        if (x < x0) x0 = x; if (x > x1) x1 = x;
+                        if (y < y0) y0 = y; if (y > y1) y1 = y;
+                    }
+                }
+                if (x1 < 0) return null;
+                return { ux: (x0 + x1) * 0.5 - hw, uy: (y0 + y1) * 0.5 - hh,
+                         hx: (x1 - x0) * 0.5 + 1, hy: (y1 - y0) * 0.5 + 1 };
+            });
+            // Janela de tela que uma fatia pode cobrir. A amostragem usa ux = dx*ca + dyS*sa,
+            // uy = -dx*sa + dyS*ca, logo dx = ux*ca - uy*sa e dyS = ux*sa + uy*ca; a tela é
+            // x = xShift + cx + dx e y = cy - s*step + squash*dyS (s = 0..substeps-1).
+            // A caixa útil vira o paralelogramo de mesma área no espaço de tela, recortado em [0,cw/ch).
+            const absCa = Math.abs(ca), absSa = Math.abs(sa);
+            const winX = (b, xShift) => {
+                const xc = xShift + cx + (b.ux * ca - b.uy * sa);
+                const xh = b.hx * absCa + b.hy * absSa;
+                return { x0: Math.max(xShift ? 2 : 0, Math.floor(xc - xh)), x1: Math.min(cw - 1, Math.ceil(xc + xh)) };
+            };
+            const winY = (b, cy, sMax) => {
+                const yc = cy + squash * (b.ux * sa + b.uy * ca);
+                const yh = squash * (b.hx * absSa + b.hy * absCa);
+                const back = sMax * spacing / substeps;
+                return { y0: Math.max(0, Math.floor(yc - yh - back)), y1: Math.min(ch - 1, Math.ceil(yc + yh)) };
+            };
 
             // Sombra projetada no chão (união de z = 0..1 deslocada +2 px em X e +2 px em Y como '_')
             if (groundShadow) {
                 const zMaxSh = Math.min(2, slices.length);
                 for (let z = 0; z < zMaxSh; z++) {
-                    const slice = slices[z];
+                    const slice = slices[z], b = bounds[z];
+                    if (!b) continue;
                     const cy = baseY - Math.round(z * spacing) + 2;
-                    for (let y = 0; y < ch; y++) {
+                    const wx = winX(b, 2), wy = winY(b, cy, 0);
+                    for (let y = wy.y0; y <= wy.y1; y++) {
                         const dy0 = (y - cy) / squash;
                         const rowOut = out[y];
-                        for (let x = 2; x < cw; x++) {
+                        for (let x = wx.x0; x <= wx.x1; x++) {
                             const dx = (x - 2) - cx;
                             const sx = sIdx(dx * ca + dy0 * sa + hw, hw);
                             const sy = sIdx(-dx * sa + dy0 * ca + hh, hh);
@@ -28884,12 +28918,14 @@ const WorldSprites = (() => {
             // Empilhamento 3D das fatias com subpassos de altura: z_eff = z + s/substeps (s = 0..substeps-1).
             // Cada subpasso desloca a amostra em s*spacing/substeps px de tela; o primeiro que acerta a fatia vence.
             for (let z = 0; z < slices.length; z++) {
-                const slice = slices[z];
+                const slice = slices[z], b = bounds[z];
+                if (!b) continue;
                 const liftY = Math.round(z * spacing);
                 const cy = baseY - liftY;
-                for (let y = 0; y < ch; y++) {
+                const wx = winX(b, 0), wy = winY(b, cy, substeps - 1);
+                for (let y = wy.y0; y <= wy.y1; y++) {
                     const rowOut = out[y], rowZ = zBuf[y];
-                    for (let x = 0; x < cw; x++) {
+                    for (let x = wx.x0; x <= wx.x1; x++) {
                         const dx = x - cx;
                         let c = '.';
                         for (let s = 0; s < substeps && c === '.'; s++) {
@@ -28996,8 +29032,27 @@ const WorldSprites = (() => {
                 _: 'rgba(10,6,20,0.42)',
                 K: pal.K || pal.k_lit || PixelFX.shade(pal.k || '#141020', 0.22)
             }, pal);
-            PixelFX.bake(key, rows, palFull, scale);
-            if (haloColor) PixelFX.bake(key + '|h', haloRows, { h: haloColor }, scale);
+            // Recorte simétrico do canvas: corta a mesma quantidade de células vazias nas quatro
+            // bordas. Como o bake desenha centrado (PixelFX.draw usa width/2 e height/2), cortar
+            // igual dos dois lados mantém o pixel na mesma posição — só reduz a área copiada por
+            // quadro. Opt-out com crop:false (o medalhão é redesenhado esticado numa caixa quadrada).
+            let cropK = 0;
+            if (o.crop !== false) {
+                let x0 = cw, x1 = -1, y0 = ch, y1 = -1;
+                for (let y = 0; y < ch; y++) {
+                    const rb = rows[y], rh = haloRows ? haloRows[y] : null;
+                    for (let x = 0; x < cw; x++) {
+                        if (rb[x] === '.' && (!rh || rh[x] === '.')) continue;
+                        if (x < x0) x0 = x; if (x > x1) x1 = x;
+                        if (y < y0) y0 = y; if (y > y1) y1 = y;
+                    }
+                }
+                if (x1 >= 0) cropK = Math.min(x0, cw - 1 - x1, y0, ch - 1 - y1);
+            }
+            const bodyRows = cropK ? rows.slice(cropK, ch - cropK).map(r => r.slice(cropK, cw - cropK)) : rows;
+            const haloOut = cropK && haloRows ? haloRows.slice(cropK, ch - cropK).map(r => r.slice(cropK, cw - cropK)) : haloRows;
+            PixelFX.bake(key, bodyRows, palFull, scale);
+            if (haloColor) PixelFX.bake(key + '|h', haloOut, { h: haloColor }, scale);
         }
         return { body: PixelFX.get(key), halo: haloColor ? PixelFX.get(key + '|h') : null };
     };
@@ -29248,7 +29303,7 @@ const WorldSprites = (() => {
                 n: '#8a5632',
                 v: '#99eeff',
                 d: '#141220'
-            }, 0, { scale: 2, spacing: 0.9, squash: 0.86, haloColor: color });
+            }, 0, { scale: 2, spacing: 0.9, squash: 0.86, haloColor: color, crop: false });
         }
         return { body: PixelFX.get(key), halo: PixelFX.get(key + '|h') };
     };
