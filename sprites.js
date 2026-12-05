@@ -214,6 +214,9 @@ const SpriteCore = (() => {
     // Escurece o solado/botas: em cada coluna, os até 2 pixels de material claro (M) na base da
     // figura viram D. Sem isso as botas usam o mesmo material do elmo e as pernas somem no corpo.
     // Por coluna (e não por linha global) porque arco/cajado/espada podem descer abaixo dos pés.
+    // Não usar tom claro (L) na linha de cima: a bota muda de altura entre os quadros de respiração
+    // (Ladino, idle1), e um pixel claro que salta de linha pisca aos olhos. Dois tons escuros
+    // acompanham o movimento sem chamar atenção.
     function darkenBoots(g24) {
         const g = copy(g24);
         for (let x = 0; x < N; x++) {
@@ -225,11 +228,18 @@ const SpriteCore = (() => {
     }
 
     // Aro de couro no escudo do Guerreiro. Na arte, o campo do escudo é M igual à armadura, então
-    // ele some no braço (separação de luminância de 12). A caixa abaixo cobre o escudo nas poses
-    // de frente/3/4; quando ela não está preenchida a pose mudou (perfil, morte) e nada é tocado.
-    const SHIELD_BOX = { x0: 16, x1: 20, y0: 11, y1: 17 };
-    function shieldRim(g24) {
-        const B = SHIELD_BOX;
+    // ele some no braço (separação de luminância de 12). A caixa é POR VISTA: o escudo fica à
+    // direita na frente e no ¾ frente, e à esquerda no ¾ costa (vista `r`), onde a espada ocupa
+    // x19-20 — uma caixa única pintava a lâmina de couro. Em `s` (perfil) o escudo não aparece e
+    // em `b` (costas) a própria arte já desenha o couro das alças, então nada é tocado.
+    const SHIELD_BOX = {
+        f: { x0: 16, x1: 20, y0: 11, y1: 17 },
+        q: { x0: 16, x1: 20, y0: 11, y1: 17 },
+        r: { x0: 4, x1: 8, y0: 11, y1: 16 }
+    };
+    function shieldRim(g24, view) {
+        const B = SHIELD_BOX[view];
+        if (!B) return g24;
         let vivos = 0;
         for (let y = B.y0; y <= B.y1; y++) for (let x = B.x0; x <= B.x1; x++) if (g24[y][x] !== '.') vivos++;
         if (vivos < 10) return g24;
@@ -3080,14 +3090,15 @@ const SpriteManager = {
             const name = this.COL_NAMES[col];
             const auth = { f: this._frame(type, 'f', name) };
             auth.b = this._frame(type, 'b', name); auth.s = this._frame(type, 's', name); auth.q = this._frame(type, 'q', name); auth.r = this._frame(type, 'r', name);
-            // Botas de couro escuro só nos heróis: separa as pernas do resto do corpo. O solado é
-            // detectado pela base de cada coluna, então vale para qualquer pose (idle, walk, ...).
-            if (this._isHeroType(type)) {
+            // Botas de couro escuro só no Guerreiro e no Ladino: as grevas claras e o calçado
+            // azulado eram o que colava as pernas no corpo. No Mago e na Elfa a barra da túnica e
+            // o cano marrom já faziam a separação, e escurecer só achatava o pé.
+            if (type === 'warrior' || type === 'rogue') {
                 for (const k of ['f', 'b', 's', 'q', 'r']) if (auth[k]) auth[k] = SpriteCore.darkenBoots(auth[k]);
-                // Escudo só o Guerreiro tem; o aro de couro evita que o campo de aço funda no braço.
-                if (type === 'warrior') {
-                    for (const k of ['f', 'b', 's', 'q', 'r']) if (auth[k]) auth[k] = SpriteCore.shieldRim(auth[k]);
-                }
+            }
+            // Escudo só o Guerreiro tem; o aro de couro evita que o campo de aço funda no braço.
+            if (type === 'warrior') {
+                for (const k of ['f', 'b', 's', 'q', 'r']) if (auth[k]) auth[k] = SpriteCore.shieldRim(auth[k], k);
             }
             const detailFn = (det || gearProfile) ? (g48 => {
                 if (det) det(g48, row, name);
@@ -3095,11 +3106,10 @@ const SpriteManager = {
             }) : null;
             // Rim light nas quatro classes: borda voltada para cima/esquerda usa o tom claro do
             // próprio material (M aço/tecido, L realce, W metal claro, A acento).
-            // Na Elfa e no Mago o couro (V) também forma a borda (capa, cinto, bota, cajado); sem ele
-            // 43% da borda da Elfa ficava sem luz e a silhueta sumia no piso. No Guerreiro o V é o aro
-            // do escudo, então ele fica de fora — incluí-lo apagava a separação escudo/braço (28 -> 17).
-            const RIM_MATS = { mage: 'MLWAV', elf: 'MLWAV' };
-            const lit = this._isHeroType(type) ? { tone: 3, mats: RIM_MATS[type] || 'MLWA' } : null;
+            // O couro (V) fica de fora em todas: no Guerreiro ele apagava a separação escudo/braço
+            // (28 -> 17) e no Mago e na Elfa acendia o cajado e a madeira do arco, virando contorno
+            // duplo e gancho bege na ponta do arco (28% da borda clara era V).
+            const lit = this._isHeroType(type) ? { tone: 3, mats: 'MLWA' } : null;
             const idx = SpriteCore.finish48(SpriteCore.directions(auth, ref, row), detailFn, lit);
             for (let yy = 0; yy < ts; yy++) for (let xx = 0; xx < ts; xx++) {
                 const k = idx[yy][xx];

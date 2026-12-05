@@ -40532,13 +40532,18 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
 
         // Aura de classe: arco claro nos pés (o disco cheio lavava a silhueta e o anel fino sumia
         // na camada de luz). Desenhado na cor clareada da classe para sobreviver ao escurecimento.
+        // O pulso fica SÓ no alpha: raio que variava (sin*0.1) e grade presa à tela (gx=0) faziam as
+        // células de 3 px aparecerem/sumirem a cada quadro — o "borrão que se mexe" embaixo do herói,
+        // visível principalmente parado. Centro e raio agora são quantizados na grade de 3 px e a
+        // grade é ancorada no próprio herói, então o arco é o mesmo quadro a quadro.
         const auraAlpha = rmAura ? 0.22 : (0.22 + Math.sin(gameTime * 0.05) * 0.05);
-        const auraRadius = this.radius * (rmAura ? 1.15 : (1.15 + Math.sin(gameTime * 0.08) * 0.1));
+        const auraRadius = Math.max(3, Math.round(this.radius * 1.15 / 3) * 3);
+        const auraX = PixelFX.snap(sx, 3), auraY = PixelFX.snap(sy + this.radius * 0.55, 3);
         ctx.save();
         ctx.globalAlpha = auraAlpha;
-        PixelFX.ring(ctx, sx, sy + this.radius * 0.55, auraRadius, PixelFX.shade(this.color, 0.4), 3, { dash: 5, a0: 0.35, a1: Math.PI - 0.35 });
+        PixelFX.ring(ctx, auraX, auraY, auraRadius, PixelFX.shade(this.color, 0.4), 3, { dash: 5, a0: 0.35, a1: Math.PI - 0.35, gx: auraX, gy: auraY });
         ctx.globalAlpha = auraAlpha * 0.5;
-        PixelFX.ring(ctx, sx, sy + this.radius * 0.55, auraRadius * 0.8, PixelFX.shade(this.color, 0.55), 2, { a0: 0.5, a1: Math.PI - 0.5 });
+        PixelFX.ring(ctx, auraX, auraY, Math.max(3, Math.round(auraRadius * 0.8 / 3) * 3), PixelFX.shade(this.color, 0.55), 2, { a0: 0.5, a1: Math.PI - 0.5, gx: auraX, gy: auraY });
         if (this.overdriveTimer > 0) {
             ctx.globalAlpha = 0.72;
             PixelFX.ring(ctx, sx, sy, this.radius * 1.65 + (rmAura ? 0 : Math.sin(gameTime * 0.25) * 3), this.color, 3);
