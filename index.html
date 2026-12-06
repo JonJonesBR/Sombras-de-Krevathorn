@@ -4385,6 +4385,10 @@ const I18n = {
             'settings.camClose': 'Perto',
             'settings.camNormal': 'Padrão',
             'settings.camFar': 'Longe',
+            'settings.darkness': 'Escuridão',
+            'settings.darkFull': 'Padrão',
+            'settings.darkSoft': 'Suave',
+            'settings.darkOff': 'Desligada',
             'settings.leftHanded': 'Controles invertidos (canhoto)',
             'settings.btnSize': 'Tamanho dos botões',
             'settings.accessibility': 'ACESSIBILIDADE',
@@ -4424,15 +4428,40 @@ const I18n = {
             'tutorial.skip': ' Pular',
             'tutorial.tapAnywhere': '  Toque em qualquer lugar',
             'tutorial.stageDone': 'Objetivo concluído!',
+            'tutorial.skipStage': 'Pular etapa',
             'tutorial.menuTitle': ' Como Jogar — Tutorial',
             'tutorial.menuSub': 'Escolha sua classe para jogar o tutorial:',
             'tutorial.pickClassFirst': ' Escolha uma classe acima!',
             'tutorial.moveLabel': 'Movimento',
+            'tutorial.welcome.count': 'Tutorial rápido — 8 etapas, ~1 minuto.',
             'tutorial.skillNameWarrior': 'Golpe Sísmico',
-            'tutorial.skillNameRogue': 'Dash',
+            'tutorial.skillNameRogue': 'Passo das Sombras',
             'tutorial.skillNameMage': 'Tempestade Arcana',
+            'tutorial.skillNameElf': 'Tempestade de Vento',
+            'tutorial.controls.touchWelcomeButton': 'ESQUERDA move. Segure o BOTÃO de ataque: ele mira sozinho no inimigo mais próximo. Habilidade e Técnica ficam no canto direito.',
+            'tutorial.controls.touchWelcomeStick': 'ESQUERDA move e DIREITA mira e atira. Habilidade e Técnica ficam no canto direito.',
+            'tutorial.controls.touchCombatButton': 'Segure o BOTÃO de ataque: ele mira sozinho no inimigo mais próximo.',
+            'tutorial.heat.title': ' Não deixe superaquecer',
+            'tutorial.heat.line1': 'Cada disparo esquenta a arma. No limite, o ataque trava.',
+            'tutorial.heat.line2': 'Pare de atirar um instante: o calor desce sozinho.',
+            'tutorial.heat.line3': '',
+            'tutorial.heat.line4': '> Objetivo: use a arma até superaquecer e deixe esfriar.',
+            'tutorial.combo.title': ' Combo de golpes',
+            'tutorial.combo.line1': 'Golpes seguidos encadeiam um combo: o 3º é um finalizador.',
+            'tutorial.combo.line2': 'Errou o ritmo? O combo reinicia sem punição.',
+            'tutorial.combo.line3': '> Objetivo: encadeie 3 golpes no boneco.',
+            'tutorial.tech.title': ' Técnica de Classe',
+            'tutorial.tech.line1': 'A TÉCNICA é o segundo ativo da classe, com recarga própria.',
+            'tutorial.tech.line2': 'No celular é o botão em losango; no PC, Q ou E.',
+            'tutorial.tech.line3': '> Objetivo: use a Técnica uma vez.',
+            'tutorial.techTouch1': 'Toque o botão de TÉCNICA (o losango no canto direito).',
+            'tutorial.techTouch2': 'Sua técnica: ',
+            'tutorial.techTouch3': '.',
+            'tutorial.techTouch4': '> Objetivo: use a Técnica uma vez.',
+            'tutorial.techDesktop1': 'Pressione Q ou E para usar a Técnica.',
+            'tutorial.controls.gamepadTech': 'Pressione X para usar a Técnica.',
             'tutorial.stage1.title': ' Bem-vindo à Krevathorn!',
-            'tutorial.stage1.line1': 'Tutorial rápido — 6 etapas, ~1 minuto.',
+            'tutorial.stage1.line1': 'Tutorial rápido — 8 etapas, ~1 minuto.',
             'tutorial.stage1.line2': '',
             'tutorial.stage1.line3': 'ESQUERDA: mover — DIREITA: atirar',
             'tutorial.stage1.line4': 'HABILIDADE: botão no canto DIREITO',
@@ -4454,8 +4483,8 @@ const I18n = {
             'tutorial.stage4.line4': '> Objetivo: Elimine o boneco de treino!',
             'tutorial.stage5.title': ' Use sua Habilidade!',
             'tutorial.stage5.line1': 'Toque o botão de HABILIDADE no canto DIREITO.',
-            'tutorial.stage5.line2': 'Guerreiro: Golpe Sísmico  |  Ladino: Dash',
-            'tutorial.stage5.line3': 'Mago: Tempestade Arcana',
+            'tutorial.stage5.line2': 'Guerreiro: Golpe Sísmico  |  Ladino: Passo das Sombras',
+            'tutorial.stage5.line3': 'Mago: Tempestade Arcana  |  Elfa: Tempestade de Vento',
             'tutorial.stage5.line4': '',
             'tutorial.stage5.line5': '> Objetivo: Use sua habilidade uma vez!',
             'tutorial.stage6.title': ' Pronto para jogar!',
@@ -4474,17 +4503,17 @@ const I18n = {
             'tutorial.stage7.line3': '> Objetivo: Abra a loja uma vez.',
             'tutorial.stage8.title': ' Especialize-se',
             'tutorial.stage8.line1': 'A ÁRVORE DE SKILLS desbloqueia passivas e habilidades novas.',
-            'tutorial.stage8.line2': 'Cada classe tem 3 ramos distintos.',
+            'tutorial.stage8.line2': 'Cada classe tem os próprios ramos.',
             'tutorial.stage8.line3': '> Objetivo: Abra as Skills uma vez.',
             'tutorial.stage9.title': ' Equipamento',
             'tutorial.stage9.line1': 'Alguns inimigos dropam ARMAS e EQUIPAMENTOS.',
-            'tutorial.stage9.line2': 'Passe por cima para pegar e equipar automaticamente.',
-            'tutorial.stage9.line3': 'Equipamentos raros têm afixos únicos.',
+            'tutorial.stage9.line2': 'Passe por cima para pegar; peças melhores equipam sozinhas.',
+            'tutorial.stage9.line3': 'O resto vai para a Bolsa, que você abre na barra de baixo.',
             'tutorial.stage9.line4': '> Objetivo: Pegue a arma que apareceu.',
             'tutorial.stage10.title': ' Tutorial Completo!',
             'tutorial.stage10.line1': 'Você dominou os fundamentos — e mais um pouco.',
             'tutorial.stage10.line2': 'Minimapa no canto: mostra inimigos, baús e o portal.',
-            'tutorial.stage10.line3': 'O Abismo espera. Boa sorte, herói!',
+            'tutorial.stage10.line3': 'Cumpra o objetivo do andar: o portal abre e desce.',
             'tutorial.stage10.line4': 'Bônus: +50 moedas!',
             'tutorial.skillTouch1': 'Toque o botão de habilidade no canto inferior',
             'tutorial.skillTouch2': 'direito (o botão com ícone de fogo).',
@@ -4508,7 +4537,7 @@ const I18n = {
             'tutorial.dashDesktop2': 'Segure a direcao (W A S D) para onde quer ir.',
             'tutorial.dashDesktop3': '',
             'tutorial.dashDesktop4': '> Objetivo: Use a Esquiva uma vez!',
-            'tutorial.full.welcome': 'Tutorial completo — 9 etapas, ~3 minutos.',
+            'tutorial.full.welcome': 'Tutorial completo — 12 etapas, ~3 minutos.',
             'tutorial.controls.mouseWelcome': 'WASD ou setas movem; mouse mira; segure o botão esquerdo para atirar. Espaço usa habilidade; Shift esquiva.',
             'tutorial.controls.gamepadWelcome': 'Analógico esquerdo move; direito mira e dispara; {ability} usa habilidade; {dodge} esquiva; {pause} pausa.',
             'tutorial.controls.gamepadMove': 'Use o analógico esquerdo para mover o personagem.',
@@ -4531,6 +4560,11 @@ const I18n = {
         'update.entry.v119.l2': 'Tochas com fogo animado nas laterais dos painéis; com "Menos movimento" ativado ou gráficos em Baixa, ficam paradas.',
         'update.entry.v119.l3': 'Botão de fechar mais fácil de ver em todos os painéis.',
         'update.entry.v119.l4': 'O menu de tutorial agora tem um botão X para voltar ao menu principal.',
+        'update.entry.v123.title': 'v123 - Tutorial revisado e equilíbrio',
+        'update.entry.v123.l1': 'Tutorial com superaquecimento, combo e Técnica, textos que batem com o controle real e botão para pular etapa.',
+        'update.entry.v123.l2': 'Inimigo comum não morre mais de um golpe e o chefe final deixou de ser esponja de HP; mais ouro ao longo da campanha.',
+        'update.entry.v123.l3': 'A visão voltou a funcionar: Tocha Eterna, Águia e Portador da Luz valem de verdade. Opção de escuridão em Visuais.',
+        'update.entry.v123.l4': 'No celular, o painel do tutorial parou de cobrir a barra de vida e o minimapa; os textos longos quebram linha e cabem na tela.',
         'update.entry.v122.title': 'v122 - Correção na entrada de chefes',
         'update.entry.v122.l1': 'Corrigido o erro visual que aparecia ao entrar no piso do chefe durante a vinheta de abertura.',
         'update.entry.v121.title': 'v121 - Interface conceitual e menos custo',
@@ -5886,9 +5920,9 @@ const I18n = {
             'specter.joined': 'Espectro aliado invocado!',
             'specter.tag': 'Espectro',
             'ghost.tag': 'Fantasma',
-            'coop.openBtn': '🤝 Co-op P2P (experimental)',
-            'coop.title': 'Co-op P2P (sem servidor)',
-            'coop.note': 'Conexão direta por código (WebRTC). Partidas co-op não gravam save, recorde, essência nem diário.',
+            'coop.openBtn': '👻 Espectro do parceiro (experimental)',
+            'coop.title': 'Espectro do parceiro (sem servidor)',
+            'coop.note': 'Conexão direta por código (WebRTC). Mostra só a posição do outro jogador: não há combate, inimigos ou progresso compartilhados. Partidas assim não gravam save, recorde, essência nem diário.',
             'coop.hostBtn': 'Criar sala',
             'coop.joinBtn': 'Entrar na sala',
             'coop.copyCode': 'Copiar código',
@@ -6837,6 +6871,10 @@ const I18n = {
             'settings.camClose': 'Close',
             'settings.camNormal': 'Standard',
             'settings.camFar': 'Far',
+            'settings.darkness': 'Darkness',
+            'settings.darkFull': 'Default',
+            'settings.darkSoft': 'Soft',
+            'settings.darkOff': 'Off',
             'settings.leftHanded': 'Inverted controls (left-handed)',
             'settings.btnSize': 'Button size',
             'settings.accessibility': 'ACCESSIBILITY',
@@ -6876,15 +6914,40 @@ const I18n = {
             'tutorial.skip': ' Skip',
             'tutorial.tapAnywhere': '  Tap anywhere',
             'tutorial.stageDone': 'Objective complete!',
+            'tutorial.skipStage': 'Skip step',
             'tutorial.menuTitle': ' How to Play — Tutorial',
             'tutorial.menuSub': 'Choose your class to play the tutorial:',
             'tutorial.pickClassFirst': ' Choose a class above!',
             'tutorial.moveLabel': 'Movement',
+            'tutorial.welcome.count': 'Quick tutorial — 8 steps, ~1 minute.',
             'tutorial.skillNameWarrior': 'Seismic Slam',
-            'tutorial.skillNameRogue': 'Dash',
+            'tutorial.skillNameRogue': 'Shadow Step',
             'tutorial.skillNameMage': 'Arcane Storm',
+            'tutorial.skillNameElf': 'Wind Tempest',
+            'tutorial.controls.touchWelcomeButton': 'LEFT moves. Hold the ATTACK BUTTON: it auto-aims at the nearest enemy. Ability and Technique sit at the bottom right.',
+            'tutorial.controls.touchWelcomeStick': 'LEFT moves, RIGHT aims and shoots. Ability and Technique sit at the bottom right.',
+            'tutorial.controls.touchCombatButton': 'Hold the ATTACK BUTTON: it auto-aims at the nearest enemy.',
+            'tutorial.heat.title': ' Watch the heat',
+            'tutorial.heat.line1': 'Every shot heats the weapon. At the cap, attacks lock.',
+            'tutorial.heat.line2': 'Stop firing for a moment: heat drops on its own.',
+            'tutorial.heat.line3': '',
+            'tutorial.heat.line4': '> Goal: fire until it overheats, then let it cool.',
+            'tutorial.combo.title': ' Hit combo',
+            'tutorial.combo.line1': 'Chained hits build a combo: the 3rd is a finisher.',
+            'tutorial.combo.line2': 'Missed the rhythm? The combo resets with no penalty.',
+            'tutorial.combo.line3': '> Goal: chain 3 hits on the dummy.',
+            'tutorial.tech.title': ' Class Technique',
+            'tutorial.tech.line1': 'The TECHNIQUE is your class second active, with its own cooldown.',
+            'tutorial.tech.line2': 'On mobile it is the diamond button; on PC, Q or E.',
+            'tutorial.tech.line3': '> Goal: use the Technique once.',
+            'tutorial.techTouch1': 'Tap the TECHNIQUE button (the diamond at the bottom right).',
+            'tutorial.techTouch2': 'Your technique: ',
+            'tutorial.techTouch3': '.',
+            'tutorial.techTouch4': '> Goal: use the Technique once.',
+            'tutorial.techDesktop1': 'Press Q or E to use the Technique.',
+            'tutorial.controls.gamepadTech': 'Press X to use the Technique.',
             'tutorial.stage1.title': ' Welcome to Krevathorn!',
-            'tutorial.stage1.line1': 'Quick tutorial — 6 steps, ~1 minute.',
+            'tutorial.stage1.line1': 'Quick tutorial — 8 steps, ~1 minute.',
             'tutorial.stage1.line2': '',
             'tutorial.stage1.line3': 'LEFT: move — RIGHT: shoot',
             'tutorial.stage1.line4': 'ABILITY: button at the bottom RIGHT',
@@ -6906,8 +6969,8 @@ const I18n = {
             'tutorial.stage4.line4': '> Goal: Eliminate the training dummy!',
             'tutorial.stage5.title': ' Use your Ability!',
             'tutorial.stage5.line1': 'Tap the ABILITY button at the bottom RIGHT.',
-            'tutorial.stage5.line2': 'Warrior: Seismic Slam  |  Rogue: Dash',
-            'tutorial.stage5.line3': 'Mage: Arcane Storm',
+            'tutorial.stage5.line2': 'Warrior: Seismic Slam  |  Rogue: Shadow Step',
+            'tutorial.stage5.line3': 'Mage: Arcane Storm  |  Elf: Wind Tempest',
             'tutorial.stage5.line4': '',
             'tutorial.stage5.line5': '> Goal: Use your ability once!',
             'tutorial.stage6.title': ' Ready to play!',
@@ -6926,17 +6989,17 @@ const I18n = {
             'tutorial.stage7.line3': '> Goal: Open the shop once.',
             'tutorial.stage8.title': ' Specialize',
             'tutorial.stage8.line1': 'The SKILL TREE unlocks passives and new abilities.',
-            'tutorial.stage8.line2': 'Each class has 3 distinct branches.',
+            'tutorial.stage8.line2': 'Each class has its own branches.',
             'tutorial.stage8.line3': '> Goal: Open Skills once.',
             'tutorial.stage9.title': ' Equipment',
             'tutorial.stage9.line1': 'Some enemies drop WEAPONS and EQUIPMENT.',
-            'tutorial.stage9.line2': 'Walk over them to pick up and equip automatically.',
-            'tutorial.stage9.line3': 'Rare equipment has unique affixes.',
+            'tutorial.stage9.line2': 'Walk over them to pick up; better pieces equip themselves.',
+            'tutorial.stage9.line3': 'The rest goes to the Bag, opened from the bottom bar.',
             'tutorial.stage9.line4': '> Goal: Grab the weapon that appeared.',
             'tutorial.stage10.title': ' Tutorial Complete!',
             'tutorial.stage10.line1': 'You mastered the fundamentals — and a bit more.',
             'tutorial.stage10.line2': 'Minimap in the corner: shows enemies, chests and the portal.',
-            'tutorial.stage10.line3': 'The Abyss awaits. Good luck, hero!',
+            'tutorial.stage10.line3': 'Clear the floor goal: the portal opens and takes you down.',
             'tutorial.stage10.line4': 'Bonus: +50 coins!',
             'tutorial.skillTouch1': 'Tap the ability button at the bottom',
             'tutorial.skillTouch2': 'right (the button with the fire icon).',
@@ -6960,7 +7023,7 @@ const I18n = {
             'tutorial.dashDesktop2': 'Hold the direction (W A S D) you want to go.',
             'tutorial.dashDesktop3': '',
             'tutorial.dashDesktop4': '> Goal: Use Dodge once!',
-            'tutorial.full.welcome': 'Full tutorial — 9 stages, ~3 minutes.',
+            'tutorial.full.welcome': 'Full tutorial — 12 stages, ~3 minutes.',
             'tutorial.controls.mouseWelcome': 'WASD or arrow keys move; mouse aims; hold left mouse to shoot. Space uses your ability; Shift dodges.',
             'tutorial.controls.gamepadWelcome': 'Left stick moves; right stick aims and shoots; {ability} uses ability; {dodge} dodges; {pause} pauses.',
             'tutorial.controls.gamepadMove': 'Use the left stick to move your character.',
@@ -6983,6 +7046,11 @@ const I18n = {
         'update.entry.v119.l2': 'Torches with animated fire on the sides of the panels; with "Less motion" on or graphics on Low, they stay still.',
         'update.entry.v119.l3': 'Close button easier to see on all panels.',
         'update.entry.v119.l4': 'The tutorial menu now has an X button to go back to the main menu.',
+        'update.entry.v123.title': 'v123 - Tutorial reworked and balance',
+        'update.entry.v123.l1': 'Tutorial now teaches heat, combo and Technique, its text matches your real controls, and a step can be skipped.',
+        'update.entry.v123.l2': 'Regular enemies no longer die in one hit and the final boss is no longer an HP sponge; more gold across the campaign.',
+        'update.entry.v123.l3': 'Vision works again: Eternal Torch, Eagle and Light Bearer actually matter. Darkness option in Visuals.',
+        'update.entry.v123.l4': 'On phones the tutorial panel no longer covers the health bar and minimap; long text wraps and fits the screen.',
         'update.entry.v122.title': 'v122 - Boss floor intro fix',
         'update.entry.v122.l1': 'Fixed the visual error that appeared when entering a boss floor during the spawn vignette.',
         'update.entry.v121.title': 'v121 - Concept interface and lower cost',
@@ -8338,9 +8406,9 @@ const I18n = {
             'specter.joined': 'Allied specter summoned!',
             'specter.tag': 'Specter',
             'ghost.tag': 'Ghost',
-            'coop.openBtn': '🤝 P2P Co-op (experimental)',
-            'coop.title': 'P2P Co-op (serverless)',
-            'coop.note': 'Direct code connection (WebRTC). Co-op runs never save progress, records, essence, or daily.',
+            'coop.openBtn': '👻 Partner spectre (experimental)',
+            'coop.title': 'Partner spectre (serverless)',
+            'coop.note': 'Direct code connection (WebRTC). It only shows the other player position: no shared combat, enemies or progress. Such runs never save progress, records, essence, or daily.',
             'coop.hostBtn': 'Create room',
             'coop.joinBtn': 'Join room',
             'coop.copyCode': 'Copy code',
@@ -9289,6 +9357,10 @@ const I18n = {
             'settings.camClose': 'Cerca',
             'settings.camNormal': 'Estándar',
             'settings.camFar': 'Lejos',
+            'settings.darkness': 'Oscuridad',
+            'settings.darkFull': 'Estándar',
+            'settings.darkSoft': 'Suave',
+            'settings.darkOff': 'Apagada',
             'settings.leftHanded': 'Controles invertidos (zurdo)',
             'settings.btnSize': 'Tamaño de los botones',
             'settings.accessibility': 'ACCESIBILIDAD',
@@ -9328,15 +9400,40 @@ const I18n = {
             'tutorial.skip': ' Saltar',
             'tutorial.tapAnywhere': '  Toca en cualquier lugar',
             'tutorial.stageDone': '¡Objetivo completado!',
+            'tutorial.skipStage': 'Saltar paso',
             'tutorial.menuTitle': ' Cómo jugar — Tutorial',
             'tutorial.menuSub': 'Elige tu clase para jugar el tutorial:',
             'tutorial.pickClassFirst': ' ¡Elige una clase arriba!',
             'tutorial.moveLabel': 'Movimiento',
+            'tutorial.welcome.count': 'Tutorial rápido — 8 pasos, ~1 minuto.',
             'tutorial.skillNameWarrior': 'Golpe Sísmico',
-            'tutorial.skillNameRogue': 'Dash',
+            'tutorial.skillNameRogue': 'Paso de Sombras',
             'tutorial.skillNameMage': 'Tormenta Arcana',
+            'tutorial.skillNameElf': 'Tempestad de Viento',
+            'tutorial.controls.touchWelcomeButton': 'IZQUIERDA mueve. Mantén el BOTÓN de ataque: apunta solo al enemigo más cercano. Habilidad y Técnica están en la esquina derecha.',
+            'tutorial.controls.touchWelcomeStick': 'IZQUIERDA mueve y DERECHA apunta y dispara. Habilidad y Técnica están en la esquina derecha.',
+            'tutorial.controls.touchCombatButton': 'Mantén el BOTÓN de ataque: apunta solo al enemigo más cercano.',
+            'tutorial.heat.title': ' Cuidado con el calor',
+            'tutorial.heat.line1': 'Cada disparo calienta el arma. En el límite, el ataque se bloquea.',
+            'tutorial.heat.line2': 'Deja de disparar un momento: el calor baja solo.',
+            'tutorial.heat.line3': '',
+            'tutorial.heat.line4': '> Objetivo: dispara hasta sobrecalentar y deja enfriar.',
+            'tutorial.combo.title': ' Combo de golpes',
+            'tutorial.combo.line1': 'Golpes seguidos encadenan un combo: el 3º es un remate.',
+            'tutorial.combo.line2': '¿Perdiste el ritmo? El combo se reinicia sin castigo.',
+            'tutorial.combo.line3': '> Objetivo: encadena 3 golpes en el muñeco.',
+            'tutorial.tech.title': ' Técnica de Clase',
+            'tutorial.tech.line1': 'La TÉCNICA es el segundo activo de la clase, con recarga propia.',
+            'tutorial.tech.line2': 'En el móvil es el botón en rombo; en PC, Q o E.',
+            'tutorial.tech.line3': '> Objetivo: usa la Técnica una vez.',
+            'tutorial.techTouch1': 'Toca el botón de TÉCNICA (el rombo en la esquina derecha).',
+            'tutorial.techTouch2': 'Tu técnica: ',
+            'tutorial.techTouch3': '.',
+            'tutorial.techTouch4': '> Objetivo: usa la Técnica una vez.',
+            'tutorial.techDesktop1': 'Pulsa Q o E para usar la Técnica.',
+            'tutorial.controls.gamepadTech': 'Pulsa X para usar la Técnica.',
             'tutorial.stage1.title': ' ¡Bienvenido a Krevathorn!',
-            'tutorial.stage1.line1': 'Tutorial rápido — 6 pasos, ~1 minuto.',
+            'tutorial.stage1.line1': 'Tutorial rápido — 8 pasos, ~1 minuto.',
             'tutorial.stage1.line2': '',
             'tutorial.stage1.line3': 'IZQUIERDA: mover — DERECHA: disparar',
             'tutorial.stage1.line4': 'HABILIDAD: botón en la esquina DERECHA',
@@ -9358,8 +9455,8 @@ const I18n = {
             'tutorial.stage4.line4': '> Objetivo: ¡Elimina al muñeco de entrenamiento!',
             'tutorial.stage5.title': ' ¡Usa tu Habilidad!',
             'tutorial.stage5.line1': 'Toca el botón de HABILIDAD en la esquina DERECHA.',
-            'tutorial.stage5.line2': 'Guerrero: Golpe Sísmico  |  Ladrón: Dash',
-            'tutorial.stage5.line3': 'Mago: Tormenta Arcana',
+            'tutorial.stage5.line2': 'Guerrero: Golpe Sísmico  |  Ladrón: Paso de Sombras',
+            'tutorial.stage5.line3': 'Mago: Tormenta Arcana  |  Elfa: Tempestad de Viento',
             'tutorial.stage5.line4': '',
             'tutorial.stage5.line5': '> Objetivo: ¡Usa tu habilidad una vez!',
             'tutorial.stage6.title': ' ¡Listo para jugar!',
@@ -9378,17 +9475,17 @@ const I18n = {
             'tutorial.stage7.line3': '> Objetivo: Abre la tienda una vez.',
             'tutorial.stage8.title': ' Especialízate',
             'tutorial.stage8.line1': 'El ÁRBOL DE HABILIDADES desbloquea pasivas y habilidades nuevas.',
-            'tutorial.stage8.line2': 'Cada clase tiene 3 ramas distintas.',
+            'tutorial.stage8.line2': 'Cada clase tiene sus propias ramas.',
             'tutorial.stage8.line3': '> Objetivo: Abre Habilidades una vez.',
             'tutorial.stage9.title': ' Equipamiento',
             'tutorial.stage9.line1': 'Algunos enemigos sueltan ARMAS y EQUIPO.',
-            'tutorial.stage9.line2': 'Pasa por encima para recoger y equipar automáticamente.',
-            'tutorial.stage9.line3': 'El equipo raro tiene afijos únicos.',
+            'tutorial.stage9.line2': 'Pasa por encima para recoger; las piezas mejores se equipan solas.',
+            'tutorial.stage9.line3': 'El resto va a la Bolsa, que abres en la barra de abajo.',
             'tutorial.stage9.line4': '> Objetivo: Recoge el arma que apareció.',
             'tutorial.stage10.title': ' ¡Tutorial Completo!',
             'tutorial.stage10.line1': 'Dominaste lo esencial — y un poco más.',
             'tutorial.stage10.line2': 'Minimapa en la esquina: muestra enemigos, cofres y el portal.',
-            'tutorial.stage10.line3': 'El Abismo espera. ¡Buena suerte, héroe!',
+            'tutorial.stage10.line3': 'Cumple el objetivo del piso: el portal se abre y baja.',
             'tutorial.stage10.line4': '¡Bonus: +50 monedas!',
             'tutorial.skillTouch1': 'Toca el botón de habilidad en la esquina inferior',
             'tutorial.skillTouch2': 'derecha (el botón con el icono de fuego).',
@@ -9412,7 +9509,7 @@ const I18n = {
             'tutorial.dashDesktop2': 'Mantén la dirección (W A S D) hacia donde quieras ir.',
             'tutorial.dashDesktop3': '',
             'tutorial.dashDesktop4': '> Objetivo: ¡Usa la Esquiva una vez!',
-            'tutorial.full.welcome': 'Tutorial completo — 9 etapas, ~3 minutos.',
+            'tutorial.full.welcome': 'Tutorial completo — 12 etapas, ~3 minutos.',
             'tutorial.controls.mouseWelcome': 'WASD o las flechas mueven; el mouse apunta; mantén pulsado el botón izquierdo para disparar. Espacio usa la habilidad; Shift esquiva.',
             'tutorial.controls.gamepadWelcome': 'El stick izquierdo mueve; el derecho apunta y dispara; {ability} usa la habilidad; {dodge} esquiva; {pause} pausa.',
             'tutorial.controls.gamepadMove': 'Usa el stick izquierdo para mover al personaje.',
@@ -9435,6 +9532,11 @@ const I18n = {
         'update.entry.v119.l2': 'Antorchas con fuego animado a los lados de los paneles; con "Menos movimiento" activado o gráficos en Baja, quedan quietas.',
         'update.entry.v119.l3': 'Botón de cerrar más fácil de ver en todos los paneles.',
         'update.entry.v119.l4': 'El menú de tutorial ahora tiene un botón X para volver al menú principal.',
+        'update.entry.v123.title': 'v123 - Tutorial revisado y equilibrio',
+        'update.entry.v123.l1': 'El tutorial enseña calor, combo y Técnica, el texto coincide con tus controles y un paso se puede saltar.',
+        'update.entry.v123.l2': 'El enemigo común ya no muere de un golpe y el jefe final dejó de ser esponja de vida; más oro en la campaña.',
+        'update.entry.v123.l3': 'La visión volvió a funcionar: Antorcha Eterna, Águila y Portador de Luz cuentan de verdad. Opción de oscuridad en Visuales.',
+        'update.entry.v123.l4': 'En el móvil, el panel del tutorial ya no tapa la barra de vida ni el minimapa; los textos largos se parten y caben en pantalla.',
         'update.entry.v122.title': 'v122 - Corrección en la entrada de jefes',
         'update.entry.v122.l1': 'Corregido el error visual que aparecía al entrar al piso del jefe durante la viñeta de aparición.',
         'update.entry.v121.title': 'v121 - Interfaz conceptual y menos costo',
@@ -10787,9 +10889,9 @@ const I18n = {
             'specter.joined': '¡Espectro aliado invocado!',
             'specter.tag': 'Espectro',
             'ghost.tag': 'Fantasma',
-            'coop.openBtn': '🤝 Co-op P2P (experimental)',
-            'coop.title': 'Co-op P2P (sin servidor)',
-            'coop.note': 'Conexión directa por código (WebRTC). Las partidas co-op no guardan save, récord, esencia ni diario.',
+            'coop.openBtn': '👻 Espectro del compañero (experimental)',
+            'coop.title': 'Espectro del compañero (sin servidor)',
+            'coop.note': 'Conexión directa por código (WebRTC). Solo muestra la posición del otro jugador: sin combate, enemigos ni progreso compartidos. Esas partidas no guardan save, récord, esencia ni diario.',
             'coop.hostBtn': 'Crear sala',
             'coop.joinBtn': 'Unirse a sala',
             'coop.copyCode': 'Copiar código',
@@ -11398,7 +11500,7 @@ var CONFIG = {
     PLAYER_CRYSTAL_FREEZE_TICKS: 45,  // CRYSTAL no jogador: 0,75 s (inimigos seguem com 180)
     ENRAGE_HP_THRESHOLD: 0.5,
     TREASURE_GOBLIN_CURRENCY_DROP: 8,
-    ENEMY_CURRENCY_DROP_CHANCE: 0.3,
+    ENEMY_CURRENCY_DROP_CHANCE: 0.4,  // 40%: ~1300 de ouro na campanha cobre ~72% da árvore (antes 30%, 54%)
 
     // Loot Drop Weights: pesos relativos. O sorteio normaliza pela soma (não precisam somar 1,0)
     LOOT_DROP_CHANCE: 0.4,
@@ -11693,22 +11795,21 @@ var CONFIG = {
     // Motivo: o dano do jogador cresce em produto (dano base × nível da arma ×
     // multiplicador da arma × bônus de habilidade), e só o +19% linear não
     // acompanhava — no andar 5 o inimigo comum morria de um golpe.
-    // Contas (ENEMY_HP 30, sem DDA nem preset; valor antigo entre parênteses):
-    //   andar 1: 30 (30); andar 2: 39 (35); andar 5: 77 (52, +47%);
-    //   andar 10: 178 (81); andar 20: 304 (138); andar 50: 680 (309);
-    //   profundidade 100 do Abismo: 1024 (465) — nunca mais que 2,2× o antigo.
-    //   O teto começa a cortar no andar 10 (1,10^9 = 2,36 é cortado em 2,2); do 10
-    //   em diante o comum fica no máximo 2,2× mais tanque que antes do composto.
-    // Calibrar no teste: 1.00 desliga o composto; 1.06 fica mais leve no meio de
-    // jogo; 1.15/1.20 engrossam o meio sem estourar o fundo (o teto segura).
+    // Contas medidas no jogo (guerreiro com a arma do tier, sem crítico, preset Normal;
+    // ENEMY_HP 30; o preset multiplica +10%):
+    //   HP comum — andar 1: 33; 5: 120; 10: 286; 20: 487; 50: 1089; profundidade 100: 1640.
+    //   Golpes para matar — andar 1: 2; 5: 2; 7: 2; 10: 2 (antes o 5 e o 7 caíam em 1).
+    // O primeiro ajuste (1,10/2,2) deixava o comum morrer de um golpe no meio da
+    // campanha porque o dano do herói cresce em produto e o teto cortava o HP cedo.
+    // Calibrar no teste: 1.00 desliga o composto. O teto 3,2 segura o Abismo fundo.
     // Não usar valor abaixo de 1.
-    ENEMY_HP_GROWTH: 1.10,
+    ENEMY_HP_GROWTH: 1.20,
     // Teto do fator composto (não do linear, que usa DIFFICULTY_MAX_SCALING_LEVEL).
     // Protege o Abismo fundo: lá o nível efetivo passa de 50 e o composto sozinho
     // levaria o comum da profundidade 100 a ~107× o HP de hoje (49,7 mil por
-    // inimigo). Com o teto em 2,2 o comum de qualquer andar fica no máximo 2,2×
+    // inimigo). Com o teto em 3,2 o comum de qualquer andar fica no máximo 3,2×
     // mais tanque que antes do composto, e o Abismo mantém recorde e progressão.
-    ENEMY_HP_GROWTH_CAP: 2.2,
+    ENEMY_HP_GROWTH_CAP: 3.2,
     DIFFICULTY_DAMAGE_PER_LEVEL: 0.115, // +11.5% damage per dungeon level (só linear, de propósito: o HP máximo do jogador quase não cresce; ver getEnemyDamageMult)
     DIFFICULTY_MAX_SCALING_LEVEL: 50,  // linear up to dungeon 50, logarithmic beyond (DifficultySystem.effectiveLevelFor)
 
@@ -11723,7 +11824,10 @@ var CONFIG = {
     // (arma, habilidades e bênçãos) e o antigo +38%/andar linear ficava para trás,
     // derretendo os chefes no meio da campanha. O teto evita que o Abismo fundo
     // vire saco de pancadas depois que o dano do herói estabiliza.
-    BOSS_HP_GROWTH: 1.38,              // fator de HP por andar (sobre o nível efetivo)
+    // Medido: com 1,38 o Guardião Final levava ~89 s de ataque contínuo para cair de
+    // joelhos (o "morrer" dele) num build forte. Com 1,33 e o final_guardian em 1,35×
+    // (BOSS_BLUEPRINTS) cai em ~47 s; F8 ~17 s. O teto 26 segue igual.
+    BOSS_HP_GROWTH: 1.33,              // fator de HP por andar (sobre o nível efetivo)
     BOSS_HP_GROWTH_CAP: 26,            // teto do fator (atingido por volta do andar 12)
     BOSS_SCALING_PHASE4_THRESHOLD: 10, // phase 4 starts at dungeon 10
     BOSS_SCALING_PHASE4_SPEED_MULT: 1.6,
@@ -11850,11 +11954,10 @@ var CONFIG = {
 
     // Attack Heat (overheat on rapid fire) - applies to all classes
     HEAT_MAX: 100,
-    HEAT_PER_SHOT: 16,             // ~10 a 13 tiros por ciclo até superaquecer (trava em 100; libera quando chega a 0, não em HEAT_RESUME_THRESHOLD)
+    HEAT_PER_SHOT: 16,             // ~10 a 13 tiros por ciclo até superaquecer (trava em 100; libera quando chega a 0)
     HEAT_DECAY_RATE: 0.81,          // heat lost per frame when not attacking (v66: +25% sobre 0.65)
     // Escudo de superaquecimento do Guerreiro: escudo concedido ao superaquecer
     WARRIOR_OVERHEAT_SHIELD: 45,
-    HEAT_RESUME_THRESHOLD: 35,     // must cool to this % before fast attacks resume
     OVERHEAT_FIRERATE_MULT: 1.8,   // fire/attack interval multiplier while overheated (slower)
 
     // Combat Feel
@@ -12032,7 +12135,7 @@ var CONFIG = {
     LORE_DROP_CHANCE_ELITE: 0.15,         // 15% from elites
     LORE_DROP_CHANCE_SECRET: 0.05,        // 5% from regular kills (secret discovery)
     LORE_CATEGORY_NAMES: { all: 'Todas', history: 'História', monsters: 'Monstros', artifacts: 'Artefatos', npcs: 'Personagens' },
-    LORE_MAX_ENTRIES: 66,                 // total canônico: 55 existentes + lore_048b + lore_056–065 (F1)
+    LORE_MAX_ENTRIES: 66,                 // total canônico (LORE_FRAGMENTS): 66 entradas
 
     // Mapa canônico dos andares (F0). O jogo numera 1 → 10; a lore numera B10 → B1.
     // Regra única: piso do jogo N = piso canônico B(11 − N). A interface mostra o
@@ -12069,13 +12172,11 @@ var CONFIG = {
 
     // Durações das cenas narrativas (ms). Ficam aqui para que prólogo, abertura,
     // profecia, cartões de piso e finais usem o mesmo ritmo em qualquer aparelho.
-    LORE_PROPHECY_TOTAL_MS: 20000,       // duração-alvo da profecia (~20 s)
     // Abertura: tempo de leitura por cena = caracteres do texto × ms/caractere, entre mín. e máx.
     // (4 cenas: 20 s a 36 s no total; com os textos atuais, ~25–28 s).
     LORE_OPENING_MS_PER_CHAR: 55,        // ~55 ms por caractere lido
     LORE_OPENING_MIN_MS: 5000,           // cena curta: no mínimo 5 s
     LORE_OPENING_MAX_MS: 9000,           // cena longa: no máximo 9 s
-    LORE_ABYSS_OPENING_MS: 10000,        // abertura curta do Abismo (~10 s)
     LORE_FINAL_CHOICE_REPEAT_MS: 10000,  // "Não sei" repete a pergunta depois de 10 s
 
     // ============================================================
@@ -12299,18 +12400,19 @@ var CONFIG = {
 // Por cima da tabela continuam valendo canSpawnType() (presets de dificuldade), o teto de
 // espreitadores (CONFIG.LURKER_MAX_HIDDEN), o carregador fora da luta contra o chefe e a fábrica
 // de ENEMY_SPAWN_FACTORIES (tipo sem fábrica não entra no pool).
-// O pool mudou nesta versão: o andar 1 ganhou o carregador e o curador (3 tipos, mesmo no bioma
-// padrão), então a composição do desafio diário no mesmo dia muda — mapa, chefes e drops seguem os mesmos.
+// O pool do andar 1 (bioma + curador) abre o jogo sem tipos que exigem reação rápida; o carregador
+// entra no piso 3 por canSpawnType (CONFIG.CHARGER_SPAWN_DUNGEON).
 CONFIG.ENEMY_FLOOR_ROSTER = {
-    // Andar 1: 3 tipos já aqui — carregador (telegrafa a investida antes de correr) e curador em peso
-    // baixo, que vira alvo de prioridade e ensina a escolher o alvo, sem subir a dificuldade. O curador
-    // no 1 não degenera: ele nunca cura a si mesmo nem a outro curador e, sem aliados por perto, só foge.
+    // Andar 1: curador em peso baixo, que vira alvo de prioridade e ensina a escolher o alvo, sem
+    // subir a dificuldade. O curador no 1 não degenera: ele nunca cura a si mesmo nem a outro curador
+    // e, sem aliados por perto, só foge. O carregador só entra no piso 3 (CONFIG.CHARGER_SPAWN_DUNGEON,
+    // checado por canSpawnType): no piso 1 ele é rápido demais para o primeiro contato.
     // Ordem: o bioma fica na frente (o intervalo [0, peso do bioma) sorteia o mesmo tipo de antes) e os
     // raros entram logo depois, deixando 'normal' como o rabo único do pool.
-    1: [['@biome', 0], ['charger', 0.05], ['healer', 0.04], ['normal', 1.0]],
+    1: [['@biome', 0], ['healer', 0.04], ['normal', 1.0]],
     // Andar 2: entra o curador; o trap está na linha, mas o preset de dificuldade só o libera no 4
-    2: [['trap', CONFIG.TRAP_SPAWN_CHANCE], ['healer', CONFIG.HEALER_SPAWN_CHANCE], ['@biome', 0], ['charger', 0.05], ['normal', 1.0]],
-    // Andar 3: entra o enxame e o convocador; o carregador volta ao peso normal (a partir daqui)
+    2: [['trap', CONFIG.TRAP_SPAWN_CHANCE], ['healer', CONFIG.HEALER_SPAWN_CHANCE], ['@biome', 0], ['normal', 1.0]],
+    // Andar 3: entra o enxame, o convocador e o carregador (a partir daqui)
     3: [['trap', CONFIG.TRAP_SPAWN_CHANCE], ['swarm', CONFIG.SWARM_CHANCE], ['healer', CONFIG.HEALER_SPAWN_CHANCE], ['summoner', 0.05], ['@biome', 0], ['charger', CONFIG.CHARGER_SPAWN_CHANCE], ['normal', 1.0]],
     // Andar 4: entra o escudeiro
     4: [['trap', CONFIG.TRAP_SPAWN_CHANCE], ['swarm', CONFIG.SWARM_CHANCE], ['shielder', CONFIG.SHIELDER_SPAWN_CHANCE], ['healer', CONFIG.HEALER_SPAWN_CHANCE], ['summoner', 0.05], ['@biome', 0], ['charger', CONFIG.CHARGER_SPAWN_CHANCE], ['normal', 1.0]],
@@ -13894,7 +13996,7 @@ const CinemaEngine = {
         // 2º toque: avança para próxima batida ou conclui
         if (this._beat < this._spec.beats.length - 1) {
             this._beat++;
-            if (window.SND && SND.playUIClick) SND.playUIClick();
+            if (window.SND && SND.playUI) SND.playUI();
             const tEl = this._el('cin-text');
             if (tEl && !this._reduced()) {
                 tEl.classList.add('fading');
@@ -14570,7 +14672,8 @@ function _drawMinimapDots(c, scaleX, scaleY, dotMult) {
         const isSupport = !!(e.isHealer || e.enemyType === 'healer' || e.isSummoner);
         const dotColor = e.isBoss ? CONFIG.MINIMAP_BOSS_COLOR
             : (e.elite ? CONFIG.ELITE_COLOR
-            : (isSupport || e.isTreasureGoblin ? '#ff7a29' : '#ff3838'));
+            : (e.isTreasureGoblin ? CONFIG.MINIMAP_GOBLIN_COLOR
+            : (isSupport ? '#ff7a29' : CONFIG.MINIMAP_ENEMY_COLOR)));
         const baseR = e.isBoss ? CONFIG.MINIMAP_BOSS_DOT_SIZE * 1.25
             : (e.elite || isSupport || e.isTreasureGoblin ? Math.max(2.6, CONFIG.MINIMAP_DOT_SIZE * 1.3)
             : Math.max(2.3, CONFIG.MINIMAP_DOT_SIZE * 1.15));
@@ -17371,8 +17474,11 @@ function _drawAmbientMotes(ctx) {
         const sz = mStyle.sizeBase + (s1 % 2);
         ctx.fillRect(mx, my, sz, sz);
     }
-    // Ember motes rising from light props in view (torches/braziers/crystals)
-    if (typeof map !== 'undefined' && map && map.litProps && map.litProps.length && typeof BiomeSystem !== 'undefined') {
+    // Ember motes rising from light props in view (torches/braziers/crystals).
+    // Só a cada TORCH_PARTICLE_INTERVAL quadros: as brasas são decorativas e o desenho
+    // subtraído de todo frame aparece no perfil de baixo FPS.
+    const _torchIv = Math.max(1, CONFIG.TORCH_PARTICLE_INTERVAL || 5);
+    if (gameTime % _torchIv === 0 && typeof map !== 'undefined' && map && map.litProps && map.litProps.length && typeof BiomeSystem !== 'undefined') {
         const lpColor = BiomeSystem.getLightColor ? BiomeSystem.getLightColor() : '#ffc86a';
         ctx.fillStyle = lpColor;
         for (let i = 0; i < map.litProps.length; i++) {
@@ -17397,6 +17503,85 @@ function _drawAmbientMotes(ctx) {
 
 let _airGradCanvas = null;
 let _airGradColor = null;
+// --- Escuridão/visão do herói ---
+// player.lr (raio de luz) era escrito por classe, nível, Tocha Eterna e pets, mas nunca
+// lido: a tela nunca escurecia. Aqui ele vira a máscara de escuridão do mundo. A opção
+// "Escuridão" nas Configurações desliga tudo (off), suaviza (soft) ou usa o desenho do
+// bioma (full, padrão).
+let _darkMaskCanvas = null;
+let _darkMaskCtx = null;
+let _darkMaskKey = '';
+function _playerLightRadius() {
+    if (!player) return 0;
+    // PetSystem.getLightBonus (Águia/Corvo) e p.lr (classe, nível, Tocha Eterna) somam.
+    const pet = (typeof PetSystem !== 'undefined' && PetSystem.getLightBonus) ? PetSystem.getLightBonus() : 0;
+    let r = (player.lr || 0) + pet;
+    // Chuva encolhe a visão (WEATHER_RAIN_LIGHT_MULT).
+    if (weather && (weather.type === 'rain' || weather.type === 'storm')) r *= (CONFIG.WEATHER_RAIN_LIGHT_MULT || 0.85);
+    return Math.max(60, r);
+}
+function _drawDarknessMask(T) {
+    const mode = (window.GameSettings && GameSettings.darknessMode) || 'full';
+    if (mode === 'off' || !player) return;
+    if (!_darkMaskCanvas) { _darkMaskCanvas = document.createElement('canvas'); _darkMaskCtx = _darkMaskCanvas.getContext('2d'); }
+    const bw = Math.max(1, Math.round(width * (_autoResScale || 1)));
+    const bh = Math.max(1, Math.round(height * (_autoResScale || 1)));
+    if (_darkMaskCanvas.width !== bw || _darkMaskCanvas.height !== bh) { _darkMaskCanvas.width = bw; _darkMaskCanvas.height = bh; }
+    const D = _darkMaskCtx;
+    let alpha = BiomeSystem.getLightAlpha();
+    if (mode === 'soft') alpha *= 0.55;
+    // Recálculo limitado a ~1/3 dos quadros (20 fps a 60): o herói andando mudaria a
+    // chave todo quadro, e a máscara é barata de compor (drawImage) mas não de redesenhar.
+    if (gameTime % Math.max(1, Math.round((CONFIG.LIGHTING_THROTTLE || 15) / 5)) !== 0) {
+        T.save(); T.setTransform(1, 0, 0, 1, 0, 0); T.globalCompositeOperation = 'source-over';
+        T.drawImage(_darkMaskCanvas, 0, 0); T.restore();
+        return;
+    }
+    const px = Math.round(player.x * (_autoResScale || 1)), py = Math.round(player.y * (_autoResScale || 1));
+    const key = [bw, bh, px, py, Math.round(_playerLightRadius()), mode, Math.round(alpha * 100)].join('|');
+    const stale = key !== _darkMaskKey;
+    if (stale) {
+        _darkMaskKey = key;
+        D.globalCompositeOperation = 'source-over';
+        D.clearRect(0, 0, bw, bh);
+        D.fillStyle = `rgba(14,10,30,${alpha.toFixed(3)})`;
+        D.fillRect(0, 0, bw, bh);
+        // Buracos de luz (destination-out).
+        D.globalCompositeOperation = 'destination-out';
+        const sc = (_autoResScale || 1);
+        const r = _playerLightRadius() * sc;
+        const sx = px - camX * sc, sy = py - camY * sc;
+        // Desenhar em coordenadas de tela: a máscara é composta sobre o buffer do mundo.
+        const g = D.createRadialGradient(sx, sy, r * 0.25, sx, sy, r);
+        g.addColorStop(0, 'rgba(0,0,0,0.92)');
+        g.addColorStop(0.6, 'rgba(0,0,0,0.55)');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        D.fillStyle = g;
+        D.beginPath(); D.arc(sx, sy, r, 0, Math.PI * 2); D.fill();
+        // Tochas/braseiros: pequenos poços de luz extra.
+        if (typeof map !== 'undefined' && map && map.litProps) {
+            const lr = 70 * sc;
+            for (let i = 0; i < map.litProps.length; i++) {
+                const lp = map.litProps[i];
+                const lx = lp.x * sc - camX * sc, ly = lp.y * sc - camY * sc;
+                if (lx < -lr || lx > bw + lr || ly < -lr || ly > bh + lr) continue;
+                const lg = D.createRadialGradient(lx, ly, 0, lx, ly, lr);
+                lg.addColorStop(0, 'rgba(0,0,0,0.8)');
+                lg.addColorStop(1, 'rgba(0,0,0,0)');
+                D.fillStyle = lg;
+                D.beginPath(); D.arc(lx, ly, lr, 0, Math.PI * 2); D.fill();
+            }
+        }
+        D.globalCompositeOperation = 'source-over';
+    }
+    T.save();
+    // O buffer do mundo chega com transform de auto-res: a máscara é desenhada em
+    // pixels físicos (1:1), sem aplicar a escala duas vezes.
+    T.setTransform(1, 0, 0, 1, 0, 0);
+    T.globalCompositeOperation = 'source-over';
+    T.drawImage(_darkMaskCanvas, 0, 0);
+    T.restore();
+}
 let _particleBatch = Object.create(null);
 let _particleBatchFrame = 0;
 let _cachedAliveEnemies = 0;
@@ -17448,7 +17633,8 @@ function _drawLightingLayer() {
             T.drawImage(_airGradCanvas, 0, 0, width, height);
             T.restore();
         }
-        
+        // Escuridão/visão do herói (player.lr + pets, chuva e bioma). Fora do mapa.
+        if (gameState === 'PLAYING' && !_anyPanelOpen()) _drawDarknessMask(T);
     } catch(e) {}
 }
 
@@ -19096,24 +19282,11 @@ function _initEngine() {
 
     // UI Click Handlers for canvas
     canvas.addEventListener('touchstart', (e) => {
-        // During tutorial: only allow skill button tap during action stages
+        // Durante o tutorial o toque no canvas (joysticks/ataque) é bloqueado; os botões
+        // reais (habilidade, técnica, esquiva, loja...) são <button> no DOM e têm os
+        // próprios handlers com stopPropagation, então chegam aqui e funcionam.
         if(typeof TutorialSystem !== 'undefined' && TutorialSystem.active) {
-            if(!TutorialSystem._allControlsHidden()) {
-                // Allow skill button during action stages
-                const _skillBtnRect = canvas.getBoundingClientRect();
-                for(let i = 0; i < e.changedTouches.length; i++) {
-                    const t = e.changedTouches[i];
-                    const _skillBtnCx = (t.clientX - _skillBtnRect.left) * (width / _skillBtnRect.width);
-                    const _skillBtnCy = (t.clientY - _skillBtnRect.top) * (height / _skillBtnRect.height);
-                    const skillX = width/2 - 42, skillY = height - 75, skillW = 84, skillH = 50;
-                    if(_skillBtnCx >= skillX && _skillBtnCx <= skillX+skillW && _skillBtnCy >= skillY && _skillBtnCy <= skillY+skillH) {
-                        if(window.player && player.useSkill) player.useSkill();
-                        if(window.Input) Input._uiTapTs = e.timeStamp; // toque de UI: não vira ataque no modo botão
-                        return;
-                    }
-                }
-            }
-            return; // Block all other canvas touches during tutorial
+            return; // Block canvas touches during tutorial
         }
         // Handle expanded minimap tap
         if(minimapExpanded && gameState === 'PLAYING') {
@@ -25039,6 +25212,7 @@ const DifficultySystem = {
             case 'trap': return this.dungeonLevel >= CONFIG.DIFFICULTY_TRAP_UNLOCK_DUNGEON;
             case 'mimic': return this.dungeonLevel >= CONFIG.DIFFICULTY_MIMIC_UNLOCK_DUNGEON;
             case 'shielder': return this.dungeonLevel >= CONFIG.SHIELDER_SPAWN_DUNGEON;
+            case 'charger': return this.dungeonLevel >= CONFIG.CHARGER_SPAWN_DUNGEON;
             default: return true;
         }
     },
@@ -34588,7 +34762,7 @@ const BOSS_BLUEPRINTS = [
     { key:'bone_lord', nameKey:'boss.bone_lord.name', name:'Senhor dos Ossos', sprite:'bone', glow:'#fff3d6', hpMult:1.1, speed:1.2, summonChance:0.6, moves:{1:['boneVolley','projectileBurst'],2:['boneVolley','charge','projectileBurst'],3:['boneVolley','spiralBurst','charge'],4:['boneVolley','guidedProjectile','teleport'],5:['spiralBurst','boneVolley','guidedProjectile']} },
     { key:'deep_demon', nameKey:'boss.deep_demon.name', name:'Demônio das Profundezas', sprite:'demon', glow:'#ff7a3c', hpMult:1.2, speed:1.45, dmgMult:1.1, summonChance:0.25, moves:{1:['fireWall','projectileBurst'],2:['fireWall','charge','groundPound'],3:['fireWall','spiralBurst','charge'],4:['fireWall','teleport','guidedProjectile'],5:['spiralBurst','fireWall','charge']} },
     { key:'corrupted', nameKey:'boss.corrupted.name', name:'O Corrompido', sprite:'corrupt', glow:'#7fd612', hpMult:1.1, speed:1.25, regen:2, summonChance:0.2, moves:{1:['corruptionPool','targetedBarrage'],2:['corruptionPool','projectileBurst','charge'],3:['corruptionPool','spiralBurst','charge'],4:['corruptionPool','guidedProjectile','teleport'],5:['spiralBurst','corruptionPool','guidedProjectile']} },
-    { key:'final_guardian', nameKey:'boss.final_guardian.name', name:'O Guardião Final', sprite:'final', glow:'#ff8c00', hpMult:1.6, speed:1.55, radiusMult:1.0, dmgMult:1.2, armor:0.3, summonChance:0.4, moves:{1:['finalBurst','darkNova','targetedBarrage'],2:['finalBurst','charge','groundPound'],3:['spiralBurst','finalBurst','deathScythe'],4:['teleport','guidedProjectile','finalBurst'],5:['spiralBurst','fireWall','finalBurst','soulDrain']} },
+    { key:'final_guardian', nameKey:'boss.final_guardian.name', name:'O Guardião Final', sprite:'final', glow:'#ff8c00', hpMult:1.35, speed:1.55, radiusMult:1.0, dmgMult:1.2, armor:0.3, summonChance:0.4, moves:{1:['finalBurst','darkNova','targetedBarrage'],2:['finalBurst','charge','groundPound'],3:['spiralBurst','finalBurst','deathScythe'],4:['teleport','guidedProjectile','finalBurst'],5:['spiralBurst','fireWall','finalBurst','soulDrain']} },
     { key:'magma_titan', nameKey:'boss.magma_titan.name', name:'Titã de Magma', sprite:'magma', glow:'#ffb347', hpMult:1.45, speed:0.95, radiusMult:1.1, dmgMult:1.15, armor:0.35, moves:{1:['rockThrow','groundPound'],2:['rockThrow','fireWall','charge'],3:['fireWall','spiralBurst','charge'],4:['fireWall','teleport','rockThrow'],5:['spiralBurst','fireWall','charge']} },
     { key:'thorn_king', nameKey:'boss.thorn_king.name', name:'Rei dos Espinhos', sprite:'thorn', glow:'#7fd612', hpMult:1.25, speed:1.5, radiusMult:1.0, dmgMult:1.1, regen:1, summonChance:0.3, moves:{1:['corruptionPool','charge'],2:['corruptionPool','projectileBurst','charge'],3:['corruptionPool','spiralBurst','charge'],4:['teleport','guidedProjectile','corruptionPool'],5:['spiralBurst','corruptionPool','charge']} }
 ];
@@ -43576,6 +43750,7 @@ var GameSettings = {
     attackMode: 'button',       // Toque: 'button' = botão com mira automática (padrão) | 'stick' = analógico de ataque
     attackModeChosen: false,    // true só quando o jogador escolhe o modo nas Configurações
     colorblindMode: 'off',      // Fase B: off | deutan | protan | tritan
+    darknessMode: 'full',       // Escuridão/visão: full (bioma) | soft (mais clara) | off (tudo visível)
     reducedMotion: false,       // Fase B: honors prefers-reduced-motion on load
     userSetQuality: false,      // true when the player picks a tier in Settings (locks auto-adjust)
     mutators: [],               // Mutadores de prestígio escolhidos (até 3, ids de RUN_MUTATORS); só com prestígio CONFIG.MUTATORS_UNLOCK_PRESTIGE+
@@ -43650,6 +43825,7 @@ var GameSettings = {
             this.attackModeChosen = data.attackModeChosen === true;
             this.attackMode   = (this.attackModeChosen && data.attackMode === 'stick') ? 'stick' : 'button';
             this.colorblindMode = data.colorblindMode || 'off';
+            this.darknessMode = ['full', 'soft', 'off'].includes(data.darknessMode) ? data.darknessMode : 'full';
             this.leftHanded = data.leftHanded === true;
             const bScale = Number(data.uiButtonScale);
             this.uiButtonScale = [1, 1.2, 1.4].indexOf(bScale) >= 0 ? bScale : 1;
@@ -43702,6 +43878,7 @@ var GameSettings = {
             attackMode:   this.attackMode,
             attackModeChosen: !!this.attackModeChosen,
             colorblindMode: this.colorblindMode,
+            darknessMode: this.darknessMode,
             leftHanded: this.leftHanded,
             uiButtonScale: this.uiButtonScale,
             reducedMotion: this.reducedMotion,
@@ -43809,6 +43986,16 @@ var GameSettings = {
         this.save();
         this.apply();
         if (typeof resize === 'function') resize();
+        if (window.SettingsUI) SettingsUI._renderSoon();
+    },
+
+    // Escuridão/visão: full = desenho do bioma, soft = mais clara, off = tudo visível.
+    setDarknessMode(v) {
+        this.darknessMode = ['full', 'soft', 'off'].includes(v) ? v : 'full';
+        // Invalida a máscara em cache para o próximo quadro já usar o novo valor.
+        if (typeof _darkMaskKey !== 'undefined') _darkMaskKey = '';
+        this.save();
+        this.apply();
         if (window.SettingsUI) SettingsUI._renderSoon();
     },
 
@@ -44290,6 +44477,13 @@ var SettingsUI = {
                             ${[['close', 'settings.camClose', 'Perto'], ['normal', 'settings.camNormal', 'Padrão'], ['far', 'settings.camFar', 'Longe']].map(([v, k, fb]) => `
                                 <button type="button" data-sk="cam-${v}" aria-pressed="${camDist === v}" aria-label="${T('settings.cameraDistance', 'Camera distance')}: ${T(k, fb)}" class="${segCls(camDist === v)}"
                                     onclick="window.GameSettings.setCameraDistance('${v}'); event.stopPropagation();">${T(k, fb)}</button>
+                            `).join('')}
+                        </div>
+                        ${choiceLabel(T('settings.darkness', 'Escuridão'))}
+                        <div class="flex gap-2">
+                            ${[['full', 'settings.darkFull', 'Padrão'], ['soft', 'settings.darkSoft', 'Suave'], ['off', 'settings.darkOff', 'Desligada']].map(([v, k, fb]) => `
+                                <button type="button" data-sk="dark-${v}" aria-pressed="${(GameSettings.darknessMode || 'full') === v}" aria-label="${T('settings.darkness', 'Darkness')}: ${T(k, fb)}" class="${segCls((GameSettings.darknessMode || 'full') === v)}"
+                                    onclick="window.GameSettings.setDarknessMode('${v}'); event.stopPropagation();">${T(k, fb)}</button>
                             `).join('')}
                         </div>
                     </section>
@@ -47550,7 +47744,7 @@ renderAchievementsContent() {
             const activeChapter = ns._activeChapter || 'all';
             const activeTab = ns._activeTab || 'all';
             const discoveredCount = ns.getDiscoveredCount();
-            const totalCount = fragments.length;
+            const totalCount = CONFIG.LORE_MAX_ENTRIES || fragments.length;
             const loreLocale = LORE_LOCALIZATION[window.I18n ? I18n.lang : 'pt'] || null;
 
             if (ns.viewingEntry) {
@@ -49560,9 +49754,9 @@ const TutorialSystem = {
             id: 'welcome_quick',
             titleKey: 'tutorial.stage1.title',
             title: ' Bem-vindo à Krevathorn!',
-            linesKeys: ['tutorial.stage1.line1', 'tutorial.stage1.line2', 'tutorial.stage1.line3', 'tutorial.stage1.line4', 'tutorial.stage1.line5', 'tutorial.stage1.line6'],
+            linesKeys: ['tutorial.welcome.count', 'tutorial.stage1.line2', 'tutorial.stage1.line3', 'tutorial.stage1.line4', 'tutorial.stage1.line5', 'tutorial.stage1.line6'],
             lines: [
-                'Tutorial rápido — 6 etapas, ~1 minuto.',
+                'Tutorial rápido — 8 etapas, ~1 minuto.',
                 '',
                 'ESQUERDA: mover — DIREITA: atirar',
                 'HABILIDADE: botão no canto DIREITO',
@@ -49615,14 +49809,42 @@ const TutorialSystem = {
             blocker: true
         },
         {
+            id: 'heat',
+            titleKey: 'tutorial.heat.title',
+            title: ' Não deixe superaquecer',
+            linesKeys: ['tutorial.heat.line1', 'tutorial.heat.line2', 'tutorial.heat.line3', 'tutorial.heat.line4'],
+            lines: [
+                'Cada disparo esquenta a arma. No limite, o ataque trava.',
+                'Pare de atirar um instante: o calor desce sozinho.',
+                '',
+                '> Objetivo: use a arma até superaquecer e deixe esfriar.',
+            ],
+            condition: sys => sys._heatSeen,
+            blocker: true
+        },
+        {
+            id: 'combo',
+            titleKey: 'tutorial.combo.title',
+            title: ' Combo de golpes',
+            linesKeys: ['tutorial.combo.line1', 'tutorial.combo.line2', 'tutorial.combo.line3'],
+            lines: [
+                'Golpes seguidos encadeiam um combo: o 3º é um finalizador.',
+                'Errou o ritmo? O combo reinicia sem punição.',
+                '',
+                '> Objetivo: encadeie 3 golpes no boneco.',
+            ],
+            onEnter: sys => sys._spawnTrainingDummy(),
+            condition: sys => sys._comboSeen,
+            blocker: true
+        },
+        {
             id: 'skill',
             titleKey: 'tutorial.stage5.title',
             title: ' Use sua Habilidade!',
             linesKeys: ['tutorial.stage5.line1', 'tutorial.stage5.line2', 'tutorial.stage5.line3', 'tutorial.stage5.line4', 'tutorial.stage5.line5'],
             lines: [
                 'Toque o botão de HABILIDADE no canto DIREITO.',
-                'Guerreiro: Golpe Sísmico  |  Ladino: Dash',
-                'Mago: Tempestade Arcana',
+                'Cada classe tem a sua: veja o nome na tela.',
                 '',
                 '> Objetivo: Use sua habilidade uma vez!',
             ],
@@ -49660,7 +49882,7 @@ const TutorialSystem = {
             title: ' Bem-vindo à Krevathorn!',
             linesKeys: ['tutorial.full.welcome', 'tutorial.stage1.line2', 'tutorial.stage1.line3', 'tutorial.stage1.line4', 'tutorial.stage1.line5', 'tutorial.stage1.line6'],
             lines: [
-                'Tutorial completo — 9 etapas, ~3 minutos.',
+                'Tutorial completo — 12 etapas, ~3 minutos.',
                 '',
                 'ESQUERDA: mover — DIREITA: atirar',
                 'HABILIDADE: botão no canto DIREITO',
@@ -49713,20 +49935,63 @@ const TutorialSystem = {
             blocker: true
         },
         {
+            id: 'heat',
+            titleKey: 'tutorial.heat.title',
+            title: ' Não deixe superaquecer',
+            linesKeys: ['tutorial.heat.line1', 'tutorial.heat.line2', 'tutorial.heat.line3', 'tutorial.heat.line4'],
+            lines: [
+                'Cada disparo esquenta a arma. No limite, o ataque trava.',
+                'Pare de atirar um instante: o calor desce sozinho.',
+                '',
+                '> Objetivo: use a arma até superaquecer e deixe esfriar.',
+            ],
+            condition: sys => sys._heatSeen,
+            blocker: true
+        },
+        {
+            id: 'combo',
+            titleKey: 'tutorial.combo.title',
+            title: ' Combo de golpes',
+            linesKeys: ['tutorial.combo.line1', 'tutorial.combo.line2', 'tutorial.combo.line3'],
+            lines: [
+                'Golpes seguidos encadeiam um combo: o 3º é um finalizador.',
+                'Errou o ritmo? O combo reinicia sem punição.',
+                '',
+                '> Objetivo: encadeie 3 golpes no boneco.',
+            ],
+            onEnter: sys => sys._spawnTrainingDummy(),
+            condition: sys => sys._comboSeen,
+            blocker: true
+        },
+        {
             id: 'skill',
             titleKey: 'tutorial.stage5.title',
             title: ' Use sua Habilidade!',
             linesKeys: ['tutorial.stage5.line1', 'tutorial.stage5.line2', 'tutorial.stage5.line3', 'tutorial.stage5.line4', 'tutorial.stage5.line5'],
             lines: [
                 'Toque o botão de HABILIDADE no canto DIREITO.',
-                'Guerreiro: Golpe Sísmico  |  Ladino: Dash',
-                'Mago: Tempestade Arcana',
+                'Cada classe tem a sua: veja o nome na tela.',
                 '',
                 '> Objetivo: Use sua habilidade uma vez!',
             ],
             condition: sys => sys._skillUsed,
             blocker: true,
             highlightSkill: true
+        },
+        {
+            id: 'tech',
+            titleKey: 'tutorial.tech.title',
+            title: ' Técnica de Classe',
+            linesKeys: ['tutorial.tech.line1', 'tutorial.tech.line2', 'tutorial.tech.line3'],
+            lines: [
+                'A TÉCNICA é o segundo ativo da classe, com recarga própria.',
+                'No celular é o botão em losango; no PC, Q ou E.',
+                '',
+                '> Objetivo: use a Técnica uma vez.',
+            ],
+            condition: sys => sys._techUsed,
+            blocker: true,
+            highlightTech: true
         },
         {
             id: 'shop',
@@ -49740,7 +50005,7 @@ const TutorialSystem = {
             ],
             condition: sys => sys._shopOpened,
             blocker: true,
-            highlightButton: 'shop'
+            highlightButton: 'shop-btn-bar'
         },
         {
             id: 'skilltree',
@@ -49749,12 +50014,12 @@ const TutorialSystem = {
             linesKeys: ['tutorial.stage8.line1', 'tutorial.stage8.line2', 'tutorial.stage8.line3'],
             lines: [
                 'A ÁRVORE DE SKILLS desbloqueia passivas e habilidades novas.',
-                'Cada classe tem 3 ramos distintos.',
+                'Cada classe tem os próprios ramos.',
                 '> Objetivo: Abra as Skills uma vez.',
             ],
             condition: sys => sys._skillTreeOpened,
             blocker: true,
-            highlightButton: 'skills'
+            highlightButton: 'skills-btn-bar'
         },
         {
             id: 'equipment',
@@ -49763,8 +50028,8 @@ const TutorialSystem = {
             linesKeys: ['tutorial.stage9.line1', 'tutorial.stage9.line2', 'tutorial.stage9.line3', 'tutorial.stage9.line4'],
             lines: [
                 'Alguns inimigos dropam ARMAS e EQUIPAMENTOS.',
-                'Passe por cima para pegar e equipar automaticamente.',
-                'Equipamentos raros têm afixos únicos.',
+                'Passe por cima para pegar; peças melhores equipam sozinhas.',
+                'O resto vai para a Bolsa, que você abre na barra de baixo.',
                 '> Objetivo: Pegue a arma que apareceu.',
             ],
             onEnter: sys => { sys._prevWeapon = player.currentWeapon; sys._spawnWeaponDrop(); },
@@ -49779,7 +50044,7 @@ const TutorialSystem = {
             lines: [
                 'Você dominou os fundamentos — e mais um pouco.',
                 'Minimapa no canto: mostra inimigos, baús e o portal.',
-                'O Abismo espera. Boa sorte, herói!',
+                'Cumpra o objetivo do andar: o portal abre e desce.',
                 'Bônus: +100 moedas!',
             ],
             onEnter: sys => { if (player) player.currency += TutorialSystem.BONUS_FINAL_STAGE; },
@@ -49976,9 +50241,15 @@ const TutorialSystem = {
         this._lastSkillCooldown = -1; this._skillUsed = false;
         this._shopOpened = false; this._skillTreeOpened = false;
         this._prevWeapon = null; this._weaponPickedUp = false;
+        this._prevWeaponTier = 0; this._prevBagCount = 0;
+        this._weaponPickupRef = null; this._equipRespawns = 0;
         this._weaponDropSpawned = false;
         this._arrowPhase = 0;
         this._dodged = false;
+        this._heatSeen = false; this._heatReached = false;
+        this._comboSeen = false;
+        this._techUsed = false; this._lastTechCooldown = -1;
+        this._lastStageUI = -1;
     },
 
     // ============================================================
@@ -49987,24 +50258,35 @@ const TutorialSystem = {
     // ============================================================
     // STAGE-BASED CONTROL VISIBILITY
     // ============================================================
+    // Quais controles cada etapa mostra. Uma tabela só: evita listas divergentes
+    // entre _updateStageUI, _allControlsHidden e o desenho das setas.
+    _stageControls(sid) {
+        switch (sid) {
+            case 'movement':  return { move: true,  shoot: false, skill: false, tech: false, bottom: false, dodge: false };
+            case 'dash':      return { move: true,  shoot: false, skill: false, tech: false, bottom: false, dodge: true  };
+            case 'combat':    return { move: true,  shoot: true,  skill: false, tech: false, bottom: false, dodge: true  };
+            case 'heat':      return { move: true,  shoot: true,  skill: false, tech: false, bottom: false, dodge: false };
+            case 'combo':     return { move: true,  shoot: true,  skill: false, tech: false, bottom: false, dodge: false };
+            case 'skill':     return { move: false, shoot: false, skill: true,  tech: false, bottom: false, dodge: false };
+            case 'tech':      return { move: false, shoot: false, skill: false, tech: true,  bottom: false, dodge: false };
+            case 'shop':      return { move: false, shoot: false, skill: false, tech: false, bottom: true,  dodge: false };
+            case 'skilltree': return { move: false, shoot: false, skill: false, tech: false, bottom: true,  dodge: false };
+            case 'equipment': return { move: true,  shoot: false, skill: false, tech: false, bottom: false, dodge: false };
+            default:          return { move: false, shoot: false, skill: false, tech: false, bottom: false, dodge: false };
+        }
+    },
+
     _updateStageUI() {
         var stg = this.currentStage;
-        if(!stg) {
-            this._setControlsVisibility(false, false, false, false, false);
-            return;
-        }
-        var sid = stg.id;
-        // Determine which controls to show based on stage
-        var showMovement = sid === 'movement' || sid === 'dash' || sid === 'combat' || sid === 'equipment';
-        var showShooting = sid === 'combat';
-        var showSkill = sid === 'skill';
-        var showBottomBar = sid === 'shop' || sid === 'skilltree';
-        var showDodge = sid === 'dash' || sid === 'combat';
-        
-        this._setControlsVisibility(showMovement, showShooting, showSkill, showBottomBar, showDodge);
+        // Escrever estilos no DOM todos os frames força recálculo de layout: só roda
+        // quando a etapa muda (o resto do estado já foi aplicado no avanço).
+        if (stg && this._lastStageUI === this.stage) return;
+        this._lastStageUI = this.stage;
+        var c = this._stageControls(stg ? stg.id : null);
+        this._setControlsVisibility(c.move, c.shoot, c.skill, c.bottom, c.dodge, c.tech);
     },
     
-    _setControlsVisibility(move, shoot, skill, bottom, dodge) {
+    _setControlsVisibility(move, shoot, skill, bottom, dodge, tech) {
         // Left joystick area (movement) - controlled via pointer-events
         var ar = document.getElementById('actions-right');
         if(ar) {
@@ -50012,10 +50294,12 @@ const TutorialSystem = {
             // We'll manage each button individually
             var db = document.getElementById('dodge-btn');
             var sb = document.getElementById('special-btn');
+            var tb2 = document.getElementById('tech-btn');
             if(db) { db.classList.toggle('tut-hidden', !dodge && !move); db.style.display = (dodge || move) ? '' : 'none'; db.style.pointerEvents = (dodge || move) ? 'auto' : 'none'; }
             if(sb) { sb.classList.toggle('tut-hidden', !shoot && !skill); sb.style.display = (shoot || skill) ? '' : 'none'; sb.style.pointerEvents = (shoot || skill) ? 'auto' : 'none'; }
+            if(tb2) { tb2.classList.toggle('tut-hidden', !tech); tb2.style.display = tech ? '' : 'none'; tb2.style.pointerEvents = tech ? 'auto' : 'none'; }
             // Remove hidden class from parent so our inline display styles take effect
-            if(dodge || move || shoot || skill) {
+            if(dodge || move || shoot || skill || tech) {
                 ar.classList.remove('hidden');
             } else {
                 ar.classList.add('hidden');
@@ -50060,7 +50344,7 @@ const TutorialSystem = {
         var ov = document.getElementById('tutorial-overlay');
         if(ov) {
             // Only show overlay when ALL action controls are hidden
-            var allHidden = !move && !shoot && !skill && !bottom && !dodge;
+            var allHidden = !move && !shoot && !skill && !bottom && !dodge && !tech;
             ov.style.display = allHidden ? 'block' : 'none';
             ov.style.pointerEvents = allHidden ? 'auto' : 'none';
         }
@@ -50071,9 +50355,8 @@ const TutorialSystem = {
         if(!this.active) return true;
         var stg = this.currentStage;
         if(!stg) return true;
-        var sid = stg.id;
-        var needsInput = sid === 'movement' || sid === 'dash' || sid === 'combat' || sid === 'equipment' || sid === 'skill';
-        return !needsInput;
+        var c = this._stageControls(stg.id);
+        return !(c.move || c.shoot || c.skill || c.bottom || c.dodge || c.tech);
     },
     
     // Legacy helper for complete hide/show (used when tutorial starts/ends)
@@ -50093,8 +50376,10 @@ const TutorialSystem = {
             // Also clear inline styles on action buttons that _setControlsVisibility set
             var db2 = document.getElementById('dodge-btn');
             var sb2 = document.getElementById('special-btn');
+            var tb3 = document.getElementById('tech-btn');
             if(db2) { db2.style.display = ''; db2.style.pointerEvents = ''; db2.classList.remove('tut-hidden'); }
             if(sb2) { sb2.style.display = ''; sb2.style.pointerEvents = ''; sb2.classList.remove('tut-hidden'); }
+            if(tb3) { tb3.style.display = ''; tb3.style.pointerEvents = ''; tb3.classList.remove('tut-hidden'); }
             var ov = document.getElementById('tutorial-overlay');
             if(ov) { ov.style.display = 'none'; ov.style.pointerEvents = 'none'; }
             // Re-enable Input system
@@ -50140,9 +50425,38 @@ const TutorialSystem = {
         // Track dash (dodge) usage
         if(stg.id === 'dash' && player.dodgeAnim > 0) this._dodged = true;
 
-        // Track weapon pickup
-        if(stg.id === 'equipment' && player.currentWeapon !== this._prevWeapon) {
-            this._weaponPickedUp = true;
+        // Superaquecimento: conta quando o herói chegou a aquecer E depois esfriou.
+        if(stg.id === 'heat') {
+            if (player.overheated || (player.attackHeat || 0) >= (CONFIG.HEAT_MAX + (player.heatMaxBonus || 0)) * 0.95) this._heatReached = true;
+            if (this._heatReached && !player.overheated && (player.attackHeat || 0) <= 1) this._heatSeen = true;
+        }
+        // Combo de golpes: 3 golpes encadeados (chainStep chega a 3).
+        if(stg.id === 'combo' && (player.chainStep || 0) >= 3) this._comboSeen = true;
+        // Técnica de Classe: recarga salta de 0 para um valor alto (mesmo padrão da habilidade).
+        if(stg.id === 'tech') {
+            if (this._lastTechCooldown === -1) this._lastTechCooldown = player.techCooldown || 0;
+            if ((this._lastTechCooldown || 0) <= 5 && (player.techCooldown || 0) > 30) this._techUsed = true;
+            this._lastTechCooldown = player.techCooldown || 0;
+        }
+
+        // Track weapon pickup: equipou (currentWeapon mudou), ou coletou para a bolsa
+        // (Inventory ganhou item) — o passo não pode depender só da troca de arma.
+        if(stg.id === 'equipment') {
+            const bagNow = (window.Inventory && Inventory.items) ? Inventory.items.length : 0;
+            const newTier = player.currentWeapon ? (player.currentWeapon.tier | 0) : 0;
+            if (player.currentWeapon !== this._prevWeapon
+                || newTier > (this._prevWeaponTier || 0)
+                || bagNow > (this._prevBagCount || 0)) {
+                this._weaponPickedUp = true;
+            }
+            // Recria a arma se ela expirou ou sumiu do chão sem ser pega.
+            if (!this._weaponPickedUp && this._equipRespawns < 2) {
+                const ref = this._weaponPickupRef;
+                if (!ref || !ref.alive) {
+                    this._equipRespawns++;
+                    this._placeTrainingWeapon();
+                }
+            }
         }
 
         // Auto-advance when objective condition is met
@@ -50167,15 +50481,25 @@ const TutorialSystem = {
         const sc = this._sc();
         // Área de toque mínima (P2): ~96x36 px lógicos mesmo com sc baixo
         const sW = Math.max(96, 88 * sc), sH = Math.max(36, 30 * sc);
-        return { x: W - sW - 14, y: this._panel.pY + 6 * sc, w: sW, h: sH, sc: sc };
+        return { x: W - sW - 14, y: this._panel.pY + 9 * sc, w: sW, h: sH, sc: sc };
     },
 
     _continueBtnRect() {
         const W = width;
         const sc = this._sc();
         const p = this._panel;
-        const bW = 240 * sc, bH = 46 * sc;
+        const bW = Math.min(240 * sc, width - 40), bH = 46 * sc;
         return { x: (W - bW) / 2, y: p.pY + p.pH - bH - 6 * sc, w: bW, h: bH, sc: sc };
+    },
+
+    // Etapas com condição são "blocker": se um spawn falhar ou o jogador travar, o
+    // tutorial não pode prender para sempre. Depois de 3 s aparece um "Avançar".
+    _skipStageRect() {
+        // À esquerda: o canto inferior direito é ocupado pelo HUD do saco/botões.
+        const sc = this._sc();
+        const p = this._panel;
+        const bW = 132 * sc, bH = 42 * sc;
+        return { x: 20, y: p.pY + p.pH - bH - 6 * sc, w: bW, h: bH, sc: sc };
     },
 
     _isTouch() {
@@ -50214,12 +50538,17 @@ const TutorialSystem = {
         if(stg.id === 'welcome_quick') {
             const lines = stg.linesKeys && window.I18n ? stg.linesKeys.map(t) : stg.lines.slice();
             if(this.mode === 'full') lines[0] = t('tutorial.full.welcome');
-            if(touch) return lines;
+            if(touch) {
+                // O padrão do toque é o BOTÃO de ataque (mira automática), sem
+                // joystick direito. Só fala em "lado DIREITO" no modo analógico.
+                const btn = !(window.GameSettings && GameSettings.attackMode === 'stick');
+                return [lines[0], '', t(btn ? 'tutorial.controls.touchWelcomeButton' : 'tutorial.controls.touchWelcomeStick')];
+            }
             return [lines[0], '', gp(gamepad ? 'tutorial.controls.gamepadWelcome' : 'tutorial.controls.mouseWelcome')];
         }
         if(stg.id === 'skill') {
             const cls = this._pendingClass || 'warrior';
-            const skillName = cls === 'mage' ? (window.I18n ? I18n.t('tutorial.skillNameMage') : 'Tempestade Arcana') : (cls === 'rogue' ? (window.I18n ? I18n.t('tutorial.skillNameRogue') : 'Dash') : (window.I18n ? I18n.t('tutorial.skillNameWarrior') : 'Golpe Sísmico'));
+            const skillName = this._tutSkillName(cls);
             if(touch) {
                 return [
                     t('tutorial.skillTouch1'),
@@ -50235,6 +50564,12 @@ const TutorialSystem = {
                 t('tutorial.skillDesktop4'),
                 t('tutorial.skillDesktop5') + skillName + t('tutorial.skillDesktop6')
             ];
+        }
+        if(stg.id === 'tech') {
+            const techName = this._tutTechName(this._pendingClass || 'warrior');
+            if(touch) return [t('tutorial.techTouch1'), t('tutorial.techTouch2') + techName + t('tutorial.techTouch3'), '', t('tutorial.techTouch4')];
+            if(gamepad) return [gp('tutorial.controls.gamepadTech'), t('tutorial.techTouch2') + techName + t('tutorial.techTouch3'), '', t('tutorial.techTouch4')];
+            return [t('tutorial.techDesktop1'), t('tutorial.techTouch2') + techName + t('tutorial.techTouch3'), '', t('tutorial.techTouch4')];
         }
         if(stg.id === 'movement' && gamepad) {
             return [t('tutorial.controls.gamepadMove'), '', t('tutorial.movementDesktop3')];
@@ -50263,7 +50598,18 @@ const TutorialSystem = {
                 t('tutorial.dashDesktop4')
             ];
         }
-        if(stg.id === 'combat' && !touch) {
+        // Combate: no toque com botão o texto padrão já está certo (mira automática).
+        // No toque com analógico, fala do lado DIREITO. Teclado/controle usam as próprias chaves.
+        if(stg.id === 'combat') {
+            if(touch) {
+                const btn = !(window.GameSettings && GameSettings.attackMode === 'stick');
+                return [
+                    t(btn ? 'tutorial.controls.touchCombatButton' : 'tutorial.stage4.line1'),
+                    t('tutorial.stage4.line2'),
+                    '',
+                    t('tutorial.stage4.line4')
+                ];
+            }
             return [
                 t(gamepad ? 'tutorial.controls.gamepadCombat' : 'tutorial.controls.mouseCombat'),
                 t('tutorial.stage4.line2'),
@@ -50280,6 +50626,20 @@ const TutorialSystem = {
         return out;
     },
 
+    // Nome da habilidade/da técnica pela classe real (a Elfa também tem as suas;
+    // antes ela caía no texto do Guerreiro).
+    _tutSkillName(cls) {
+        const key = 'tutorial.skillName' + ({ warrior: 'Warrior', rogue: 'Rogue', mage: 'Mage', elf: 'Elf' }[cls] || 'Warrior');
+        const fb = { warrior: 'Golpe Sísmico', rogue: 'Passo das Sombras', mage: 'Tempestade Arcana', elf: 'Tempestade de Vento' }[cls] || 'Golpe Sísmico';
+        return window.I18n ? I18n.t(key) : fb;
+    },
+
+    _tutTechName(cls) {
+        const key = 'tech.' + cls + '.name';
+        const fb = { warrior: 'Égide de Ferro', rogue: 'Fio das Sombras', mage: 'Glifo Temporal', elf: 'Vórtice de Espinhos' }[cls] || 'Égide de Ferro';
+        return window.I18n ? I18n.t(key) : fb;
+    },
+
     _bonusLine() {
         const tmpl = window.I18n ? I18n.t('tutorial.bonusLine') : 'Bônus: +{amount} moedas!';
         return tmpl.replace('{amount}', String(this.totalBonus));
@@ -50288,24 +50648,179 @@ const TutorialSystem = {
     // ============================================================
     // TAP DETECTION  called from touch/mousedown listeners
     // ============================================================
-    // Panel is anchored to the TOP of the screen so it never covers joysticks
+    // Topo do HUD inferior (faixa de objetivo/controles) em unidades lógicas, medido no
+    // DOM com o mesmo cache curto do topo.
+    _bottomY() {
+        const now = (typeof performance !== 'undefined') ? performance.now() : Date.now();
+        if (this._botYCache && now - this._botYAt < 250) return this._botYCache;
+        let top = 0;
+        try {
+            const el = document.getElementById('run-objective');
+            if (el && !el.classList.contains('hidden') && getComputedStyle(el).display !== 'none') {
+                const r = el.getBoundingClientRect();
+                if (r.height > 0) top = r.top;
+            }
+        } catch (e) {}
+        const k = (_hudLayout && _hudLayout.k) || 1;
+        this._botYCache = top > 0 ? Math.round(top * k) : (height - 96);
+        this._botYAt = now;
+        return this._botYCache;
+    },
+
+    // Topo livre para o painel, medido no DOM e em cache curto.
+    // _hudLayout é remedido a cada 0,5 s e nasce zerado (a top-bar está oculta na tela
+    // inicial): usar só ele colocava o painel por cima do HUD no primeiro minuto. Aqui a
+    // medida é a real, com 250 ms de cache para não medir DOM em todo quadro.
+    _tutTopY() {
+        const now = (typeof performance !== 'undefined') ? performance.now() : Date.now();
+        if (this._topYCache && now - this._topYAt < 250) return this._topYCache;
+        let bottom = 0;
+        try {
+            const els = ['top-bar', 'minimap-container', 'status-chips', 'boss-hp-container'];
+            for (const id of els) {
+                const el = document.getElementById(id);
+                if (!el || el.classList.contains('hidden')) continue;
+                if (getComputedStyle(el).display === 'none') continue;
+                const r = el.getBoundingClientRect();
+                if (r.height > 0) bottom = Math.max(bottom, r.bottom);
+            }
+        } catch (e) {}
+        const k = (_hudLayout && _hudLayout.k) || 1;
+        // getBoundingClientRect vem em px CSS; o canvas desenha em unidades lógicas.
+        const logical = bottom > 0 ? bottom * k : _hudClearTopLogical();
+        this._topYCache = Math.max(14, Math.round(logical + 6));
+        this._topYAt = now;
+        return this._topYCache;
+    },
+
+    // Altura de cabeçalho: linha "Etapa X de Y"/"Pular" + título + separador + respiro.
+    _headH(sc) { return Math.round(80 * sc * this._fontK()); },
+
+    // Panel is anchored BELOW the HUD (top bar + minimap) so it never covers it,
+    // and its height follows the wrapped text instead of a guessed fixed value.
     get _panel() {
         const sc = this._sc();
-        var stg = this.currentStage;
-        if(this.active && stg) {
-            var sid = stg.id;
-            // Smaller panel during action stages so player can see the game
-            var isAction = sid === 'movement' || sid === 'dash' || sid === 'combat' || sid === 'skill' || sid === 'equipment';
-            if(isAction) return { pY: 55, pH: Math.round(170 * sc) };
-            // Info stages (welcome/complete): size the panel to fit the lines,
-            // the title and the "continue" button instead of a fixed height.
-            var lines = this._stageLines(stg);
-            var rowH = Math.round(22 * sc);
-            var bodyH = lines.length * rowH;
-            var need = Math.round(96 * sc + bodyH + 70 * sc);
-            return { pY: 70, pH: Math.max(Math.round(180 * sc), Math.min(Math.round(280 * sc), need)) };
+        const stg = this.currentStage;
+        const topY = this._tutTopY();
+        if (!this.active || !stg) return { pY: topY, pH: Math.round(230 * sc) };
+        // Limite inferior: acima da faixa de objetivo/controles de baixo.
+        // Mede a faixa de objetivo agora: _hudLayout pode estar velho (nasce zerado) e
+        // o painel acabava cobrindo a barra "objetivo do andar" em telas baixas.
+        const objTop = this._bottomY();
+        const maxH = Math.max(Math.round(120 * sc), objTop - topY - 8);
+        // Tenta o corpo no tamanho cheio; se não couber, reduz a fonte do texto.
+        let rows = this._rowsFor(stg, sc, 1), bodyH = this._bodySpan(rows, sc);
+        for (const f of [0.9, 0.8, 0.72, 0.66, 0.6]) {
+            if (Math.round(this._headH(sc) + bodyH + this._footH(stg, sc)) <= maxH) break;
+            rows = this._rowsFor(stg, sc, f); bodyH = this._bodySpan(rows, sc);
         }
-        return { pY: 70, pH: Math.round(230 * sc) };
+        const footH = this._footH(stg, sc);
+        const pH = Math.min(maxH, Math.round(this._headH(sc) + bodyH + footH));
+        return { pY: topY, pH: Math.max(Math.round(90 * sc), pH) };
+    },
+
+    // Mesma escala de fonte usada no dimensionamento acima: desenho e altura precisam
+    // sair da mesma conta, senão o texto vaza o painel em telas estreitas.
+    _bodyScale(stg, sc) {
+        const maxH = Math.max(Math.round(120 * sc), this._bottomY() - this._tutTopY() - 8);
+        for (const f of [1, 0.9, 0.8, 0.72, 0.66]) {
+            const h = Math.round(this._headH(sc) + this._rowsHeight(this._rowsFor(stg, sc, f), sc) + this._footH(stg, sc));
+            if (h <= maxH) return f;
+        }
+        return 0.6;
+    },
+
+    // Rodapé reservado dentro do painel: "Continuar" (etapas de toque) ou "Pular etapa".
+    _footH(stg, sc) {
+        if (!stg) return Math.round(12 * sc);
+        // O rodapé reserva exatamente o botão + a margem dele (34*sc + 8*sc). Antes
+        // reservava 52*sc*fk e sobrava um vão morto embaixo do texto.
+        if (stg.waitForTap) return Math.round(46 * sc + 6 * sc);   // botão "Continuar"
+        if (stg.blocker) return Math.round(42 * sc + 6 * sc);       // botão "Pular etapa"
+        return Math.round(10 * sc);
+    },
+
+    // Fator real aplicado a ctx.font: o patch global de CanvasRenderingContext2D
+    // multiplica todo 'Npx' por getFontScale()*_canvasFontBase(). Medir com o tamanho
+    // cru fazia o texto desenhado ser maior que a altura calculada (vazava o painel
+    // com fonte grande).
+    _fontK() {
+        const f = (typeof getFontScale === 'function') ? getFontScale() : 1;
+        const b = (typeof _canvasFontBase === 'function') ? _canvasFontBase() : 1;
+        return Math.max(0.75, f * b);
+    },
+
+    // Altura real da linha (ascendente+descendente da fonte que o patch aplica), não
+    // um múltiplo fixo: é o que evita linha colada numa tela e vão enorme na outra.
+    _lineH(row, sc) {
+        if (!this._measureCtx) this._measureCtx = document.createElement('canvas').getContext('2d');
+        const c = this._measureCtx;
+        c.font = row.font;
+        const m = c.measureText('Ágjq');
+        const h = (m.actualBoundingBoxAscent || 0) + (m.actualBoundingBoxDescent || 0);
+        return Math.max(Math.round(10 * sc), Math.round(h * 1.08));
+    },
+
+    _rowsHeight(rows, sc) {
+        const fk = this._fontK();
+        let h = 0;
+        for (const r of rows) h += r.gap ? Math.round(6 * sc * fk) : this._lineH(r, sc);
+        return h;
+    },
+
+    // Extensão REAL ocupada pelo texto: todas as linhas menos a última (que só precisa
+    // da descendente). O desenho avança lY depois de cada linha desenhada, então contar
+    // a última inteira deixava um vão do tamanho de uma linha sob o texto.
+    _bodySpan(rows, sc) {
+        if (!rows.length) return 0;
+        const fk = this._fontK();
+        const full = this._rowsHeight(rows, sc);
+        const last = rows[rows.length - 1];
+        return Math.round(full - (last.gap ? Math.round(6 * sc * fk) : this._lineH(last, sc) * 0.78));
+    },
+
+    // Quebra de linha por palavra. Antes a linha era desenhada inteira e só encolhia a
+    // fonte: num celular de 390 px o texto novo saía cortado na borda direita.
+    _wrapText(text, font, maxW) {
+        if (!this._measureCtx) this._measureCtx = document.createElement('canvas').getContext('2d');
+        const c = this._measureCtx;
+        // O breaker de fonte do patch global também vale para o contexto de medição:
+        // medir aqui é medir exatamente como o texto será desenhado.
+        c.font = font;
+        if (c.measureText(text).width <= maxW) return [text];
+        const words = String(text).split(/\s+/);
+        const out = [];
+        let cur = '';
+        for (const w of words) {
+            const test = cur ? cur + ' ' + w : w;
+            if (cur && c.measureText(test).width > maxW) { out.push(cur); cur = w; }
+            else cur = test;
+        }
+        if (cur) out.push(cur);
+        return out;
+    },
+
+    // Linhas já quebradas, com a métrica da fonte. O desenho e o cálculo de altura leem
+    // esta mesma lista, então o painel nunca "esquece" uma linha.
+    _rowsFor(stg, sc, fscale) {
+        const maxW = Math.max(80, width - 40);
+        const rows = [];
+        const fk = this._fontK();
+        for (const line of this._stageLines(stg)) {
+            if (line === '' || line == null) { rows.push({ gap: true }); continue; }
+            const isObj = String(line).charAt(0) === '>';
+            // A fonte é escrita no mesmo formato do desenho: o patch global aplica o
+            // fator e a medição passa a bater exatamente com o que é desenhado.
+            const fsize = Math.max(8, Math.round(16 * sc * fscale));
+            const font = (isObj ? 'bold ' : '') + fsize + 'px ' + COLORS.CANVAS_FONT;
+            for (const part of this._wrapText(String(line), font, maxW)) {
+                rows.push({ text: part, isObj, font, fsize });
+            }
+        }
+        // Remove espaçadores no começo/fim e duplicados seguidos.
+        while (rows.length && rows[0].gap) rows.shift();
+        while (rows.length && rows[rows.length - 1].gap) rows.pop();
+        return rows;
     },
 
     onTap(tx, ty) {
@@ -50328,15 +50843,30 @@ const TutorialSystem = {
             return true;
         }
 
+        // "Avançar" da etapa (saída de emergência): só depois de 3 s e em etapa com objetivo.
+        const stg = this.currentStage;
+        if (stg && this._canSkipStage()) {
+            const sk = this._skipStageRect();
+            if (tx >= sk.x && tx <= sk.x + sk.w && ty >= sk.y && ty <= sk.y + sk.h) {
+                this._advanceStage();
+                return true;
+            }
+        }
         // "Continue": on waitForTap stages ANY tap advances (fast flow). The
         // short guard stops the tap that just showed the stage from advancing
         // it immediately.
-        const stg = this.currentStage;
         if(stg && stg.waitForTap && this.stageTimer > 12) {
             this._advanceStage();
             return true;
         }
         return false;
+    },
+
+    // Etapa com objetivo (blocker) aceita "Avançar" depois de 3 s: nenhum spawn
+    // que falhe pode prender o jogador no tutorial.
+    _canSkipStage() {
+        const stg = this.currentStage;
+        return !!(stg && stg.blocker && this.stageTimer > 180);
     },
 
     // ============================================================
@@ -50403,7 +50933,10 @@ get totalBonus() { return this.BONUS_COMPLETE + (this.mode === 'full' ? this.BON
     // SPAWN HELPERS
     // ============================================================
     _spawnTrainingDummy() {
-        if(this._trainingDummy) return;
+        // A etapa 'combo' reusa o boneco da 'combat': se ele morreu, um novo é criado
+        // (senão a condição do combo nunca teria alvo e a etapa travaria).
+        if(this._trainingDummy && this._trainingDummy.alive) return;
+        this._trainingDummy = null;
         if(typeof player === 'undefined' || !player) return;
         try {
             // Spawn close to player so it's always visible
@@ -50418,7 +50951,9 @@ get totalBonus() { return this.BONUS_COMPLETE + (this.mode === 'full' ? this.BON
                 }
             }
             const dummy = new Enemy(sx, sy, false);
-            dummy.hp = 40; dummy.maxHp = 40;
+            // Vida suficiente para o combo (3 golpes) caber na etapa; o dano do herói
+            // no piso 1 pode passar de 40 num só golpe e a etapa nunca contaria o combo.
+            dummy.hp = dummy.maxHp = 400;
             // Enemy uses this.s for speed and this.scaledDamage for melee damage
             dummy.s = 0.3;
             dummy.scaledDamage = 0;
@@ -50436,27 +50971,44 @@ get totalBonus() { return this.BONUS_COMPLETE + (this.mode === 'full' ? this.BON
 
 
 
+    // Arma garantida ACIMA do tier atual: o sorteio normal (generateDrop) pode cair no
+    // mesmo tier, e Inventory.equipWantedWeapon só equipa quando newTier >= curTier. Sem
+    // isso a arma ia para a bolsa, currentWeapon não mudava e a etapa (blocker) travava.
+    _trainingWeapon() {
+        const cur = (player && player.currentWeapon) ? (player.currentWeapon.tier | 0) : 0;
+        const list = WeaponSystem.getWeaponsForClass(player.type);
+        const want = Math.min(4, cur + 1);
+        let pick = list.filter(w => (w.tier | 0) === want);
+        if (!pick.length) pick = list.slice().sort((a, b) => (b.tier | 0) - (a.tier | 0));
+        return pick[Math.floor(Math.random() * pick.length)] || list[list.length - 1];
+    },
+
+    _placeTrainingWeapon() {
+        const cur = (player && player.currentWeapon) ? (player.currentWeapon.tier | 0) : 0;
+        this._prevWeapon = player.currentWeapon;
+        this._prevWeaponTier = cur;
+        this._prevBagCount = (window.Inventory && Inventory.items) ? Inventory.items.length : 0;
+        const weapon = this._trainingWeapon();
+        if(!weapon) return;
+        var sx2 = player.x + 100, sy2 = player.y;
+        if(typeof map !== 'undefined' && map && typeof map.isWall === 'function') {
+            var attempts2 = [[100,0], [0,100], [-100,0], [0,-100], [100,100], [-100,100], [100,-100], [-100,-100]];
+            for(var i = 0; i < attempts2.length; i++) {
+                var tx2 = player.x + attempts2[i][0], ty2 = player.y + attempts2[i][1];
+                if(!map.isWall(tx2, ty2)) { sx2 = tx2; sy2 = ty2; break; }
+            }
+        }
+        const wp = new WeaponPickup(sx2, sy2, weapon);
+        wp.timer = 3600;
+        weaponPickups.push(wp);
+        this._weaponPickupRef = wp;
+        if(typeof addLog !== 'undefined') addLog(window.I18n ? I18n.t('log.trainingWeapon') : ' Arma de treino apareceu!');
+    },
+
     _spawnWeaponDrop() {
         if(this._weaponDropSpawned || !player) return;
         this._weaponDropSpawned = true;
-        this._prevWeapon = player.currentWeapon;
-        try {
-            const weapon = WeaponSystem.generateDrop(player.type);
-            if(weapon) {
-                var sx2 = player.x + 100, sy2 = player.y;
-                if(typeof map !== 'undefined' && map && typeof map.isWall === 'function') {
-                    var attempts2 = [[100,0], [0,100], [-100,0], [0,-100], [100,100], [-100,100], [100,-100], [-100,-100]];
-                    for(var i = 0; i < attempts2.length; i++) {
-                        var tx2 = player.x + attempts2[i][0], ty2 = player.y + attempts2[i][1];
-                        if(!map.isWall(tx2, ty2)) { sx2 = tx2; sy2 = ty2; break; }
-                    }
-                }
-                const wp = new WeaponPickup(sx2, sy2, weapon);
-                wp.timer = 1800;
-                weaponPickups.push(wp);
-                if(typeof addLog !== 'undefined') addLog(window.I18n ? I18n.t('log.trainingWeapon') : ' Equipamento de treino apareceu!');
-            }
-        } catch(e) {}
+        try { this._placeTrainingWeapon(); } catch(e) { console.error('Tutorial: erro ao spawnar arma:', e); }
     },
 
     // ============================================================
@@ -50471,6 +51023,7 @@ get totalBonus() { return this.BONUS_COMPLETE + (this.mode === 'full' ? this.BON
         this._drawOverlay(ctx, stg, pY, pH);
         if(stg.highlightButton) this._drawButtonArrow(ctx, stg.highlightButton, pY, pH);
         if(stg.highlightSkill) this._drawSkillArrow(ctx, pY, pH);
+        if(stg.highlightTech) this._drawButtonArrow(ctx, 'tech-btn', pY, pH);
         if(stg.highlightDodge) this._drawDodgeArrow(ctx, pY, pH);
         if(stg.id === 'movement') this._drawProgressBar(ctx, Math.min(1, this._movementAccum / 200), '#33ff99', window.I18n ? I18n.t('tutorial.moveLabel') : 'Movimento', pY, pH);
         if(this._trainingDummy && this._trainingDummy.alive) this._drawDummyLabel(ctx);
@@ -50499,61 +51052,83 @@ get totalBonus() { return this.BONUS_COMPLETE + (this.mode === 'full' ? this.BON
         ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(15, pY + 2); ctx.lineTo(W - 15, pY + 2); ctx.stroke();
 
-        // Stage progress (top-left)
+        // Etapa X de Y (linha própria, no alto do painel; o "Pular" divide esta faixa)
         ctx.fillStyle = '#7f93c4';
-        ctx.font = Math.round(14 * sc) + 'px ' + COLORS.CANVAS_FONT;
+        ctx.font = Math.round(13 * sc) + 'px ' + COLORS.CANVAS_FONT;
         ctx.textAlign = 'left';
-        ctx.fillText((window.I18n ? I18n.t('tutorial.stageProgress') : 'Etapa ') + (this.stage + 1) + (window.I18n ? I18n.t('tutorial.stageOf') : ' de ') + this.activeStages.length, 20, pY + Math.round(17 * sc));
+        ctx.fillText((window.I18n ? I18n.t('tutorial.stageProgress') : 'Etapa ') + (this.stage + 1) + (window.I18n ? I18n.t('tutorial.stageOf') : ' de ') + this.activeStages.length, 20, pY + Math.round(24 * sc));
 
-        // Skip button (top-right of panel)
+        // Skip button (top-right do painel, na mesma faixa da linha acima)
         const s = this._skipBtnRect();
         ctx.fillStyle = 'rgba(70, 18, 18, 0.85)';
         _tutRoundRect(ctx, s.x, s.y, s.w, s.h, 5); ctx.fill();
         ctx.strokeStyle = '#553333'; ctx.lineWidth = 1;
         _tutRoundRect(ctx, s.x, s.y, s.w, s.h, 5); ctx.stroke();
-        ctx.fillStyle = '#cc7777'; ctx.font = Math.round(14 * sc) + 'px ' + COLORS.CANVAS_FONT; ctx.textAlign = 'center';
+        ctx.fillStyle = '#cc7777'; ctx.font = Math.round(13 * sc) + 'px ' + COLORS.CANVAS_FONT; ctx.textAlign = 'center';
         ctx.fillText(window.I18n ? I18n.t('tutorial.skip') : ' Pular', s.x + s.w / 2, s.y + Math.round(16 * sc));
 
-        // Title
+        // "Pular etapa": saída de emergência das etapas com objetivo. O botão fica
+        // sempre visível (apagado nos 3 primeiros segundos), em vez de só aparecer
+        // depois — assim o rodapé nunca fica vazio nem surge do nada.
+        if (stg.blocker) {
+            const sk = this._skipStageRect();
+            const ready = this.stageTimer > 180;
+            ctx.globalAlpha = ready ? 1 : 0.42;
+            ctx.fillStyle = ready ? 'rgba(24, 40, 90, 0.92)' : 'rgba(20, 24, 36, 0.7)';
+            _tutRoundRect(ctx, sk.x, sk.y, sk.w, sk.h, 6); ctx.fill();
+            ctx.strokeStyle = ready ? '#3a63c8' : '#2a3044'; ctx.lineWidth = 1;
+            _tutRoundRect(ctx, sk.x, sk.y, sk.w, sk.h, 6); ctx.stroke();
+            ctx.fillStyle = ready ? '#a8c4ff' : '#6d7893';
+            ctx.font = 'bold ' + Math.round(13 * sc) + 'px ' + COLORS.CANVAS_FONT;
+            ctx.textAlign = 'center';
+            let label = window.I18n ? I18n.t('tutorial.skipStage') : 'Pular etapa';
+            ctx.fillText(label, sk.x + sk.w / 2, sk.y + Math.round(15 * sc) + 4);
+            ctx.globalAlpha = 1;
+        }
+
+        // Title — cabe na largura livre à esquerda do botão "Pular" (não passa por baixo dele).
+        const _skR = this._skipBtnRect();
+        const titleMaxW = Math.max(80, _skR.x - 24);
+        let titleFont = Math.round(18 * sc);
+        const titleTxt = window._L ? _L(stg.titleKey, stg.title) : stg.title;
+        ctx.font = 'bold ' + titleFont + 'px ' + COLORS.CANVAS_FONT;
+        while (titleFont > 12 && ctx.measureText(titleTxt).width > titleMaxW) {
+            titleFont--; ctx.font = 'bold ' + titleFont + 'px ' + COLORS.CANVAS_FONT;
+        }
         ctx.fillStyle = '#ffcc00';
-        ctx.font = 'bold ' + Math.round(18 * sc) + 'px ' + COLORS.CANVAS_FONT;
         ctx.textAlign = 'left';
-        ctx.fillText(window._L ? _L(stg.titleKey, stg.title) : stg.title, 20, pY + Math.round(33 * sc));
+        let titleOut = titleTxt;
+        if (ctx.measureText(titleOut).width > titleMaxW) {
+            while (titleOut.length > 4 && ctx.measureText(titleOut + '…').width > titleMaxW) titleOut = titleOut.slice(0, -1);
+            titleOut += '…';
+        }
+        ctx.fillText(titleOut, 20, pY + Math.round(46 * sc * this._fontK()));
 
         // Thin separator
         ctx.strokeStyle = 'rgba(50, 65, 130, 0.6)';
         ctx.lineWidth = 1;
-        const sepY = pY + Math.round(39 * sc);
+        const sepY = pY + Math.round(54 * sc * this._fontK());
         ctx.beginPath(); ctx.moveTo(14, sepY); ctx.lineTo(W - 14, sepY); ctx.stroke();
 
-        // Body lines. Lines that start with '>' are the current objective and
-        // pulse slightly to draw the eye.
-        let lY = pY + Math.round(52 * sc);
-        const lineH = Math.round(22 * sc);
+        // Body: linhas já quebradas (mesma lista usada para dimensionar o painel).
+        let lY = pY + Math.round(70 * sc * this._fontK());
+        const _fk = this._fontK();
+        const gapH = Math.round(6 * sc * _fk);
+        const rows = this._rowsFor(stg, sc, this._bodyScale(stg, sc));
         const phase = this._arrowPhase;
-        const stageLines = this._stageLines(stg);
-        stageLines.forEach(function(line) {
-            if(line === '') { lY += Math.round(5 * sc); return; }
-            const isObj = line.charAt(0) === '>';
-            const fsize = Math.round(16 * sc);
-            if(isObj) {
-                ctx.fillStyle = 'rgba(255, 238, 102, ' + (0.8 + Math.sin(phase * 3) * 0.2).toFixed(2) + ')';
-                ctx.font = 'bold ' + fsize + 'px ' + COLORS.CANVAS_FONT;
-            } else {
-                ctx.fillStyle = '#c8cedf';
-                ctx.font = fsize + 'px ' + COLORS.CANVAS_FONT;
-            }
+        const self = this;
+        rows.forEach(function(row) {
+            if (row.gap) { lY += gapH; return; }
+            ctx.font = row.font;
+            ctx.fillStyle = row.isObj
+                ? 'rgba(255, 238, 102, ' + (0.8 + Math.sin(phase * 3) * 0.2).toFixed(2) + ')'
+                : '#c8cedf';
             ctx.textAlign = 'left';
-            // Clip long lines on narrow screens
-            if(ctx.measureText(line).width > W - 40) {
-                ctx.font = (isObj ? 'bold ' : '') + Math.round(13 * sc) + 'px ' + COLORS.CANVAS_FONT;
-            }
-            ctx.fillText(line, 20, lY);
-            lY += lineH;
+            ctx.fillText(row.text, 20, lY);
+            lY += self._lineH(row, sc);
         });
 
-        // "Continue" button (waitForTap stages). Tap anywhere advances now;
-        // the button is just a visual affordance.
+        // "Continue" button (waitForTap stages) — ancorado no rodapé do painel.
         if(stg.waitForTap) {
             const c = this._continueBtnRect();
             const ready = this.stageTimer > 12;
@@ -50566,7 +51141,8 @@ get totalBonus() { return this.BONUS_COMPLETE + (this.mode === 'full' ? this.BON
             ctx.fillStyle = ready ? '#cce0ff' : '#7a8ca3';
             ctx.font = 'bold ' + Math.round(16 * sc) + 'px ' + COLORS.CANVAS_FONT;
             ctx.textAlign = 'center';
-            ctx.fillText(ready ? (window.I18n ? I18n.t('tutorial.tapAnywhere') : '  Toque em qualquer lugar') : '...', W / 2, c.y + Math.round(28 * sc));
+            const btnTxt = ready ? (window.I18n ? I18n.t('tutorial.tapAnywhere') : '  Toque em qualquer lugar') : '...';
+            ctx.fillText(btnTxt, W / 2, c.y + Math.round(28 * sc));
         }
 
         ctx.restore();
@@ -51868,8 +52444,14 @@ Input.init();
        current MUST stay in sync with the SW CACHE_VERSION suffix (sw.js).
     */
     window.UPDATE_LOG = {
-        current: 'v122',
+        current: 'v123',
         entries: [
+            { v: 'v123', date: '2026-12-06', titleKey: 'update.entry.v123.title', title: 'v123 — Tutorial revisado e equilíbrio',
+              linesKeys: ['update.entry.v123.l1', 'update.entry.v123.l2', 'update.entry.v123.l3', 'update.entry.v123.l4'],
+              lines: ['Tutorial com superaquecimento, combo e Técnica, textos que batem com o controle real e botão para pular etapa.',
+                      'Inimigo comum não morre mais de um golpe e o chefe final deixou de ser esponja de HP; mais ouro ao longo da campanha.',
+                      'A visão voltou a funcionar: Tocha Eterna, Águia e Portador da Luz valem de verdade. Opção de escuridão em Visuais.',
+                      'No celular, o painel do tutorial parou de cobrir a barra de vida e o minimapa; os textos longos quebram linha e cabem na tela.'] },
             { v: 'v122', date: '2026-11-28', titleKey: 'update.entry.v122.title', title: 'v122 — Correção na entrada de chefes',
               linesKeys: ['update.entry.v122.l1'],
               lines: ['Corrigido o erro visual que aparecia ao entrar no piso do chefe durante a vinheta de abertura.'] },

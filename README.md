@@ -39,16 +39,16 @@ This project demonstrates strong capabilities in **state management, performance
 - **⚙️ Custom Game Engine:** Built from scratch featuring an entity-component style architecture, collision detection (Spatial Hash), and dynamic lighting.
 - **📈 Dynamic Difficulty Adjustment (DDA):** The game adapts to the player's performance in real-time.
 - **🎒 Deep RPG Mechanics:** 
-  - Skill Tree with specialized branches (52 nodes).
+  - Skill Tree with specialized branches (89 nodes across the four classes).
   - Equipment system with rarities (Common to Mythic) and unique affixes.
   - Prestige system for infinite replayability.
-  - Lore and Achievement tracking (55 lore fragments, 25 achievements).
+  - Lore and Achievement tracking (66 lore fragments, 46 achievements).
 - **⚒️ Crafting:** A forge in the merchant shop converts dropped gold into potions and weapon upgrades.
 - **🎓 Tutorials:** Quick (~1 min) and Full (~3 min) guided tutorials covering movement, dash, combat, abilities, shop, skill tree, and equipment.
 - **🌌 Two Game Modes:** 10-floor Dungeon run and the infinite Abyss.
 - **🏕️ Camp & Events:** In-floor events, camp events, and 3 NPCs (Guide, Merchant, Oracle).
-- **⛩️ MetaLoja & Relics:** Meta-progression shop (essence economy), 13 relics, pets, and daily challenges (speedrun, one-hit, darkness, tank, and more — modifiers are fully applied).
-- **🌍 Three interface languages:** Portuguese, English, and Spanish cover the interface, most gameplay text, and all 55 lore entries.
+- **⛩️ MetaLoja & Relics:** Meta-progression shop (essence economy), 14 relics, pets, and daily challenges (speedrun, one-hit, darkness, tank, and more — modifiers are fully applied).
+- **🌍 Three interface languages:** Portuguese, English, and Spanish cover the interface, most gameplay text, and all 66 lore entries.
 - **🔊 Procedural Audio (Web Audio API):** Synthesized sound effects and dynamic adaptive music that changes based on the biome and combat state.
 
 ---
@@ -57,7 +57,7 @@ This project demonstrates strong capabilities in **state management, performance
 
 As a portfolio piece, this project highlights several advanced software engineering concepts:
 
-*   **No runtime dependencies:** The game uses no external engine or UI framework. Playwright is a development-only dependency for browser regression tests, which run in Chromium, Firefox, and WebKit.
+*   **No runtime dependencies:** The game uses no external engine or UI framework. Regression tests are a dependency-free Node script (`tests/rodar.js`) that drives the game in headless Chromium over the DevTools Protocol and runs in CI.
 *   **Performance Optimization:** 
     *   **Object Pooling:** Reuses bullets and particle objects to prevent garbage collection pauses.
     *   **Offscreen Canvas Rendering:** Caches static layers (like the dungeon floor and lighting) to minimize draw calls per frame.

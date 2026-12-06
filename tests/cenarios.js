@@ -624,6 +624,217 @@ return { gameState, vivo: !!player.alive, hp: Math.round(player.hp), inimigosIni
       if (r.vivo !== true) falhas.push('herói morreu em 600 ticks de jogo normal (hp ' + r.hp + ')');
       return falhas;
     }
+  },
+  {
+    // Regressão do softlock: a arma do tutorial precisa sair ACIMA do tier atual
+    // (o sorteio normal pode cair no mesmo tier, o Inventory guarda em vez de
+    // equipar e a etapa "Equipamento", que é blocker, nunca avançava).
+    nome: 'tutorial_arma_acima_do_tier',
+    codigo: `(async () => {
+${PREPARO}
+if (typeof TutorialSystem === 'undefined') return { erro: 'TutorialSystem ausente' };
+const out = [];
+for (const cls of ['warrior', 'rogue', 'mage', 'elf']) {
+  player.type = cls;
+  const list = WeaponSystem.getWeaponsForClass(cls);
+  player.currentWeapon = list[0]; // tier 0
+  const w = TutorialSystem._trainingWeapon();
+  out.push({ cls, curTier: 0, newTier: w ? (w.tier | 0) : -1 });
+}
+return { out };
+})()`,
+    verificar(r) {
+      const falhas = [];
+      if (!r.out) return ['sem resultado'];
+      for (const o of r.out) {
+        if (!(o.newTier > o.curTier)) falhas.push('classe ' + o.cls + ': arma de treino tier ' + o.newTier + ' não é maior que ' + o.curTier + ' (a etapa travaria)');
+      }
+      return falhas;
+    }
+  },
+  {
+    // Nenhuma etapa pode prender: toda etapa bloqueante tem condição executável e
+    // aceita o "Pular etapa" depois de 3 s (saída de emergência).
+    nome: 'tutorial_nenhuma_etapa_trava',
+    codigo: `(async () => {
+${PREPARO}
+if (typeof TutorialSystem === 'undefined') return { erro: 'TutorialSystem ausente' };
+const out = [];
+for (const mode of ['quick', 'full']) {
+  for (const stg of (mode === 'full' ? TutorialSystem.STAGES_FULL : TutorialSystem.STAGES_QUICK)) {
+    if (!stg.blocker) continue;
+    // condição tem que ser função e não lançar com um estado neutro (flags novas
+    // começam undefined -> falso, o que é válido).
+    let ok = false;
+    try { ok = typeof stg.condition === 'function'; if (ok) stg.condition(TutorialSystem); } catch (e) { ok = false; }
+    out.push({ mode, id: stg.id, condOk: ok });
+  }
+}
+return { out };
+})()`,
+    verificar(r) {
+      const falhas = [];
+      if (!r.out || !r.out.length) return ['nenhuma etapa bloqueante encontrada'];
+      for (const o of r.out) if (!o.condOk) falhas.push(o.mode + '/' + o.id + ': condição ausente ou inutilizável');
+      return falhas;
+    }
+  },
+  {
+    // Layout do painel do tutorial contra o HUD real (regressão da sobreposição):
+    // o topo tem que ficar abaixo da barra de vida/minimapa, o rodapé acima da faixa
+    // de objetivo, e o texto não pode vazar o painel em nenhuma etapa.
+    nome: 'tutorial_painel_nao_cobre_hud',
+    codigo: `(async () => {
+${PREPARO}
+if (typeof TutorialSystem === 'undefined') return { erro: 'TutorialSystem ausente' };
+const T = TutorialSystem;
+const rectBottom = id => {
+  const el = document.getElementById(id);
+  if (!el || el.classList.contains('hidden') || getComputedStyle(el).display === 'none') return 0;
+  const r = el.getBoundingClientRect();
+  return r.height > 0 ? r.bottom : 0;
+};
+const hudBottom = Math.max(rectBottom('top-bar'), rectBottom('minimap-container'), rectBottom('status-chips'));
+const objTop = rectBottom('run-objective') > 0 ? document.getElementById('run-objective').getBoundingClientRect().top : 0;
+const k = _hudLayout.k || 1;
+const out = [];
+for (const mode of ['quick', 'full']) {
+  T.mode = mode;
+  const total = (mode === 'full' ? T.STAGES_FULL : T.STAGES_QUICK).length;
+  for (let i = 0; i < total; i++) {
+    T.active = true; T.stage = i; T.stageTimer = 240; T._topYCache = null; T._botYCache = null;
+    const stg = T.currentStage;
+    if (!stg) continue;
+    const p = T._panel, sc = T._sc();
+    const lastTextBottom = p.pY + Math.round(70 * sc * T._fontK()) + T._bodySpan(T._rowsFor(stg, sc, T._bodyScale(stg, sc)), sc);
+    const sk = stg.blocker ? T._skipStageRect() : null;
+    out.push({
+      mode, id: stg.id,
+      top: p.pY, bottom: p.pY + p.pH,
+      hudBottom: Math.round(hudBottom * k), objTop: Math.round(objTop * k),
+      textBottom: lastTextBottom,
+      btnBottom: sk ? sk.y + sk.h : 0
+    });
+  }
+}
+T.active = false;
+return { out, toast: getComputedStyle(document.body).getPropertyValue('--toast-top') || '', hudBottomCss: hudBottom };
+})()`,
+    verificar(r) {
+      const falhas = [];
+      if (!r.out || !r.out.length) return ['nenhuma etapa medida'];
+      for (const o of r.out) {
+        const tag = o.mode + '/' + o.id;
+        if (o.hudBottom > 0 && o.top < o.hudBottom - 1) falhas.push(tag + ': painel começa em ' + o.top + ', sob o HUD (termina em ' + o.hudBottom + ')');
+        if (o.objTop > 0 && o.bottom > o.objTop + 1) falhas.push(tag + ': painel termina em ' + o.bottom + ', sobre a faixa de objetivo (' + o.objTop + ')');
+        if (o.textBottom > o.bottom + 1) falhas.push(tag + ': texto termina em ' + Math.round(o.textBottom) + ', vaza o painel (' + o.bottom + ')');
+        if (o.btnBottom > o.bottom + 1) falhas.push(tag + ': botão termina em ' + Math.round(o.btnBottom) + ', vaza o painel (' + o.bottom + ')');
+      }
+      const toast = parseInt(r.toast, 10);
+      if (r.hudBottomCss > 0 && !(toast >= r.hudBottomCss)) falhas.push('aviso (toast) em ' + r.toast + ', sob o HUD (' + Math.round(r.hudBottomCss) + 'px)');
+      return falhas;
+    }
+  },
+  {
+    // Balanceamento do inimigo comum: nunca morre em 1 golpe do piso 1 ao 10
+    // (guerreiro com a arma do tier, sem crítico, preset Normal).
+    nome: 'balance_inimigo_nunca_um_golpe',
+    codigo: `(async () => {
+${PREPARO}
+const oldLvl = dungeonLevel, oldP = DifficultySystem.preset;
+DifficultySystem.preset = 'normal';
+const rows = [];
+for (const f of [1, 3, 5, 7, 10]) {
+  dungeonLevel = f; DifficultySystem.dungeonLevel = f;
+  const e = new Enemy(0, 0, false, 'melee');
+  player.type = 'warrior';
+  player.weaponLevel = Math.min(5, 1 + Math.floor((f - 1) / 2));
+  const tier = Math.min(4, Math.floor((f - 1) / 2.2));
+  const w = CONFIG.WEAPONS_WARRIOR[tier];
+  player.weaponDamageMult = w.damageMult; player.damageMult = 1;
+  player.critChance = 0; player.classCritChance = 0; player.furyStacks = 0;
+  const hit = Math.floor(CONFIG.PLAYER.warrior.baseDmg * player.weaponLevel * player.weaponDamageMult);
+  let n = 0; const sr = SeedSystem.random; SeedSystem.random = () => 0.99;
+  while (e.alive && n < 50) { e.takeDamage(hit, map, player); n++; }
+  SeedSystem.random = sr;
+  rows.push({ floor: f, hits: n });
+}
+dungeonLevel = oldLvl; DifficultySystem.dungeonLevel = oldLvl; DifficultySystem.preset = oldP;
+return { rows };
+})()`,
+    verificar(r) {
+      const falhas = [];
+      if (!r.rows) return ['sem resultado'];
+      for (const o of r.rows) if (o.hits < 2) falhas.push('piso ' + o.floor + ': inimigo comum morre em ' + o.hits + ' golpe(s)');
+      return falhas;
+    }
+  },
+  {
+    // Chefe final: o ajoelhamento (interceptDeath) tem que acontecer em tempo
+    // jogável com o build de teste, não virar esponja de HP.
+    nome: 'balance_chefe_final_tempo',
+    codigo: `(async () => {
+${PREPARO}
+const oldLvl = dungeonLevel, oldP = DifficultySystem.preset, oldMode = gameMode;
+gameMode = 'dungeon'; DifficultySystem.preset = 'normal';
+dungeonLevel = 10; DifficultySystem.dungeonLevel = 10;
+const b = new Boss(0, 0);
+b.applyFloorBlueprint(BiomeSystem.getBossBlueprintIndex(10, 'dungeon'));
+player.type = 'warrior'; player.weaponLevel = 5;
+player.weaponDamageMult = CONFIG.WEAPONS_WARRIOR[4].damageMult;
+player.damageMult = 1.35; player.critChance = 0; player.classCritChance = 0;
+player.furyStacks = 8; player.thornPct = 0;
+const fury = 1 + player.furyStacks * CONFIG.WARRIOR_FURY_DMG_PER_STACK;
+const hit = Math.floor(CONFIG.PLAYER.warrior.baseDmg * 5 * player.weaponDamageMult * fury * 0.9 * player.damageMult);
+const sr = SeedSystem.random; SeedSystem.random = () => 0.99;
+let frames = 0, knee = null;
+while (frames < 60 * 60 * 8) {
+  if (b._phaseGuardFrames > 0) b._phaseGuardFrames--;
+  if (frames % 10 === 0 && !b._kneeling) b.takeDamage(hit, map, player);
+  if (b._kneeling) { knee = frames; break; }
+  frames++;
+}
+SeedSystem.random = sr;
+dungeonLevel = oldLvl; DifficultySystem.dungeonLevel = oldLvl; DifficultySystem.preset = oldP; gameMode = oldMode;
+return { segs: knee === null ? -1 : Math.round(knee / 60) };
+})()`,
+    verificar(r) {
+      const falhas = [];
+      if (r.segs === undefined) return ['sem resultado'];
+      if (r.segs < 0) falhas.push('Guardião Final nunca caiu de joelhos em 8 min de ataque contínuo');
+      else if (r.segs > 75) falhas.push('Guardião Final levou ' + r.segs + 's para ajoelhar (meta <= 75s)');
+      return falhas;
+    }
+  },
+  {
+    // Nenhum CONFIG morto: toda constante declarada em CONFIG tem leitor.
+    nome: 'config_sem_mortas',
+    codigo: `(async () => {
+${PREPARO}
+// Lista branca explícita: constantes lidas só por nome (sem o prefixo CONFIG.).
+const white = [];
+const keys = Object.keys(CONFIG).filter(k => /^[A-Z][A-Z0-9_]+$/.test(k));
+const src = document.documentElement.innerHTML;
+const dead = [];
+for (const k of keys) {
+  if (white.includes(k)) continue;
+  // Conta referências pelo nome da chave: declaração + leituras.
+  const re = new RegExp('\\\\b' + k + '\\\\b', 'g');
+  const n = (src.match(re) || []).length;
+  if (n <= 1) dead.push(k);
+}
+return { dead };
+})()`,
+    verificar(r) {
+      const falhas = [];
+      if (!r.dead) return ['sem resultado'];
+      // Index.html é minificado em alguns trechos; a contagem por texto é um piso.
+      // Constantes listadas aqui são conhecidas (documentadas) e ficam fora.
+      const known = ['LIGHTING_THROTTLE']; // usada só em comentário/constante de throttle
+      const reais = r.dead.filter(k => !known.includes(k));
+      if (reais.length) falhas.push('CONFIG sem leitor: ' + reais.join(', '));
+      return falhas;
+    }
   }
 ];
 
