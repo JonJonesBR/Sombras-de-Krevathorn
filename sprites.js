@@ -7770,6 +7770,217 @@ const WaltzArt = (() => {
     return { draw };
 })();
 
+// O Mestre de Cerimônias desenha o compasso com a batuta. Poses inteiras
+// na grade de 56 × 42, com dois gestos por tempo e nenhum giro do canvas.
+const MaestroArt = (() => {
+    const palette = {
+        o:'#100b20', k:'#19152a', s:'#332e48', b:'#6c5b79',
+        d:'#301a50', p:'#51237a', v:'#8039b4', r:'#bd6df5',
+        a:'#693027', g:'#b96a25', y:'#f4b844', Y:'#ffe990',
+        m:'#aa92a0', l:'#dec8ba', h:'#fff1cc', w:'#ffffff',
+        t:'#094058', c:'#0f9b9e', C:'#32ead7', T:'#bdfff0'
+    };
+    const mask = [
+        '.........Y.........',
+        '....y...oYg...g....',
+        '.y..Yg..yYy..yY..y.',
+        '.YgoyYgygCgygYgogy.',
+        '.oYgoygyCTCgygogygo',
+        '..gYgyygcCcgYyggoo.',
+        '..oagYYygygyyygao..',
+        '..olhggaoYoagglso..',
+        '..ohhlllyyglmlmmo..',
+        '..ogoooslylsooogo..',
+        '.octTwCohmhoCwTco..',
+        '..octCokhlbkoCtoo..',
+        '...olhhlokollmmo...',
+        '....olmhlllbmso....',
+        '....ogoosksoggo....',
+        '.....oahmglaoo.....',
+        '......oobmboo......',
+        '........ooo........'
+    ];
+    const horn = [
+        '..ooo......',
+        '.oro.......',
+        'ovo........',
+        'ovso.......',
+        'opbsoo.....',
+        '.oppsboo...',
+        '..oovppboo.',
+        '....ooopso.'
+    ];
+    const tails = [
+        '...........oooopdddko',
+        '..........orvppddkkko',
+        '..........ovppddkkkko',
+        '.........orpvppddkkko',
+        '........orvpvppdkkkko',
+        '........ovpvppddkkkko',
+        '.......orppvppddkkkko',
+        '.......ovpvppdddkkkko',
+        '......orppvppdddkkkko',
+        '.....orvpvppdddpdkkko',
+        '.....ovpvppdddpddkkko',
+        '....orppvppdddpddkkko',
+        '...orpvvppdddpdddkkko',
+        '..orppvppdddpdddkkkko',
+        '..ovpvppdddpdddkkkooo',
+        '.orpvppdddpddkkkooo..',
+        '.ovpppdddpddkkko.....',
+        'ovvvppddpddkkoo......',
+        'oygggggggggoo........',
+        '.ooygggaoo...........',
+        '...oooo..............'
+    ];
+    const coat = [
+        '.ooopvvpddppvpoooo.',
+        'orvvpppvvppvppppvpo',
+        'oyygvrvvpvpvvrvgyyo',
+        '.oogypphlmlhppgyoo.',
+        '..opoyyhlhlhyyoopo.',
+        '...opgyyhwhyygppo..',
+        '...ovpygTCTgyppo...',
+        '...odvogyCygopko...',
+        '....opgohYhogpo....',
+        '....oggohlhogoo....',
+        '....oogylllYgoo....',
+        '....opogyhygopo....',
+        '....ovyogyogvpo....',
+        '...ovpyooYooago....',
+        '...opgoaagaaogpo...',
+        '..ovgokgmmmagoapo..',
+        '..opyodkygykdoypo..',
+        '..ovyodkkykkdoypo..',
+        '..ogoddkogokddogo..',
+        '..oaodko...okdoao..',
+        '...o.oo.....oo.o...'
+    ];
+    const collar = [
+        'oo..........',
+        'oryoo.......',
+        '.oYvroo.....',
+        '..oyvvrooo..',
+        '..ovgppvvro.',
+        '...opyggppo.',
+        '...oavpggpyo',
+        '...oygggggoo',
+        '..oyCgyggao.',
+        '.oYCTCgooo..',
+        '.ogyCgaggo..',
+        '.oagyogago..',
+        '..oa.o.a.o..'
+    ];
+    const boot = ['.obygo.','.omgbo.','.oyygo.','.obsso.','.obkso.','.oyggo.','.obmbo.','oblmbso','ooooooo'];
+    const glove = ['..hhl..','.olmllo','ohlmhlo','olmmlmo','.ogYgo.','..oa...'];
+    const gem = ['..C..','.cTc.','CTwTC','.cTc.','..C..'];
+    const stars = ['..Y..','..h..','YhwhY','..h..','..Y..'];
+    // [mão com batuta, ponta, mão livre, desvio do tronco]
+    const gestures = {
+        idle:    [42,25,48,13, 14,26, 0,0],
+        breath:  [42,26,49,15, 14,27, 0,1],
+        stepL:   [41,24,47,12, 13,27, 0,1],
+        stepR:   [42,27,50,16, 14,25, 0,1],
+        cast:    [42,15,47, 3, 12,15, 0,0],
+        attack:  [43,24,53,20, 16,25, 2,2],
+        stagger: [40,32,50,38, 14,32, 0,5],
+        lift:    [42,14,44, 2, 12,16,-1,0],
+        down:    [39,27,46,37, 15,28, 1,2],
+        in:      [39,21,37,10, 12,25, 0,1],
+        out:     [44,21,53,15, 10,19, 1,0],
+        sweep:   [43,18,52, 9, 14,19, 0,1],
+        high:    [40,15,38, 3, 11,13,-1,0]
+    };
+    const beats = [['lift','down'],['in','out'],['sweep','high']];
+    const keys = ['maestro|R|','maestro|L|'].map(prefix => {
+        const names = {};
+        for (const pose of Object.keys(gestures)) names[pose] = prefix + pose;
+        return names;
+    });
+    const far = { Y:'y', y:'g', g:'a', r:'v', v:'p', b:'s', l:'m' };
+    function compose(pose, left) {
+        const g = Array.from({length:42}, () => Array(56).fill('.'));
+        const [x,y,tx,ty,fx,fy,dx,dy] = gestures[pose];
+        const step = pose === 'stepL' ? -1 : pose === 'stepR' ? 1 : 0;
+        const bowed = pose === 'stagger';
+        function dot(i, j, ink) {
+            if (i >= 0 && i < 56 && j >= 0 && j < 42) g[j][left ? 55-i : i] = ink;
+        }
+        function put(part, x0, y0, back = false) {
+            for (let j = 0; j < part.length; j++) {
+                const row = part[j];
+                for (let i = 0; i < row.length; i++) {
+                    const ch = row[i];
+                    if (ch === '.') continue;
+                    const color = back !== left && (part === tails || part === horn || part === collar || part === boot)
+                        ? far[ch] || ch : ch;
+                    dot(x0 + (back ? row.length-1-i : i), y0+j, color);
+                }
+            }
+        }
+        // Traços inteiros também nas diagonais oblíquas da batuta.
+        function stroke(x0,y0,x1,y1,ink,size) {
+            const n = Math.max(Math.abs(x1-x0), Math.abs(y1-y0), 1);
+            for (let i = 0; i <= n; i++) {
+                const px = Math.round(x0+(x1-x0)*i/n), py = Math.round(y0+(y1-y0)*i/n);
+                for (let j = -size; j <= size; j++) for (let u = -size; u <= size; u++) dot(px+u,py+j,ink);
+            }
+        }
+        put(tails, 6+step, 18+Math.min(dy,2));
+        put(tails, 27+step, 18+Math.min(dy,2), true);
+        put(boot, 19-step, 33-Math.max(0,step)*2);
+        put(boot, 30-step, 33+Math.min(0,step)*2, true);
+        put(coat, 19+dx, 14+dy);
+        for (const hand of [false,true]) {
+            const ax = (hand ? 39 : 16)+dx, ay = 21+dy;
+            const hx = hand ? x : fx, hy = hand ? y : fy;
+            const mx = Math.round((ax+hx)/2), my = Math.round((ay+hy)/2)+2;
+            stroke(ax,ay,mx,my,'o',3);
+            stroke(mx,my,hx,hy,'o',2);
+            stroke(ax,ay,mx,my,'p',2);
+            stroke(mx,my,hx,hy,'v',1);
+            stroke(mx-1,my-1,hx-1,hy-1,'y',0);
+        }
+        put(collar, 10+dx, 10+dy);
+        put(collar, 34+dx, 10+dy, true);
+        const headY = dy + (bowed ? 3 : 0);
+        put(horn, 12+dx, 3+headY);
+        put(horn, 34+dx, 3+headY, true);
+        put(mask, 19+dx, headY);
+        if (bowed) {
+            stroke(22+dx,headY+10,34+dx,headY+10,'o',1);
+            stroke(24+dx,headY+11,26+dx,headY+11,'t',0);
+            stroke(30+dx,headY+11,32+dx,headY+11,'t',0);
+        }
+        put(glove, fx-3, fy-2);
+        stroke(x,y,tx,ty,'o',1);
+        stroke(x,y,tx,ty,'Y',0);
+        stroke(x,y,Math.round((x+tx)/2),Math.round((y+ty)/2),'g',0);
+        put(glove, x-3, y-2, true);
+        if (bowed) put(['.a.','aga','.a.'],tx-1,ty-1);
+        else put(pose === 'down' || pose === 'out' || pose === 'high' || pose === 'attack' ? stars : gem, tx-2, ty-2);
+        return g;
+    }
+    function draw(ctx, bx, by, boss, bossState) {
+        const rm = !!(window.GameSettings && GameSettings.reducedMotion);
+        const left = Math.cos(boss.angle) < 0;
+        const waltz = boss._waltz;
+        let pose = 'idle';
+        if (boss._waltzStun > 0 || boss._staggerT > 0 || bossState === 'stagger') pose = 'stagger';
+        else if (waltz) pose = beats[waltz.beat % 3][rm || waltz.left <= waltz.period/2 ? 1 : 0];
+        else if (bossState === 'attack' || bossState === 'cast') pose = bossState;
+        else if (!rm && bossState === 'walk') {
+            const step = (boss.walkTimer >> 3) & 3;
+            if (step & 1) pose = step === 1 ? 'stepL' : 'stepR';
+        } else if (!rm && ((gameTime >> 5) & 1)) pose = 'breath';
+        const key = keys[left ? 1 : 0][pose];
+        const art = PixelFX.get(key) || PixelFX.bake(key, compose(pose, left), palette, 2);
+        PixelFX.draw(ctx, art, bx, by);
+        if (boss.ft > 0) _drawWhiteFlash(ctx, art, bx, by);
+    }
+    return { draw };
+})();
+
 const SpriteRenderer = {
     drawCharacter(ctx, x, y, type, frame, angle=0, isHit=false) {
         const f = (typeof frame === 'object') ? frame : { time: frame || 0, state: 'idle' };
@@ -7796,6 +8007,7 @@ if (typeof window !== 'undefined') {
     window.WardenArt = WardenArt;
     window.PatrolArt = PatrolArt;
     window.WaltzArt = WaltzArt;
+    window.MaestroArt = MaestroArt;
     window.NpcSprites = NpcSprites;
     window.PetSprites = PetSprites;
     window.PaperSprites = PaperSprites;

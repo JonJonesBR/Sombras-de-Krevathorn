@@ -308,6 +308,67 @@ return { erro, heroiPerdeu, alvoPerdeu };
     }
   },
   {
+    nome: 'ultima_valsa',
+    codigo: `(async () => {
+${PREPARO}
+TutorialSystem.active = false;
+NarrativeSystem.triggerFloorBossIntro = () => false;
+dungeonLevel = 2;
+_buildStoryRoom(4, {walk:false});
+const b = entities.find(e=>e.isBoss);
+if (!b?._maestro) return {erro:'o mestre não veio ao salão'};
+const falhas = [], arena = {isWall:()=>false};
+if (NarrativeSystem._buildFloorBossSpec('dark_lord', false).beats[1].text !== _L('maestro.story')) falhas.push('abertura ausente');
+const passo = () => b.update(player, arena);
+const fim = () => { for (let i=0;i<100 && b._waltz;i++) passo(); };
+const x=player.x, y=player.y;
+b.x=x+140; b.y=y; b.abilityCooldown=0;
+player.veilSurge=player.overdriveTimer=0;
+player._surgeMult=1;
+passo();
+const w=b._waltz;
+if (!w || w.lit || bullets.length) return {erro:'a primeira valsa não foi anunciada'};
+player.x=w.x; player.y=w.y;
+for (let i=0;i<w.period*3-1;i++) passo();
+if (w.beat!==2 || w.left!==1 || !w.lit || b._waltzStun || player.veilSurge) falhas.push('contagem incorreta');
+passo();
+if (bullets.length || !b._waltzStun || player.veilSurge!==20 || !b._heardWaltz) falhas.push('defesa falhou');
+BossEchoRibbon.show('dark_lord',b.name,b._heardWaltz);
+if (document.getElementById('ber-line').textContent !== _L('maestro.echo')) falhas.push('confissão ausente');
+player.x=x; player.y=y;
+b._waltzStun=0;
+b.abilityCooldown=0;
+passo();
+if (!bullets.length || b._waltz || !b._waltzNext) falhas.push('faltou a alternância');
+bullets=[];
+b.abilityCooldown=0;
+passo();
+if (!b._waltz) return {erro:'a segunda valsa não começou'};
+// Tocar cedo e sair da luz não cancela o disparo.
+player.x=b._waltz.x; player.y=b._waltz.y; passo();
+player.x=x; player.y=y;
+fim();
+if (bullets.length!==17 || b._waltzStun || player.veilSurge!==20) falhas.push('rajada perdida ou recompensa duplicada');
+bullets=[];
+b.x=x+260; b.abilityCooldown=0; b._waltzNext=true;
+passo();
+if (!bullets.length || b._waltz || !b._waltzNext) falhas.push('chefe indefeso à distância');
+b.x=x+140;
+LastWaltz.start(b,player,arena);
+player.x=b._waltz.x; player.y=b._waltz.y;
+player.overdriveTimer=10;
+fim();
+if (player.overdriveTimer!==70) falhas.push('não prolongou a Chama ativa');
+b._waltzStun=0;
+LastWaltz.start(b,player,arena);
+b.addStagger(1000);
+if (b._waltz || !b._staggerT) falhas.push('atordoar não cancelou a valsa');
+if (new Boss(x,y)._maestro) falhas.push('mecânica fora do encontro');
+return { falhas };
+})()`,
+    verificar(r) { return r.falhas || [r.erro || 'sem resultado']; }
+  },
+  {
     nome: 'valsa_das_lanternas',
     codigo: `(async () => {
 ${PREPARO}

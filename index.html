@@ -4625,6 +4625,16 @@ const I18n = {
         'update.entry.v119.l2': 'Tochas com fogo animado nas laterais dos painéis; com "Menos movimento" ativado ou gráficos em Baixa, ficam paradas.',
         'update.entry.v119.l3': 'Botão de fechar mais fácil de ver em todos os painéis.',
         'update.entry.v119.l4': 'O menu de tutorial agora tem um botão X para voltar ao menu principal.',
+        'update.entry.v132.title': 'v132 - A última valsa',
+        'update.entry.v132.l1': 'O Mestre de Cerimônias rege a luta do piso 2 com novos trajes e gestos.',
+        'update.entry.v132.l2': 'Fique na luz ao fim do terceiro tempo para cancelar a rajada e ganhar 20 de Chama.',
+        'update.entry.v132.l3': 'Quebre o compasso e ouça a confissão do mestre ao vencer.',
+        'maestro.story': '“Ela me pediu que tocasse bem alto. Três tempos de valsa para encobrir o rangido da escada. Você sabe dançar?”',
+        'maestro.invite': '“Um, dois, três… Siga a luz!”',
+        'maestro.run': 'Entre na luz',
+        'maestro.stay': 'Fique na luz',
+        'maestro.strike': 'Guarda aberta! Ataque!',
+        'maestro.echo': '“O rei mandou que eu a detivesse. Toquei até ela chegar lá embaixo.”',
         'update.entry.v131.title': 'v131 - A valsa das lanternas',
         'update.entry.v131.l1': 'Ao vencer uma câmara, siga a trilha de ouro até a saída. Ela também aparece no mapa.',
         'update.entry.v131.l2': 'Na primeira câmara de cada piso, passe pelas três lanternas para ganhar velocidade e carregar a Chama. Complete a sequência a tempo para ganhar 10 moedas.',
@@ -7163,6 +7173,16 @@ const I18n = {
         'update.entry.v119.l2': 'Torches with animated fire on the sides of the panels; with "Less motion" on or graphics on Low, they stay still.',
         'update.entry.v119.l3': 'Close button easier to see on all panels.',
         'update.entry.v119.l4': 'The tutorial menu now has an X button to go back to the main menu.',
+        'update.entry.v132.title': 'v132 - The Last Waltz',
+        'update.entry.v132.l1': 'The Master of Ceremonies conducts the fight on floor 2 in new regalia with animated gestures.',
+        'update.entry.v132.l2': 'Stand in the light at the end of the third beat to stop the volley and gain 20 Flame.',
+        'update.entry.v132.l3': 'Break his rhythm to hear his confession when you win.',
+        'maestro.story': '“She asked me to play loudly. Three beats of a waltz to cover the creaking stairs. Can you dance?”',
+        'maestro.invite': '“One, two, three… Follow the light!”',
+        'maestro.run': 'Enter the light',
+        'maestro.stay': 'Stay in the light',
+        'maestro.strike': 'Guard down! Strike!',
+        'maestro.echo': '“The king ordered me to stop her. I played until she reached the bottom.”',
         'update.entry.v131.title': 'v131 - Waltz of Lanterns',
         'update.entry.v131.l1': 'After clearing a chamber, follow the gold trail to the exit. It also appears on the map.',
         'update.entry.v131.l2': 'In the first chamber of each floor, run through the three lanterns to gain speed and charge the Flame. Finish in time for 10 coins.',
@@ -9701,6 +9721,16 @@ const I18n = {
         'update.entry.v119.l2': 'Antorchas con fuego animado a los lados de los paneles; con "Menos movimiento" activado o gráficos en Baja, quedan quietas.',
         'update.entry.v119.l3': 'Botón de cerrar más fácil de ver en todos los paneles.',
         'update.entry.v119.l4': 'El menú de tutorial ahora tiene un botón X para volver al menú principal.',
+        'update.entry.v132.title': 'v132 - El último vals',
+        'update.entry.v132.l1': 'El maestro de ceremonias dirige el combate del piso 2 con nuevos atuendos y gestos.',
+        'update.entry.v132.l2': 'Quédate en la luz al final del tercer tiempo para cancelar la ráfaga y ganar 20 de Llama.',
+        'update.entry.v132.l3': 'Rompe el compás para oír la confesión del maestro al vencer.',
+        'maestro.story': '«Me pidió que tocara muy fuerte. Tres tiempos de vals para ocultar el crujido de la escalera. ¿Sabes bailar?»',
+        'maestro.invite': '«Uno, dos, tres… ¡Sigue la luz!»',
+        'maestro.run': 'Entra en la luz',
+        'maestro.stay': 'Sigue en la luz',
+        'maestro.strike': '¡Guardia baja! ¡Ataca!',
+        'maestro.echo': '«El rey me ordenó detenerla. Toqué hasta que llegó abajo.»',
         'update.entry.v131.title': 'v131 - El vals de los faroles',
         'update.entry.v131.l1': 'Al despejar una cámara, sigue el rastro dorado hasta la salida. También aparece en el mapa.',
         'update.entry.v131.l2': 'En la primera cámara de cada piso, pasa por los tres faroles para ganar velocidad y cargar la Llama. Termina a tiempo para ganar 10 monedas.',
@@ -16590,6 +16620,10 @@ function _spawnFloorBoss(eSpawn) {
             boss._bellShield = _storyRoom.bells === 15;
             boss._sealNext = true;
         }
+        if (boss._blueprint?.key === 'dark_lord' && dungeonLevel === 2 && _storyRules() && _storyRoom?.boss) {
+            boss._maestro = true;
+            boss._waltzNext = true;
+        }
         if (gameMode === 'abyss' && typeof boss._applyAbyssEvolution === 'function') boss._applyAbyssEvolution(dungeonLevel);
         const _preBossLines = typeof BOSS_PRE_COMBAT_LINES !== 'undefined' ? BOSS_PRE_COMBAT_LINES : [];
         if (_preBossLines.length > 0) _introLogs.push([window.I18n ? I18n.t(_preBossLines[Math.floor(Math.random() * _preBossLines.length)]) : _preBossLines[Math.floor(Math.random() * _preBossLines.length)]]);
@@ -16616,9 +16650,9 @@ function _spawnFloorBoss(eSpawn) {
     const _bannerKey = boss._blueprint ? boss._blueprint.key : null;
     if (_bannerKey) _getBossPortrait(_bannerKey);
     boss.scd = Math.max(boss.scd || 0, 55); // breve respiro de apresentação do chefe
-    const _introLine = boss._bellShield ? _L('gate.voice') : (boss._blueprint && window.I18n) ? I18n.t('boss.' + boss._blueprint.key + '.intro') : null;
+    const _introLine = boss._maestro ? _L('maestro.invite') : boss._bellShield ? _L('gate.voice') : (boss._blueprint && window.I18n) ? I18n.t('boss.' + boss._blueprint.key + '.intro') : null;
     const _showSplash = (dur) => {
-        if (boss._gateDuel) dur = 90;
+        if (boss._gateDuel || boss._maestro) dur = 90;
         _bossBanner = { name: _bossNome(boss), nameKey: null, key: _bannerKey, timer: dur || 165, maxTimer: dur || 165, line: _introLine };
     };
     const _playedIntro = (_bannerKey && _bannerKey !== 'final_guardian' && typeof NarrativeSystem !== 'undefined' && NarrativeSystem.triggerFloorBossIntro)
@@ -17322,7 +17356,7 @@ function _updateEnemySpawning() {
         const _deadRef = _deadBoss || entities.find(e => e.isBoss);
         const _deadKey = _deadRef && _deadRef._blueprint ? _deadRef._blueprint.key : null;
         if (typeof PetSystem !== 'undefined' && PetSystem.onNarrativeBeat) PetSystem.onNarrativeBeat('boss_defeat', { key: _deadKey });
-        if (_deadKey && typeof BossEchoRibbon !== 'undefined') BossEchoRibbon.show(_deadKey, _deadRef ? _bossNome(_deadRef) : '');
+        if (_deadKey && typeof BossEchoRibbon !== 'undefined') BossEchoRibbon.show(_deadKey, _bossNome(_deadRef), _deadRef._heardWaltz);
         // Na História o baú (e o powerup) cai onde o chefe morreu, na câmara do chefe; fora dela,
         // no sorteio antigo de um ponto seguro do mapa.
         let bossPos = map.getSafeSpawn(0);
@@ -17974,6 +18008,7 @@ function _drawWorldLayer() {
         const _be = entities[_bi];
         if (_be._patrol && _be._telegraph && _be.alive && !(_be.frozen > 0)) VeilPatrol.drawAim(wctx, _be, camX, camY);
         if (_be._seal && _be.alive) GateSeal.draw(wctx, _be, camX, camY);
+        if (_be._waltz && _be.alive) LastWaltz.draw(wctx, _be, camX, camY);
         if (!_be.isBoss || !_be.alive || !_be.arenaHazards || !_be.arenaHazards.length) continue;
         for (let _hi = 0; _hi < _be.arenaHazards.length; _hi++) {
             const _ah = _be.arenaHazards[_hi];
@@ -19131,11 +19166,15 @@ const BossHPBar = {
         const cue = boss._seal ? (boss._seal.left <= GateSeal.goldTicks ? 'dash' : 'wait')
             : boss._sealRecovery > 0 ? (boss._sealAssisted ? 'saved' : 'strike') : null;
         if (cue) txt = _L('gate.' + cue);
+        const waltz = boss._waltz;
+        if (waltz) txt = (waltz.beat + 1) + '/3 · ' + _L(waltz.lit ? 'maestro.stay' : 'maestro.run');
+        else if (boss._waltzStun > 0) txt = _L('maestro.strike');
         if (txt !== this._lastText) {
             this._lastText = txt;
             this.textEl.textContent = txt;
-            this.textEl.style.color = cue === 'wait' ? '#ffb6ae' : cue ? '#ffe084' : 'rgba(255,255,255,0.82)';
-            this.textEl.style.fontWeight = cue ? 'bold' : '';
+            this.textEl.style.color = waltz?.lit || boss._waltzStun > 0 ? '#99ffed' : waltz ? '#ffe084'
+                : cue === 'wait' ? '#ffb6ae' : cue ? '#ffe084' : 'rgba(255,255,255,0.82)';
+            this.textEl.style.fontWeight = cue || waltz || boss._waltzStun > 0 ? 'bold' : '';
         }
     }
 };
@@ -25297,7 +25336,8 @@ const NarrativeSystem = {
         const beat1Text = tr('boss.' + key + '.cutscene1', tr('best.' + key + '.lore', ''));
         const heardBells = !isReplay && key === 'shadow_warden' && _storyRules() && dungeonLevel === 1 &&
             _storyRoom?.boss && _storyRoom.bells === 15;
-        const beat2Text = heardBells ? tr('gate.oath', '') : tr('boss.' + key + '.cutscene2', tr('boss.' + key + '.intro', ''));
+        const conducting = !isReplay && key === 'dark_lord' && _storyRules() && dungeonLevel === 2 && _storyRoom?.boss;
+        const beat2Text = heardBells ? tr('gate.oath', '') : conducting ? tr('maestro.story', '') : tr('boss.' + key + '.cutscene2', tr('boss.' + key + '.intro', ''));
         const beats = [
             {
                 speaker: tr('cinema.boss.chronicler', 'Crônica do Véu'),
@@ -25477,9 +25517,9 @@ window.NarrativeSystem = NarrativeSystem;
 // ============================================================
 const BossEchoRibbon = {
     _timer: null,
-    show(bossKey, bossName) {
+    show(bossKey, bossName, heardWaltz) {
         if (!bossKey) return;
-        const k = 'boss.' + bossKey + '.defeat';
+        const k = heardWaltz ? 'maestro.echo' : 'boss.' + bossKey + '.defeat';
         const line = window.I18n ? I18n.t(k) : '';
         if (!line || line === k) return;
         const el = document.getElementById('boss-echo-ribbon');
@@ -31757,15 +31797,135 @@ const MapTileArt = (() => {
         const key = 'flame|' + kind + '|' + frame + '|' + p3.o + p3.f + p3.c;
         return PixelFX.get(key) || PixelFX.bake(key, FLAME[kind][frame], p3, P);
     };
+    // Mesas de veludo nos pontos sólidos do salão. A prataria no chão é passável.
+    const feastTable = () => {
+        const key = 'theme|feastTable';
+        return PixelFX.get(key) || PixelFX.bake(key, [
+            '........................',
+            '...............f........',
+            '..............fy........',
+            '..............hw........',
+            '.......oooooo.oo........',
+            '.....ooyyyyyyowlgoo.....',
+            '....oyggrrrrrwlrrgyo....',
+            '...oyrrlylrrrwlrrrgyo...',
+            '..oyrrgywygoggygrrrryo..',
+            '..oRrrryygrrrggllllrro..',
+            '..ogrbrggrrrrglmpplrgo..',
+            '..obygbrrrrrrrllllbybo..',
+            '..obrgYYggggggggYYbdoo..',
+            '..odrbbryyyyyyyyrrbdbo..',
+            '..odrbdbrrbrrbrrbrbdbo..',
+            '..obrbdbrrbyybrrbrbdoo..',
+            '..oygbdbrrygbyrrbrdgyo..',
+            '..oogygyrrbggrrrgygyoo..',
+            '...oooogyrrbbrrygoooo...',
+            '....sogboyyrryyobgos....',
+            '....soaooooYYooooaos....',
+            '...ssogossoooossogoss...',
+            '....ssoossssssssooss....',
+            '.......ssssssssss.......'
+        ], { o:'#180f20', s:'#09071c8c', a:'#4b2532', d:'#381329', b:'#611933',
+             r:'#8c2944', R:'#b6424c', g:'#995433', y:'#ce904d', Y:'#e6b868',
+             l:'#b7a293', m:'#76657a', p:'#493a55', f:'#e57433', h:'#ffcf63', w:'#fff6c1' }, 2);
+    };
+
+    // Vestígios do último banquete. Os três desenhos ficam rentes ao piso.
+    const hallDecor = (key, name) => {
+        const palette = {
+            s:'#100b2090', o:'#171123', d:'#301730', b:'#50192f', r:'#76273b', R:'#9d3b46',
+            a:'#532d28', g:'#935634', y:'#b88748', Y:'#d5ae6b', h:'#e7cd90',
+            p:'#51465c', m:'#867b81', l:'#b8aba0', H:'#d5cbbc',
+            t:'#162336', c:'#254351', C:'#3d6365', v:'#48273e'
+        };
+        const rows = {
+            banquet: [
+                '........................',
+                '........................',
+                '...........ooo..........',
+                '...oo.....oYYgo.........',
+                '..oYyo..ooYylggo........',
+                '..ohgo..Yygaoygo........',
+                '...ogyyygggoRrbo........',
+                '...oygooogarrrbss..rb...',
+                '....oo..oogorbbs.brbd...',
+                '.........ssobrRRrrrbd...',
+                '......oo...sbbrrrrbbds..',
+                '....ooHHlo..dbrRrbbdbs..',
+                '...oHlpmlo.oo.dbbdds....',
+                '..oHlpmoo.ollmo..ss..d..',
+                '..olpmmo.ompplo.........',
+                '..omplllo.ompmo..bro....',
+                '...olppmo.lplmo...ss....',
+                '...sollmo.ollo..........',
+                '....sooos.ooo..oHlo.....',
+                '...oHo....ss...omo......',
+                '...ss..........ss.......',
+                '........................',
+                '........................',
+                '........................'
+            ],
+            carpet: [
+                '........................',
+                '........................',
+                '...y.y.g.y.g..g.y.y.....',
+                '...g.g.g.aggaag.g.ga....',
+                '..oagyyygggagggyygggo...',
+                '..ogbbrbrbrbrbrbrbbgo...',
+                '..oyrCyrcgbbgcryCyrgo...',
+                '..oybgbbbrggrbbbggbyos..',
+                '..ogrrbrrgayagrrbrrgo...',
+                '..ogbbrgyacCcaygrbbgos..',
+                '..oyrgyactcyctcaygryo...',
+                '..ogrbygCcyYycCgybrgo...',
+                '..ogrbygCcyYycCgybrgo...',
+                '..oyrgyactcyctcaygryo...',
+                '..ogbbrgyacCcaygrbbgos..',
+                '..ogrrbrrgayagrrbrgo....',
+                '..oybgbbbrggrbbbgo......',
+                '..oyrCyrcggrgcyrgo..a...',
+                '..ogbbrbrbrbrbrbo..gs...',
+                '..oagyyygggaggggo.......',
+                '...g.aggy.g..g.ga.......',
+                '...g..a.y....a..........',
+                '........................',
+                '........................'
+            ],
+            portrait: [
+                '........................',
+                '........................',
+                '...............ooo......',
+                '...........ooooYyygo....',
+                '.......ooooYyygaogyos...',
+                '...ooooYyygaattctoYgo...',
+                '...oYYgaacytyttyctyyos..',
+                '...ogcttctYgygyYctago...',
+                '...oytccctgyyyygacoyo...',
+                '...oyccctamllmmgacogo...',
+                '....ogctoamomomactoygo..',
+                '....oyttoalgyglaotagyo..',
+                '....ogcvoomllmmoovtygo..',
+                '....oyvRrbogaoobRrbygo..',
+                '....ogrrrgggggyrrbgyyo..',
+                '.....ogrbrgyyrbbgyygo...',
+                '.....oybbrrbggyygaoss...',
+                '.....ogaggyygaoooss.....',
+                '.....oyygaoooss.........',
+                '......oooss.............',
+                '........................',
+                '........................',
+                '........................',
+                '........................'
+            ]
+        }[name];
+        return PixelFX.bake(key, rows, palette, 2);
+    };
     // Props decorativos por tema de piso (E4a-3): 8x8 células, legenda: o contorno, s sombra, b parede,
     // l luz, k chão, t tint, a accent (destaque), w realce do accent, '.' vazio. Não colidem.
     const THEME_PROPS = {
         banner: ['o.tttttt', 'otttttwt', 'ottwtttt', 'ottttttt', 'otttttt.', 'ottttt..', 'ott.t...', 'o.......'],
         sign: ['.oooooo.', '.oaaaao.', '.oaoaao.', '.oooooo.', '...bb...', '...bb...', '...bb...', '..oooo..'],
         barrel: ['..oooo..', '.obbbbo.', 'obllbbbo', 'obbbbbbo', 'ookkkkoo', 'obbbbbbo', 'obbbbbbo', '.oooooo.'],
-        carpet: ['oooooooo', 'oattttao', 'oatwwtao', 'oattttao', 'oattttao', 'oatwwtao', 'oattttao', 'oooooooo'],
-        banquet: ['.a..a..a', '.l..l..l', 'oooooooo', 'tttttttt', 'ssssssss', 'o.o..o.o', 'o.o..o.o', 'o.o..o.o'],
-        portrait: ['oooooooo', 'obbbbbbo', 'obkkkkbo', 'obkwwkbo', 'obkwwkbo', 'obkkkkbo', 'obbbbbbo', 'oooooooo'],
         bunk: ['oooooooo', 'okttttko', 'oooooooo', 'o......o', 'oooooooo', 'okttttko', 'oooooooo', 'o.o..o.o'],
         shield: ['.oooooo.', 'obbbtbbo', 'obbbtbbo', 'oaaaaaao', 'obbbtbbo', 'obbbtbbo', '..obbo..', '...oo...'],
         arrowBarrel: ['a.a..a.a', 'l.l..l.l', '.oooooo.', 'obbbbbbo', 'ookkkkoo', 'obbbbbbo', 'obbbbbbo', '.oooooo.'],
@@ -31804,7 +31964,9 @@ const MapTileArt = (() => {
     // Sprite de prop do tema (cacheado por piso e nome; a chave inclui as cores do tema)
     const themeProp = (th, name) => {
         const key = 'theme|' + th.piso + '|' + name + '|' + th.wall + th.tint + (th.accent || '');
-        return PixelFX.get(key) || PixelFX.bake(key, THEME_PROPS[name], themePal(th), P);
+        return PixelFX.get(key) || (th.piso === 2
+            ? hallDecor(key, name)
+            : PixelFX.bake(key, THEME_PROPS[name], themePal(th), P));
     };
     // Sprite do obstáculo temático (E4b-1): 16x16 células, só o miolo 12x12 é desenhado (o resto é a rocha
     // do tile). Padrão por `pat` (pedra, tábua, faixa, folhagem), tingido pelo tom do tema. Cacheado por subtipo
@@ -32012,7 +32174,7 @@ const MapTileArt = (() => {
         }
         return PixelFX.bake(key, rows, colors, P);
     };
-    return { wall, floor, rock, entrySeal, shaft, rose, variant: (x, y) => mh(x, y) & 7, wallCrack, floorDetail, px3, pxLine, pxArc, flameFrame, themeProp, THEME_DECALS, obstacle };
+    return { wall, floor, rock, feastTable, entrySeal, shaft, rose, variant: (x, y) => mh(x, y) & 7, wallCrack, floorDetail, px3, pxLine, pxArc, flameFrame, themeProp, THEME_DECALS, obstacle };
 })();
 
 class Map {
@@ -32854,6 +33016,7 @@ class Map {
             const bctx = this.bufferCtx;
             
             const litTiles = [], windows = [], roses = [];
+            const halls = this._themed && BiomeSystem.getFloorTheme()?.piso === 2;
             const stone = biomeKind === 'stone'; // Masmorra e Cripta
             for(let x=0; x<this.width; x++) for(let y=0; y<this.height; y++) {
                 let px=x*ts, py=y*ts;
@@ -32941,7 +33104,7 @@ class Map {
                             PixelFX.drawEllipse(bctx, px + ts / 2, py + ts - 6, 17, 6, 'rgba(0,0,0,0.32)');
                             PixelFX.draw(bctx, MapTileArt.obstacle(ob, thOb), px + ts/2, py + ts/2);
                         } else {
-                            PixelFX.draw(bctx, MapTileArt.rock(wallColor, floorColor), px + ts/2, py + ts/2);
+                            PixelFX.draw(bctx, halls ? MapTileArt.feastTable() : MapTileArt.rock(wallColor, floorColor), px + ts/2, py + ts/2);
                         }
                     }
 
@@ -33123,7 +33286,7 @@ if(ca>0){_chainLightningActive=true;try{const tmp=RunBoons.hasSynergy(player,'te
 if(RunBoons.hasSynergy(player,'mira_certeira')&&!this._fromSplinter){const sd=Math.max(2,Math.floor(finalDmg*0.35)),ba=Math.atan2(this.y-source.y,this.x-source.x);for(let si=-1;si<=1;si++){const sa=ba+si*0.45;_mkShot(this.x,this.y,Math.cos(sa)*10,Math.sin(sa)*10,'#ffd86b',sd,200,'arrow',b=>{b.chainPierce=true;b._splinter=true;});}}
 }
         }
-        if (this.isB && (this._staggerT > 0 || this._sealRecovery > 0) && source === player) finalDmg *= CONFIG.STAGGER_DMG_MULT;
+        if (this.isB && (this._staggerT > 0 || this._sealRecovery > 0 || this._waltzStun > 0) && source === player) finalDmg *= CONFIG.STAGGER_DMG_MULT;
         if(source===player&&!dot&&this!==player&&player.comboCount>0)player.comboTimer=Math.max(player.comboTimer,Math.floor(CONFIG.COMBO_DECAY_TIME*0.4));
         if(source && source.damageBoost > 0) finalDmg *= CONFIG.DAMAGE_BOOST_MULTIPLIER;
         // Powerup Fúria (raro): mesmo ponto do damageBoost, aplicado uma única vez aqui
@@ -36259,6 +36422,117 @@ const GateSeal = {
     }
 };
 
+// A última valsa. O círculo só precisa estar ocupado no fim do terceiro tempo.
+// O estado pertence à instância do chefe, inclusive a fala que ele deixa ao morrer.
+const LastWaltz = {
+    radius: 38,
+    spot(b, p, m) {
+        // Alterna os lados do salão. Testa o corpo inteiro ao longo do caminho,
+        // não só o centro da lanterna: a diagonal de uma coluna pode bloquear os pés.
+        const dir = Math.atan2(b.y - p.y, b.x - p.x);
+        const side = b._leftStep ? -1 : 1;
+        const angles = [2,-2,3,-3,1,-1,4,-4,5,-5,0,6];
+        // Em paisagem a barra do chefe pode encobrir o norte da arena.
+        const safeTop = (_hudLayout.bossBottom || 0) * _hudLayout.k + 44 - height/2;
+        for (const angle of angles) {
+            const a = dir + side * angle * Math.PI / 6;
+            const dx = Math.round(Math.cos(a) * 84), dy = Math.round(Math.sin(a) * 84);
+            const x = p.x + dx, y = p.y + dy;
+            if (dy < safeTop || (x-b.x)**2 + (y-b.y)**2 < 74**2) continue;
+            if (b.arenaHazards.some(h => h.alive && (h.x-x)**2 + (h.y-y)**2 < (h.radius+this.radius)**2)) continue;
+            let step = 1;
+            for (; step <= 7; step++) {
+                if (!_entityClear(m, p.x + dx * step / 7, p.y + dy * step / 7, p.radius)) break;
+            }
+            if (step > 7) return { x, y };
+        }
+        // Encurralado: o herói pode defender a posição sem atravessar a parede.
+        return { x:p.x, y:p.y };
+    },
+    inside(w, p, m) {
+        return (p.x-w.x)**2 + (p.y-w.y)**2 <= this.radius**2 && hasLineOfSight(m, p.x, p.y, w.x, w.y);
+    },
+    start(b, p, m) {
+        const w = b._waltz = this.spot(b, p, m);
+        b._leftStep = !b._leftStep;
+        b.angle = Math.atan2(p.y - b.y, p.x - b.x);
+        w.beat = 0;
+        w.left = w.period = b.phase === 1 ? 32 : b.phase === 2 ? 28 : 24;
+        w.lit = this.inside(w, p, m);
+        SND.play(330, 'sine', .62, .14);
+    },
+    tick(b, p, m) {
+        const w = b._waltz;
+        w.lit = this.inside(w, p, m);
+        if (--w.left > 0) return;
+        if (++w.beat < 3) {
+            w.left = w.period;
+            SND.play(w.beat === 1 ? 415 : 494, 'sine', .55, .14);
+            return;
+        }
+        b._waltz = null;
+        if (!w.lit) {
+            b._ab_darkNova(p, m);
+            return;
+        }
+        // Uma pausa para o contra-ataque, sem consumir a barra de atordoamento.
+        b._heardWaltz = true;
+        b._waltzStun = 105;
+        b._phaseGuardFrames = 0;
+        if (p.overdriveTimer > 0) p.overdriveTimer = Math.min(CONFIG.OVERDRIVE_FRAMES, p.overdriveTimer + 60);
+        else p.addSurge(20);
+        SND.play(659, 'sine', .95, .14);
+        SND.play(988, 'triangle', .65, .06);
+        if (!GameSettings.reducedMotion) {
+            ScreenEffects._addRing(w.x, w.y, '#8cffe6', 67, 22, 3, 0);
+            ScreenEffects._addRing(b.x, b.y, '#ffe291', 78, 20, 3, 0);
+        }
+    },
+    // Rosácea de oito pétalas em dois carimbos compartilhados por todas as lutas.
+    rose(lit) {
+        const key = lit ? 'waltz|held' : 'waltz|open';
+        const cached = PixelFX.get(key);
+        if (cached) return cached;
+        const rows = [];
+        for (let j=-23; j<=23; j++) {
+            let row = '';
+            for (let i=-23; i<=23; i++) {
+                const r = Math.hypot(i,j);
+                const u = Math.max(Math.abs(i), Math.abs(j)), v = Math.min(Math.abs(i), Math.abs(j));
+                const petal = 12 + 4*Math.cos(8*Math.atan2(j,i));
+                let ink = r>19 ? '.' : r>18 ? 'l' : r>16 ? 'b' : Math.abs(r-petal)<.7 ? 't' : 's';
+                if (r>16 && r<18 && (u+v)%3 === 0) ink = 't';
+                const gem = Math.abs(u-19)+v;
+                if (gem<=4) ink = gem===4 ? 'b' : gem<2 ? 'w' : 'l';
+                if (lit && u===v && u>=11 && u<=15) ink = 'w';
+                row += ink;
+            }
+            rows.push(row);
+        }
+        return PixelFX.bake(key, rows, lit
+            ? { b:'#0c344a', l:'#6affea', t:'#30bcae', s:'#14ccbb55', w:'#f4ffff' }
+            : { b:'#601f47', l:'#ffcf61', t:'#e87542', s:'#ffc31d44', w:'#fff9cf' }, 2);
+    },
+    draw(c, b, cx, cy) {
+        const w = b._waltz;
+        const x = Math.round(w.x-cx), y = Math.round(w.y-cy);
+        PixelFX.draw(c, this.rose(w.lit), x, y);
+        if (window.WaltzArt) WaltzArt.draw(c, x, y-7, w.lit ? 2 : 1, GameSettings.reducedMotion ? 0 : gameTime);
+        // Sobe o contador se o rodapé do celular cobrir a borda da rosácea.
+        const bottom = _hudLayout.bottomTop * _hudLayout.k || height;
+        const bar = Math.round(Math.max(y+4, Math.min(y+24, bottom-13)));
+        c.fillStyle = '#140d24'; c.fillRect(x-28,bar,56,9);
+        c.fillStyle = '#775367';
+        for (let i=0; i<3; i++) c.fillRect(x-26+18*i,bar+2,16,5);
+        c.fillStyle = w.lit ? '#8bffef' : '#ffdf84';
+        for (let i=0; i<=w.beat; i++) {
+            const n = i<w.beat ? 16 : 1 + Math.round(15*(1-w.left/w.period));
+            c.fillRect(x-26+18*i,bar+2,n,5);
+        }
+    }
+};
+
+
 class Boss extends Enemy {
     constructor(x, y) {
         super(x, y, true);
@@ -36764,7 +37038,7 @@ class Boss extends Enemy {
         return path;
     }
 
-    addStagger(amt){if(!this.alive||this._staggerT>0||this._kneeling||!(amt>0))return;this._stagger=Math.min(100,(this._stagger||0)+amt*((player&&player._staggerMult)||1));if(this._stagger>=100){this._stagger=0;this._staggerT=CONFIG.STAGGER_FRAMES;this._seal=null;this._sealSwing=this._sealRecovery=0;this.charging=false;this._chargeWindupTimer=0;this._dashT=0;this._spiralTimer=0;this._drainT=0;spawnParticles(this.x,this.y,'#ffd86b',28,6);pickups.push(new Pickup(this.x-16,this.y,'currency'),new Pickup(this.x+16,this.y,'xp'));ScreenEffects._hitstopShared(CONFIG.HITSTOP_BOSS,true);if(ScreenEffects.onBossStagger)ScreenEffects.onBossStagger(this);else{DamageNumbers.add(this.x,this.y-20,_L('hd.st'),'crit');ScreenEffects._addRing(this.x,this.y,'#ffd86b',this.radius+55,18,4,0);ScreenEffects.triggerFlash(0.2,'#ffd86b',10);}if(SND.playStagger)SND.playStagger();else SND.playCrit();if(typeof PetSystem!=='undefined'&&PetSystem.onBossStagger)PetSystem.onBossStagger(this,map);}}
+    addStagger(amt){if(!this.alive||this._staggerT>0||this._kneeling||!(amt>0))return;this._stagger=Math.min(100,(this._stagger||0)+amt*((player&&player._staggerMult)||1));if(this._stagger>=100){this._stagger=0;this._staggerT=CONFIG.STAGGER_FRAMES;this._seal=null;this._sealSwing=this._sealRecovery=0;this._waltz=null;this._waltzStun=0;this.charging=false;this._chargeWindupTimer=0;this._dashT=0;this._spiralTimer=0;this._drainT=0;spawnParticles(this.x,this.y,'#ffd86b',28,6);pickups.push(new Pickup(this.x-16,this.y,'currency'),new Pickup(this.x+16,this.y,'xp'));ScreenEffects._hitstopShared(CONFIG.HITSTOP_BOSS,true);if(ScreenEffects.onBossStagger)ScreenEffects.onBossStagger(this);else{DamageNumbers.add(this.x,this.y-20,_L('hd.st'),'crit');ScreenEffects._addRing(this.x,this.y,'#ffd86b',this.radius+55,18,4,0);ScreenEffects.triggerFlash(0.2,'#ffd86b',10);}if(SND.playStagger)SND.playStagger();else SND.playCrit();if(typeof PetSystem!=='undefined'&&PetSystem.onBossStagger)PetSystem.onBossStagger(this,map);}}
     _spawnVeilCrystal(m){if(this._veilCrystal&&this._veilCrystal.alive)return;const d=[[1,0],[-1,0],[0,1],[0,-1],[0.7,0.7],[-0.7,0.7],[0.7,-0.7],[-0.7,-0.7]];for(let i=0;i<d.length;i++){const cx=this.x+d[i][0]*110,cy=this.y+d[i][1]*110;if(!m||_entityClear(m,cx,cy,18)){const vc=new VeilCrystal(cx,cy,this);this._veilCrystal=vc;entities.push(vc);spawnParticles(cx,cy,'#e066ff',14,4);return;}}}
 
     update(p, m) {
@@ -36784,6 +37058,11 @@ class Boss extends Enemy {
             if (this._seal) { GateSeal.tick(this, p, m); return; }
             if (this._sealSwing > 0) { this._sealSwing--; return; }
             if (this._sealRecovery > 0) { this._sealRecovery--; return; }
+        }
+
+        if (this._maestro) {
+            if (this._waltz) { LastWaltz.tick(this, p, m); return; }
+            if (this._waltzStun > 0) { this._waltzStun--; return; }
         }
 
         // Soul drain channel (Devorador de Almas)
@@ -36865,7 +37144,7 @@ class Boss extends Enemy {
                 this.trySummonMinions(m);
                 this.trySummonMinions(m);
             }
-            if (!_bossBanner && !this._gateDuel) {
+            if (!_bossBanner && !this._gateDuel && !this._maestro) {
                 const _pl = window.I18n ? I18n.t(_np === 2 ? 'log.bossPhase2' : (_np === 3 ? 'log.bossPhase3' : (_np === 4 ? 'log.bossPhase4' : 'log.bossPhase5'))) : ' - FASE ' + _np + '!';
                 _bossBanner = { name: this.name, nameKey: this.nameKey || null, key: this._blueprint ? this._blueprint.key : null, timer: 90, line: String(_pl).replace(/^\s*-\s*/, '').trim() };
             }
@@ -36877,12 +37156,18 @@ class Boss extends Enemy {
 
         // Boss abilities
         if(this.abilityCooldown <= 0 && !this.charging && !(this._chargeWindupTimer > 0)) {
-            if (this._gateDuel && (d > 290 || !hasLineOfSight(m, this.x, this.y, p.x, p.y))) {
+            if (this._maestro && (this._spiralTimer > 0 || !hasLineOfSight(m, this.x, this.y, p.x, p.y))) {
+                this.abilityCooldown = 10;
+            } else if (this._gateDuel && (d > 290 || !hasLineOfSight(m, this.x, this.y, p.x, p.y))) {
                 // Espera o jogador estar por perto e na linha de visão.
                 this.abilityCooldown = 12;
             } else {
                 this.useAbility(p, m);
                 this.abilityCooldown = Math.max(70, Math.floor((CONFIG.BOSS_ABILITY_COOLDOWN - (this.phase - 1) * 14) * (1 - (this._abyssalCooldownCut || 0))));
+                if (this._waltz) {
+                    this.abilityCooldown += this._waltz.period * 3;
+                    return;
+                }
                 if (this._seal) {
                     this.abilityCooldown += this._seal.duration;
                     return;
@@ -37004,12 +37289,12 @@ class Boss extends Enemy {
                     shake = Math.max(shake, 4);
                     this._dashT = 0;
                 }
-            } else if(dSq > 0 && (this._gateDuel || dSq < chaseRangeSq)) {
+            } else if(dSq > 0 && (this._gateDuel || this._maestro || dSq < chaseRangeSq)) {
                 // Chefe para na distância de contenção (folga própria, corpo maior) e bate dali
                 if(d > _standoffDist(this, p)) this._steer(p.x, p.y, m);
                 const dmgMult = DifficultySystem.getBossDamageMult(this.phase) * (this._archDamageMult || 1);
                 const reach = _contactReach(this, p);
-                if(dSq < reach * reach && (!this._gateDuel || hasLineOfSight(m, this.x, this.y, p.x, p.y))) {
+                if(dSq < reach * reach && (!(this._gateDuel || this._maestro) || hasLineOfSight(m, this.x, this.y, p.x, p.y))) {
                     p.takeDamage(CONFIG.ENEMY_MELEE_DAMAGE * CONFIG.BOSS_CONTACT_DAMAGE_MULT * dmgMult, m);
                 }
             }
@@ -37027,6 +37312,17 @@ class Boss extends Enemy {
         // Move pool comes from the boss blueprint (per-floor identity)
         const abilities = this._poolForPhase();
         let ability = abilities[Math.floor(SeedSystem.random() * abilities.length)];
+        if (this._maestro) {
+            // À distância ele conserva os ataques comuns, sem gastar a próxima valsa.
+            if (this._waltzNext && (p.x - this.x)**2 + (p.y - this.y)**2 <= 198**2) {
+                if (_bossBanner?.key === 'dark_lord') _bossBanner = null;
+                this._waltzNext = false;
+                LastWaltz.start(this, p, m);
+                return;
+            }
+            this._waltzNext = true;
+            if (ability === 'darkNova') ability = 'targetedBarrage';
+        }
         if (this._gateDuel) {
             // Alterna a assinatura com o restante do repertório sem sorteio extra.
             if (this._sealNext) {
@@ -37210,7 +37506,9 @@ class Boss extends Enemy {
         this._drawBossWings(ctx, this.x-cx, this.y-cy);
 
         // Boss pose por estado: lunge/dash = attack, windup/telegraph/drain/spiral = cast, movendo = walk
-        const bossState = (this._staggerT > 0 || this._sealRecovery > 0) && this._blueprint?.key === 'shadow_warden' ? 'stagger'
+        const bossState = (this._waltzStun > 0 || (this._staggerT > 0 && this._blueprint?.key === 'dark_lord')) ? 'stagger'
+            : this._waltz ? 'cast'
+            : (this._staggerT > 0 || this._sealRecovery > 0) && this._blueprint?.key === 'shadow_warden' ? 'stagger'
             : this._seal ? 'cast'
             : (this.charging || this._dashT > 0 || this._sealSwing > 0 || this._shadowQueue.length) ? 'attack'
             : (this._chargeWindupTimer > 0 || this._burstTelegraph > 0 || this._drainT > 0 || this._spiralTimer > 0) ? 'cast'
@@ -37219,7 +37517,10 @@ class Boss extends Enemy {
         else if (bossState === 'attack' || bossState === 'cast') { this._bossAnimT = ((this._bossAnimT || 0) + 0.55) % 12; }
         const bossFrameT = (bossState === 'attack' || bossState === 'cast') ? (this._bossAnimT || 0) : this.walkTimer;
         const captain = this._blueprint?.key === 'shadow_warden' && typeof WardenArt !== 'undefined';
-        if (captain) {
+        const maestro = this._blueprint?.key === 'dark_lord' && typeof MaestroArt !== 'undefined';
+        if (maestro) {
+            MaestroArt.draw(ctx, bx, by, this, bossState);
+        } else if (captain) {
             WardenArt.draw(ctx, bx, by, this, bossState);
         } else {
             SpriteRenderer.drawEnemy.call(this, ctx, this.x-cx, this.y-cy, this._sprite || 'boss', bossFrameT, this.angle, this._spriteScale || 2.3, this.ft > 0, bossState);
@@ -37228,8 +37529,8 @@ class Boss extends Enemy {
             this._drawBossDecor(ctx, this.x-cx, this.y-cy);
         }
 
-        // A barra do HUD já mostra nome, fase, vida e atordoamento do capitão.
-        if (!captain || !bossActive) {
+        // A barra do HUD já mostra nome, fase, vida e atordoamento do chefe.
+        if (!(captain || maestro) || !bossActive) {
             // Boss name above
             ctx.fillStyle = '#fff';
             ctx.font = 'bold 12px ' + COLORS.CANVAS_FONT;
@@ -44404,6 +44705,8 @@ const DeathAnimations = {
         // corpo: tipo/escala/ângulo do último desenho, para exibir os quadros de morte
         if (entity._blueprint?.key === 'shadow_warden' && typeof WardenArt !== 'undefined') {
             anim.captain = { angle: entity.angle, ft: 0, _staggerT: 1 };
+        } else if (entity._blueprint?.key === 'dark_lord' && typeof MaestroArt !== 'undefined') {
+            anim.maestro = { angle: entity.angle, ft: 0, _staggerT: 1 };
         } else if (entity._patrol && typeof PatrolArt !== 'undefined') {
             anim.patrol = { enemyType: entity.enemyType, angle: entity.angle };
         } else if (entity._dsT) anim.spr = { t: entity._dsT, s: entity._dsS || 1.5, a: entity._dsA || 0 };
@@ -44608,10 +44911,10 @@ const DeathAnimations = {
     drawAnimations(ctx, camX, camY) {
         for (let i = 0; i < this.animations.length; i++) {
             const anim = this.animations[i];
-            if (anim.captain && anim.timer < 40) {
+            if ((anim.captain || anim.maestro) && anim.timer < 40) {
                 ctx.save();
                 ctx.globalAlpha = Math.min(1, (40 - anim.timer) / 20);
-                WardenArt.draw(ctx, anim.x - camX, anim.y - camY, anim.captain, 'stagger');
+                (anim.maestro ? MaestroArt : WardenArt).draw(ctx, anim.x - camX, anim.y - camY, anim.maestro || anim.captain, 'stagger');
                 ctx.restore();
             } else if (anim.patrol && anim.timer < 40) {
                 PatrolArt.drawDeath(ctx, anim.x - camX, anim.y - camY, anim.patrol, anim.timer / 40);
@@ -53776,8 +54079,11 @@ Input.init();
        current MUST stay in sync with the SW CACHE_VERSION suffix (sw.js).
     */
     window.UPDATE_LOG = {
-        current: 'v131',
+        current: 'v132',
         entries: [
+            { v: 'v132', date: '2026-12-13', titleKey: 'update.entry.v132.title', title: 'v132 — A última valsa',
+              linesKeys: ['update.entry.v132.l1', 'update.entry.v132.l2', 'update.entry.v132.l3'],
+              lines: ['O Mestre de Cerimônias rege a luta do piso 2 com novos trajes e gestos.', 'Fique na luz ao fim do terceiro tempo para cancelar a rajada e ganhar 20 de Chama.', 'Quebre o compasso e ouça a confissão do mestre ao vencer.'] },
             { v: 'v131', date: '2026-12-13', titleKey: 'update.entry.v131.title', title: 'v131 — A valsa das lanternas',
               linesKeys: ['update.entry.v131.l1', 'update.entry.v131.l2', 'update.entry.v131.l3'],
               lines: ['Ao vencer uma câmara, siga a trilha de ouro até a saída. Ela também aparece no mapa.', 'Na primeira câmara de cada piso, passe pelas três lanternas para ganhar velocidade e carregar a Chama. Complete a sequência a tempo para ganhar 10 moedas.', 'Nos Salões do piso 2, as lanternas guardam quatro lembranças do último banquete.'] },
