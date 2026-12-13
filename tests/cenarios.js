@@ -308,6 +308,69 @@ return { erro, heroiPerdeu, alvoPerdeu };
     }
   },
   {
+    nome: 'juramento_da_porta_leste',
+    codigo: `(async () => {
+${PREPARO}
+TutorialSystem.active = false;
+NarrativeSystem.triggerFloorBossIntro = () => false;
+_buildStoryRoom(4, { bells: 15, walk: false });
+const b = entities.find(e => e.isBoss);
+if (!b?._gateDuel || !b._bellShield) return { erro: 'não trouxe os sinos ao duelo' };
+const falhas = [];
+const abertura = NarrativeSystem._buildFloorBossSpec('shadow_warden', false);
+if (abertura.beats[1].text !== _L('gate.oath')) falhas.push('faltou a fala dos sinos');
+const arena = { isWall: () => false };
+b.x = player.x + 135; b.y = player.y; b.abilityCooldown = 0;
+b.update(player, arena);
+if (!b._seal || b._shadowQueue.length) return { erro: 'a luta não começou com o selo' };
+const x = player.x, y = player.y;
+let golpes = 0;
+player.takeDamage = () => { golpes++; };
+const passo = () => b.update(player, arena);
+const resolver = () => { for (let i=0; i<90 && b._seal; i++) passo(); };
+player.x += GateSeal.radius + 1;
+resolver();
+if (golpes || b._sealRecovery || !b._bellShield) falhas.push('sair do círculo não era seguro');
+player.x = x;
+const marcar = () => {
+  b._sealSwing = b._sealRecovery = 0;
+  GateSeal.start(b, player, arena);
+};
+marcar();
+GateSeal.onDash(player, x-10, y, arena);
+if (!b._seal || b._sealRecovery) falhas.push('esquiva cedo demais abriu a guarda');
+resolver();
+if (golpes || b._bellShield || !b._sealAssisted || !b._sealRecovery) falhas.push('sinos não protegeram');
+marcar();
+resolver();
+if (golpes !== 1) falhas.push('o segundo golpe deveria acertar uma única vez');
+marcar();
+player.x = x + 55;
+GateSeal.tick(b, player, arena);
+if (b._seal.x !== x) falhas.push('marca persegue o jogador');
+b._seal.left = 1;
+GateSeal.tick(b, player, { isWall: px => px > x + 10 && px < x + 45 });
+if (golpes !== 1) falhas.push('atravessou parede');
+player.x = x;
+marcar();
+while (b._seal.left > GateSeal.goldTicks) passo();
+GateSeal.onDash(player, player.x, player.y, arena);
+if (!b._seal) return {erro:'esquiva bloqueada abriu a guarda'};
+player.dodgeCooldown = 0;
+player.dodge();
+if (b._seal || !b._sealRecovery || b._sealAssisted) falhas.push('esquiva no dourado não abriu a guarda');
+for (let i=0; i<100 && b._sealRecovery; i++) passo();
+if (b._sealRecovery || golpes !== 1) falhas.push('recuperação incorreta');
+marcar();
+b.addStagger(100);
+if (b._seal) falhas.push('atordoamento deixou o golpe armado');
+_buildStoryRoom(4, { bells: 7, walk: false });
+if (entities.find(e => e.isBoss)._bellShield) falhas.push('três sinos deram escudo');
+return {falhas};
+})()`,
+    verificar(r) { return r.falhas || [r.erro || 'sem resultado']; }
+  },
+  {
     nome: 'sinos_da_torre',
     codigo: `(async () => {
 ${PREPARO}
@@ -483,6 +546,11 @@ for (let ty = 0; ty < map.height && px === null; ty++) {
 if (muroX === null) return { erro: 'nenhuma parede à direita com chão livre no mapa' };
 
 ${LIMPAR_MUNDO}
+// A primeira parede pode ficar junto de um NPC. Um diálogo aberto pausa update()
+// e os 400 passos do teste deixam de representar ticks da simulação.
+NPCSystem.reset();
+SceneDirector.object = null;
+_bloodAltar = null;
 player.hp = player.maxHp = 1e9;
 player.skills = {};
 player.frozen = 0;

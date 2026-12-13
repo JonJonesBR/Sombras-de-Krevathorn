@@ -7180,6 +7180,245 @@ const PaperSprites = (() => {
     return { draw };
 })();
 
+// Guarda das Sombras. As sete poses são montadas por direção, sem transformar
+// a arte durante o desenho. O espelhamento troca os lados antes de iluminar.
+const WardenArt = (() => {
+    const palette = {
+        o:'#100d1e', k:'#191426', s:'#27243f', b:'#393951', m:'#565773',
+        l:'#8890ab', h:'#c8c8cf', w:'#fff5d7',
+        a:'#593124', g:'#a7642f', y:'#e7aa4b', Y:'#ffe496',
+        d:'#27163f', p:'#442263', v:'#6b37a2', r:'#a36ee4',
+        u:'#632cd2', f:'#bb57ff', F:'#f2bcff', W:'#fffaff'
+    };
+    const helm = [
+        '.......o.......',
+        '......oyo......',
+        '..o...oYgo..o..',
+        '..y.oolYgbooy..',
+        '.oyolmbYgsbygo.',
+        '.oYhmbsygbmgao.',
+        '.olmssbygbsbso.',
+        '.oggbslYgbsggo.',
+        '..oyygbygbgyo..',
+        '.oufFfoyofFfuo.',
+        '..ouWFlybFWuo..',
+        '..omoolygooso..',
+        '..olgobmboaso..',
+        '...mgoosoogo...',
+        '...obkokoko....',
+        '....oso.oso....',
+        '.....o...o.....'
+    ];
+    const cuirass = [
+        '....ooookkkkoooo....',
+        '..ovvvppkddkppvvpo..',
+        '.orppvrvpddpvvrpppo.',
+        'ovvvpppvvrrvvpppdddo',
+        'oppdddpppppppdddddoo',
+        '.oyghlmbbyygbbbmgao.',
+        '.obyylmmyFFygmmygso.',
+        '..ombyyoFWFfoygbso..',
+        '..olmbbgofugbbmsso..',
+        '...oglmmbggbmbsao...',
+        '...olgyylmmbgygso...',
+        '...obsbgyaagybsso...',
+        '....oabmllllbbao....',
+        '...oggggaYYaggggo...',
+        '...oasbbgffgbsbao...',
+        '..olmbbsoyyosbbmbo..',
+        '..oyygssoppobsggao..',
+        '.oabbygopvvpoagbbso.',
+        '.ooaagopvrrvpoaaooo.',
+        '......opvyavpo......',
+        '.......opgapo.......',
+        '........oggo........'
+    ];
+    const shoulder = [
+        '.......o....',
+        '......oyo...',
+        '..o..oYlo...',
+        '..yooYlmbo..',
+        '.oYyhlmbbso.',
+        '.ohlllmbsso.',
+        'oylmbmbssko.',
+        'oYmbsbsobgo.',
+        'ogbssoogygo.',
+        'oagggygao...',
+        '.oaagao.....'
+    ];
+    const arm = [
+        '..olmbso.',
+        '.oygbbso.',
+        '.olmyygo.',
+        '.ommbso..',
+        'oYlmbbso.',
+        'oagygggo.',
+        '.olmbso..',
+        '.obmsko..',
+        '..osso...'
+    ];
+    const boot = [
+        '...obmo..',
+        '..olmbso.',
+        '..oyyggo.',
+        '..ohmbso.',
+        '..olmsoo.',
+        '..ommbso.',
+        '..ogyygo.',
+        '.olmbbso.',
+        'olllmbbo.',
+        'ommbssso.',
+        '.oooooo..'
+    ];
+    const cape = [
+        '..........oppppppppdppppppppppo..........',
+        '.........ovvvvpppppddddppppppppo.........',
+        '........orpvvppvpppddddppppppddpo........',
+        '........ovpvppvpdddkkkddppppppddo........',
+        '.......orvpppvpddddkkkddddppppdddo.......',
+        '.......ovpppvppddddkkkddddpppppddo.......',
+        '......ovpppvppdddddkkkdddddppppdddo......',
+        '.....orpvpvppddddddkkkddddddppdpddo......',
+        '....orppvvpppddddddkkkddddddppddpdo......',
+        '...orpvvvpppddpdkkkookkkddddppddpddo.....',
+        '...ovvvpvppddpdkkkkoookkkddddpdddpddo....',
+        '..ovvppvppddpddkkkkoookkkddddppddpdddo...',
+        '.orpdpvppddpddkkko.....okkdddpdddpdddo...',
+        '.opppvppddpddkkoo.......ookdddpddppdddo..',
+        'opppvppddpdoooo...........okddpdddppddo..',
+        'oovvppddpoo................ookdpdddpdddo.',
+        '.ovppoopo....................oookddppddo.',
+        '.opo...o........................ooddpdodo',
+        '.o................................oodo.o.'
+    ];
+    // A espada tem fio frio e um sulco violeta que acende ao preparar o golpe.
+    const sword = [
+        '.....h.....',
+        '....ohl....',
+        '....ohlo...',
+        '....owlbo..',
+        '....ohmbo..',
+        '....ohmbo..',
+        '....ohmbo..',
+        '....ohmbo..',
+        '....ohmbo..',
+        '....ohmbo..',
+        '....ohmbo..',
+        '....ohmbo..',
+        '....ohubo..',
+        '....ohfbo..',
+        '...olhfmbo.',
+        '..o.obubo.o',
+        '.oYooyyyoyg',
+        '.oYgYgFgygo',
+        '..oagyygao.',
+        '....omlbo..',
+        '....olbso..',
+        '....obmso..',
+        '.....ogo...',
+        '.....oyo...'
+    ];
+
+    const kneel = [
+        '....ooooo.....',
+        '...oyYYygo....',
+        '..ohlmmbbso...',
+        '..olmbbmssgo..',
+        '...obbssgyso..',
+        '...ogyggbbo...',
+        '...ommbsso....',
+        '..olmbbso.....',
+        '..ommsso......',
+        '..ooooo.......'
+    ];
+    function frame(pose, left) {
+        const g = Array.from({length:40}, () => Array(56).fill('.'));
+        const cast = pose === 'cast', strike = pose === 'attack', down = pose === 'stagger';
+        const step = pose === 'stepL' ? -1 : pose === 'stepR' ? 1 : 0;
+        const dy = down ? 6 : strike ? 2 : pose === 'breathe' || step ? 1 : 0;
+        const dx = down ? 2 : strike ? 3 : cast ? -2 : 0;
+        function part(rows, px, py, mirror = false, turn = 0) {
+            for (let j = 0; j < rows.length; j++) for (let i = 0; i < rows[j].length; i++) {
+                let c = rows[j][i];
+                if (c === '.') continue;
+                const u = mirror ? rows[j].length - i - 1 : i;
+                const x = px + (turn === 1 ? rows.length-1-j : u);
+                const y = py + (turn === 1 ? u : turn === 2 ? rows.length-1-j : j);
+                if (x < 0 || x >= 56 || y < 0 || y >= 40) continue;
+                if (mirror !== left && (rows === boot || rows === arm || rows === shoulder)) {
+                    if (c === 'h') c = 'l';
+                    else if (c === 'l') c = 'm';
+                    else if (c === 'Y') c = 'y';
+                }
+                g[y][left ? 55-x : x] = c;
+            }
+        }
+        part(cape, strike ? 1 : 6 + step, down ? 21 : 18 + dy);
+        // A barra do manto cobre a parte de trás das pernas durante o bote.
+        for (let j = 25; j < (down ? 39 : 35); j++) {
+            for (let i = 16; i < 39; i++) {
+                const row = g[j], col = left ? 55-i : i;
+                if (row[col] === '.' && (down || j + Math.abs(i-28) * 0.4 < 35)) {
+                    row[col] = j < 31 ? 'd' : 'k';
+                }
+            }
+        }
+        if (down) {
+            part(['.oooooo....','olllmmso...','oyggglbbooo','olmbbmmmbso','ossoossssso','.oo..ooooo.'], 15, 34);
+
+        } else {
+            part(boot, 16-step*2-(strike ? 2 : 0), 29-Math.max(0,step)*2);
+            part(boot, 31+step*2+(strike ? 2 : 0), 29+Math.min(0,step)*2, true);
+        }
+        part(arm, 11+dx-(cast ? 3 : 0), (cast ? 18 : 20)+dy-step, false, cast ? 1 : 0);
+        part(cuirass, 18+dx, 12+dy);
+        part(shoulder, 10+dx, 10+dy);
+        part(shoulder, 34+dx, (cast ? 8 : 11)+dy, true);
+        part(helm, 21+dx+(strike || down ? 2 : 0), dy+(down ? 2 : 0));
+        if (strike) {
+            part(arm, 39, 19, true, 1);
+            part(sword, 32, 18, false, 1);
+            part(['..............f','.........ffFFf.','..uuuffffuuu...'], 39, 24);
+        } else if (cast) {
+            part(arm, 35, 15, true, 1);
+            part(sword, 37, 0);
+            part(['..f...','u..f..','.f.W..','..f..u','...fu.','.u.f..','....f.'], 38, 5);
+            part(['...f...', '.u...u.', '...F...', '.ufWFu.', 'fFWFWFf', '.ufWFu.', '...F...', '..u.u..'], 5, 13);
+        } else if (down) {
+            part(kneel, 30, 30);
+            part(arm, 36, 22, true, 1);
+            part(sword, 39, 16, false, 2);
+        } else {
+            part(arm, 36, 19+dy+step, true);
+            part(sword, 38, 5+dy+step);
+        }
+        return g;
+    }
+    const keys = ['warden|R|','warden|L|'].map(prefix => {
+        const table = {};
+        for (const pose of ['idle','breathe','stepL','stepR','attack','cast','stagger']) table[pose] = prefix + pose;
+        return table;
+    });
+    function draw(ctx, x, y, boss, state) {
+        const rm = !!(window.GameSettings && GameSettings.reducedMotion);
+        const left = Math.cos(boss.angle) < 0;
+        let pose = 'idle';
+        if (boss._staggerT > 0 || state === 'stagger') pose = 'stagger';
+        else if (state === 'cast' || state === 'attack') pose = state;
+        else if (state === 'walk' && !rm) {
+            const beat = (boss.walkTimer >> 3) & 3;
+            if (beat === 1) pose = 'stepL';
+            if (beat === 3) pose = 'stepR';
+        } else if (!rm && (gameTime >> 5 & 1)) pose = 'breathe';
+        const key = keys[left ? 1 : 0][pose];
+        const spr = PixelFX.get(key) || PixelFX.bake(key, frame(pose, left), palette, 2);
+        PixelFX.drawEllipse(ctx, x+2, y+35, 29, 6, '#09071799');
+        PixelFX.draw(ctx, spr, x, y);
+        if (boss.ft > 0) _drawWhiteFlash(ctx, spr, x, y);
+    }
+    return { draw };
+})();
+
 const SpriteRenderer = {
     drawCharacter(ctx, x, y, type, frame, angle=0, isHit=false) {
         const f = (typeof frame === 'object') ? frame : { time: frame || 0, state: 'idle' };
@@ -7203,6 +7442,7 @@ const SpriteRenderer = {
 if (typeof window !== 'undefined') {
     window.SpriteManager = SpriteManager;
     window.SpriteRenderer = SpriteRenderer;
+    window.WardenArt = WardenArt;
     window.NpcSprites = NpcSprites;
     window.PetSprites = PetSprites;
     window.PaperSprites = PaperSprites;
