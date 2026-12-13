@@ -410,6 +410,7 @@ body.gfx-low #start-screen::after { animation: none !important; opacity: 0.5 !im
 .skill-node.state-locked-req .sk-name,.skill-node.state-locked-funds .sk-name,.skill-node.state-speed-locked .sk-name,.skill-node.state-floor-locked .sk-name { color: #9ca3af; }
 .skill-node.state-locked-req .sk-status,.skill-node.state-locked-funds .sk-status,.skill-node.state-speed-locked .sk-status,.skill-node.state-floor-locked .sk-status { color: #6b7280; }
 body.pause-open #bag-btn-bar { visibility: hidden; }
+body.training :is(#bag-btn-bar, #dungeon-progress, #run-objective, #achievement-toast, #minimap-container, #status-chips, #top-bar, #pet-hud) { display:none !important; }
 .bag-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 4px; }
 .bag-tabs > button { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bag-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
@@ -4483,8 +4484,8 @@ const I18n = {
             // Tutorial
             // ============================================================
             'tutorial.promptTitle': 'Tutorial',
-            'tutorial.promptHeading': 'Aprenda a Jogar?',
-            'tutorial.promptText': 'Domine os controles e mecânicas em um ambiente seguro antes de encarar o abismo.',
+            'tutorial.promptHeading': 'Ouviu o sino?',
+            'tutorial.promptText': 'Aprenda a tocar o sino e a lutar em segurança. Depois, a aventura continua com o mesmo herói.',
             'tutorial.promptQuick': 'Tutorial Rápido (~1 min)',
             'tutorial.promptSkip': 'Pular Tutorial',
             'tutorial.promptNever': 'Nunca Mostrar',
@@ -4492,30 +4493,30 @@ const I18n = {
             'tutorial.stageProgress': 'Etapa ',
             'tutorial.stageOf': ' de ',
             'tutorial.skip': ' Pular',
-            'tutorial.tapAnywhere': '  Toque em qualquer lugar',
+            'tutorial.tapAnywhere': 'Continuar',
             'tutorial.stageDone': 'Objetivo concluído!',
             'tutorial.skipStage': 'Pular etapa',
             'tutorial.menuTitle': ' Como Jogar — Tutorial',
             'tutorial.menuSub': 'Escolha sua classe para jogar o tutorial:',
             'tutorial.pickClassFirst': ' Escolha uma classe acima!',
             'tutorial.moveLabel': 'Movimento',
-            'tutorial.welcome.count': 'Tutorial rápido — 8 etapas, ~1 minuto.',
+            'tutorial.welcome.count': '8 etapas  ·  Cerca de 1 minuto',
             'tutorial.skillNameWarrior': 'Golpe Sísmico',
             'tutorial.skillNameRogue': 'Passo das Sombras',
             'tutorial.skillNameMage': 'Tempestade Arcana',
             'tutorial.skillNameElf': 'Tempestade de Vento',
-            'tutorial.controls.touchWelcomeButton': 'ESQUERDA move. Segure o BOTÃO de ataque: ele mira sozinho no inimigo mais próximo. Habilidade e Técnica ficam no canto direito.',
-            'tutorial.controls.touchWelcomeStick': 'ESQUERDA move e DIREITA mira e atira. Habilidade e Técnica ficam no canto direito.',
-            'tutorial.controls.touchCombatButton': 'Segure o BOTÃO de ataque: ele mira sozinho no inimigo mais próximo.',
-            'tutorial.heat.title': ' Não deixe superaquecer',
-            'tutorial.heat.line1': 'Cada disparo esquenta a arma. No limite, o ataque trava.',
-            'tutorial.heat.line2': 'Pare de atirar um instante: o calor desce sozinho.',
+            'tutorial.controls.touchWelcomeButton': '“Se a névoa cair, siga o som.”',
+            'tutorial.controls.touchWelcomeStick': '“Se a névoa cair, siga o som.”',
+            'tutorial.controls.touchCombatButton': 'Segure a espada para atacar o alvo mais próximo.',
+            'tutorial.heat.title': ' Controle o calor',
+            'tutorial.heat.line1': 'No limite de calor, sua arma trava até esfriar.',
+            'tutorial.heat.line2': '',
             'tutorial.heat.line3': '',
-            'tutorial.heat.line4': '> Objetivo: use a arma até superaquecer e deixe esfriar.',
+            'tutorial.heat.line4': '> Ataque, solte e deixe o calor zerar.',
             'tutorial.combo.title': ' Combo de golpes',
             'tutorial.combo.line1': 'Golpes seguidos encadeiam um combo: o 3º é um finalizador.',
             'tutorial.combo.line2': 'Errou o ritmo? O combo reinicia sem punição.',
-            'tutorial.combo.line3': '> Objetivo: encadeie 3 golpes no boneco.',
+            'tutorial.combo.line3': '> Segure o ataque por três golpes.',
             'tutorial.tech.title': ' Técnica de Classe',
             'tutorial.tech.line1': 'A TÉCNICA é o segundo ativo da classe, com recarga própria.',
             'tutorial.tech.line2': 'No celular é o botão em losango; no PC, Q ou E.',
@@ -4526,34 +4527,34 @@ const I18n = {
             'tutorial.techTouch4': '> Objetivo: use a Técnica uma vez.',
             'tutorial.techDesktop1': 'Pressione Q ou E para usar a Técnica.',
             'tutorial.controls.gamepadTech': 'Pressione X para usar a Técnica.',
-            'tutorial.stage1.title': ' Bem-vindo à Krevathorn!',
+            'tutorial.stage1.title': ' O primeiro toque',
             'tutorial.stage1.line1': 'Tutorial rápido — 8 etapas, ~1 minuto.',
             'tutorial.stage1.line2': '',
             'tutorial.stage1.line3': 'ESQUERDA: mover — DIREITA: atirar',
             'tutorial.stage1.line4': 'HABILIDADE: botão no canto DIREITO',
             'tutorial.stage1.line5': '',
             'tutorial.stage1.line6': 'Os tiros são AUTOMÁTICOS ao apontar!',
-            'tutorial.stage2.title': ' Pratique o Movimento',
+            'tutorial.stage2.title': ' Siga o som',
             'tutorial.stage2.line1': 'Arraste o lado ESQUERDO para se mover.',
             'tutorial.stage2.line2': '(PC: teclas WASD)',
             'tutorial.stage2.line3': '',
-            'tutorial.stage2.line4': '> Objetivo: Mova-se pelo mapa!',
-            'tutorial.stage3.title': ' Aprenda a Esquiva!',
+            'tutorial.stage2.line4': '> Caminhe até ouvir o sino.',
+            'tutorial.stage3.title': ' O sino da torre',
             'tutorial.stage3.line1': 'Use a Esquiva para fugir rapidamente.',
             'tutorial.stage3.line2': '',
             'tutorial.stage3.line3': '> Objetivo: Use a Esquiva uma vez!',
-            'tutorial.stage4.title': ' Combate — Mate o Boneco!',
+            'tutorial.stage4.title': ' Quebre a guarda',
             'tutorial.stage4.line1': 'Aponte o lado DIREITO para mirar e atirar.',
             'tutorial.stage4.line2': 'Os tiros são automáticos ao apontar.',
             'tutorial.stage4.line3': '',
-            'tutorial.stage4.line4': '> Objetivo: Elimine o boneco de treino!',
+            'tutorial.stage4.line4': '> Derrube o alvo de treino.',
             'tutorial.stage5.title': ' Use sua Habilidade!',
             'tutorial.stage5.line1': 'Toque o botão de HABILIDADE no canto DIREITO.',
             'tutorial.stage5.line2': 'Guerreiro: Golpe Sísmico  |  Ladino: Passo das Sombras',
             'tutorial.stage5.line3': 'Mago: Tempestade Arcana  |  Elfa: Tempestade de Vento',
             'tutorial.stage5.line4': '',
             'tutorial.stage5.line5': '> Objetivo: Use sua habilidade uma vez!',
-            'tutorial.stage6.title': ' Pronto para jogar!',
+            'tutorial.stage6.title': ' Além da névoa',
             'tutorial.stage6.line1': 'Você sabe o essencial. Boa caça!',
             'tutorial.stage6.line2': '',
             'tutorial.stage6.line3': 'Menu pausa: pausa o jogo, opções e sair',
@@ -4564,7 +4565,7 @@ const I18n = {
             'tutorial.stage6.line8': 'Bônus: +25 moedas!',
             'tutorial.promptFull': 'Tutorial Completo (~3 min)',
             'tutorial.stage7.title': ' Conheça a Loja',
-            'tutorial.stage7.line1': 'Abra a LOJA para comprar itens com o ouro dos inimigos.',
+            'tutorial.stage7.line1': 'A loja abre quando não há inimigos vivos.',
             'tutorial.stage7.line2': 'Moedas caem de inimigos e baús.',
             'tutorial.stage7.line3': '> Objetivo: Abra a loja uma vez.',
             'tutorial.stage8.title': ' Especialize-se',
@@ -4572,11 +4573,11 @@ const I18n = {
             'tutorial.stage8.line2': 'Cada classe tem os próprios ramos.',
             'tutorial.stage8.line3': '> Objetivo: Abra as Skills uma vez.',
             'tutorial.stage9.title': ' Equipamento',
-            'tutorial.stage9.line1': 'Alguns inimigos dropam ARMAS e EQUIPAMENTOS.',
+            'tutorial.stage9.line1': 'Alguns inimigos deixam armas e equipamentos.',
             'tutorial.stage9.line2': 'Passe por cima para pegar; peças melhores equipam sozinhas.',
-            'tutorial.stage9.line3': 'O resto vai para a Bolsa, que você abre na barra de baixo.',
+            'tutorial.stage9.line3': 'Os outros itens vão para a Bolsa.',
             'tutorial.stage9.line4': '> Objetivo: Pegue a arma que apareceu.',
-            'tutorial.stage10.title': ' Tutorial Completo!',
+            'tutorial.stage10.title': ' Além da névoa',
             'tutorial.stage10.line1': 'Você dominou os fundamentos — e mais um pouco.',
             'tutorial.stage10.line2': 'Minimapa no canto: mostra inimigos, baús e o portal.',
             'tutorial.stage10.line3': 'Cumpra o objetivo do andar: o portal abre e desce.',
@@ -4586,7 +4587,7 @@ const I18n = {
             'tutorial.skillTouch3': '',
             'tutorial.skillTouch4': '> Objetivo: Use sua habilidade (',
             'tutorial.skillTouch5': ')!',
-            'tutorial.skillDesktop1': 'Pressione a BARRA DE ESPACO para usar a habilidade.',
+            'tutorial.skillDesktop1': 'Aperte Espaço para usar a habilidade.',
             'tutorial.skillDesktop2': '(',
             'tutorial.skillDesktop3': ')',
             'tutorial.skillDesktop4': '',
@@ -4595,15 +4596,15 @@ const I18n = {
             'tutorial.movementDesktop1': 'Pressione W A S D ou as setas para se mover.',
             'tutorial.movementDesktop2': '',
             'tutorial.movementDesktop3': '> Objetivo: Mova-se pelo mapa!',
-            'tutorial.dashTouch1': 'Toque o botao da Esquiva no canto inferior direito',
+            'tutorial.dashTouch1': 'Mova na direção do sino e toque no botão verde.',
             'tutorial.dashTouch2': '(o ícone verde de corrida).',
             'tutorial.dashTouch3': '',
             'tutorial.dashTouch4': '> Objetivo: Use a Esquiva uma vez!',
-            'tutorial.dashDesktop1': 'Pressione a tecla SHIFT para esquivar.',
+            'tutorial.dashDesktop1': 'Mova na direção do sino e aperte Shift.',
             'tutorial.dashDesktop2': 'Segure a direcao (W A S D) para onde quer ir.',
             'tutorial.dashDesktop3': '',
             'tutorial.dashDesktop4': '> Objetivo: Use a Esquiva uma vez!',
-            'tutorial.full.welcome': 'Tutorial completo — 12 etapas, ~3 minutos.',
+            'tutorial.full.welcome': '12 etapas  ·  Cerca de 3 minutos',
             'tutorial.controls.mouseWelcome': 'WASD ou setas movem; mouse mira; segure o botão esquerdo para atirar. Espaço usa habilidade; Shift esquiva.',
             'tutorial.controls.gamepadWelcome': 'Analógico esquerdo move; direito mira e dispara; {ability} usa habilidade; {dodge} esquiva; {pause} pausa.',
             'tutorial.controls.gamepadMove': 'Use o analógico esquerdo para mover o personagem.',
@@ -4626,6 +4627,20 @@ const I18n = {
         'update.entry.v119.l2': 'Tochas com fogo animado nas laterais dos painéis; com "Menos movimento" ativado ou gráficos em Baixa, ficam paradas.',
         'update.entry.v119.l3': 'Botão de fechar mais fácil de ver em todos os painéis.',
         'update.entry.v119.l4': 'O menu de tutorial agora tem um botão X para voltar ao menu principal.',
+        'tutorial.replaceSave': 'O treino inicia uma nova partida. Ao sair dele, a próxima gravação substituirá a partida salva. Continuar?',
+        'tutorial.dashGoal': '> Atravesse o círculo com a esquiva.',
+        'tutorial.frozen': 'O sino congelou a guarda. Aproveite essa abertura nas batalhas.',
+        'tutorial.counter': 'Use a esquiva nas marcas douradas para interromper ataques.',
+        'tutorial.listen': '“Pai, quantos toques até a porta abrir?”',
+        'tutorial.path': 'Toque um sino em cada uma das quatro câmaras. O sino carrega a Chama e congela inimigos próximos.',
+        'tutorial.cool': 'Solte o ataque',
+        'tutorial.chill': 'Esfriando',
+        'tutorial.heatMeter': 'Calor',
+        'tutorial.comboMeter': 'Combo',
+        'update.entry.v134.title': 'v134 — O primeiro toque',
+        'update.entry.v134.l1': 'Treine a esquiva no sino da torre e aprenda a controlar o calor da arma.',
+        'update.entry.v134.l2': 'Uma nova melodia acompanha o treino. Os efeitos e a música respeitam seus ajustes desde o primeiro toque.',
+        'update.entry.v134.l3': 'A voz da menina liga o treino à história do sineiro e das ordens do rei.',
         'update.entry.v133.title': 'v133 - As ordens do rei',
         'update.entry.v133.l1': 'Nas Casernas, um mensageiro de elmo de bronze carrega quatro cartas.',
         'update.entry.v133.l2': 'Use a esquiva na faixa dourada para virar a investida contra os inimigos e ganhar 15 de Chama.',
@@ -5219,7 +5234,7 @@ const I18n = {
             'best.dark_lord.lore': 'O mestre de cerimônias da corte. Organizava banquetes que duravam três dias. Hoje preside uma mesa vazia.',
             'best.dark_lord.fate': 'Preside uma corte de ausências.',
             'best.dark_lord.echo': '“…lembrem de mim… lembrem de mim…”',
-            'best.death_herald.lore': 'O arauto que anunciou a doença de Eiran aos quatro cantos do reino. O Véu o fez anunciar a Queda para sempre.',
+            'best.death_herald.lore': 'O sineiro da torre desafiou o rei. Tocou por Eiran até o bronze rachar. Hoje, cada badalada anuncia a Queda.',
             'best.death_herald.fate': 'Anuncia uma morte que já aconteceu.',
             'best.death_herald.echo': '“…o rei assinou… o rei assinou…”',
             'best.stone_colossus.lore': 'A estátua do fundador de Krevathorn, no pátio da biblioteca. O Véu esqueceu que era pedra e ela esqueceu que era estátua.',
@@ -6200,7 +6215,7 @@ const I18n = {
             'boss.dark_lord.cutscene1': 'Mestre de cerimônias da corte real, ele erguia banquetes que duravam três dias. Hoje preside uma mesa vazia e taças cobertas de cinza.',
             'boss.dark_lord.cutscene2': '“A corte se foi, os convidados se desfizeram em névoa… mas o protocolo permanece. Aproxime-se, convidado tardio.”',
             'boss.death_herald.chapter': 'Piso 3 · B8 · As Casernas',
-            'boss.death_herald.cutscene1': 'Foi o arauto que levou a notícia da doença de Eiran aos quatro cantos do reino. Quando o Véu caiu, condenou-o a anunciar a Queda para sempre.',
+            'boss.death_herald.cutscene1': 'O rei mandou calar o sino. O sineiro avisou o reino inteiro que Eiran adoecera. O Véu fez dele o Arauto da Morte.',
             'boss.death_herald.cutscene2': '“O sino já tocou por este reino… e agora toca por você. Seu nome já está escrito no Véu.”',
             'boss.stone_colossus.chapter': 'Piso 4 · B7 · A Biblioteca',
             'boss.stone_colossus.cutscene1': 'A estátua do fundador de Krevathorn vigiava o pátio da biblioteca. O Véu esqueceu que ela era pedra — e a pedra esqueceu que devia ficar imóvel.',
@@ -7046,8 +7061,8 @@ const I18n = {
             // Tutorial
             // ============================================================
             'tutorial.promptTitle': 'Tutorial',
-            'tutorial.promptHeading': 'Learn How to Play?',
-            'tutorial.promptText': 'Master the controls and mechanics in a safe environment before facing the abyss.',
+            'tutorial.promptHeading': 'Hear the bell?',
+            'tutorial.promptText': 'Learn to ring the bell and fight in safety. Then continue your journey with the same hero.',
             'tutorial.promptQuick': 'Quick Tutorial (~1 min)',
             'tutorial.promptSkip': 'Skip Tutorial',
             'tutorial.promptNever': 'Never Show',
@@ -7055,30 +7070,30 @@ const I18n = {
             'tutorial.stageProgress': 'Step ',
             'tutorial.stageOf': ' of ',
             'tutorial.skip': ' Skip',
-            'tutorial.tapAnywhere': '  Tap anywhere',
+            'tutorial.tapAnywhere': 'Continue',
             'tutorial.stageDone': 'Objective complete!',
             'tutorial.skipStage': 'Skip step',
             'tutorial.menuTitle': ' How to Play — Tutorial',
             'tutorial.menuSub': 'Choose your class to play the tutorial:',
             'tutorial.pickClassFirst': ' Choose a class above!',
             'tutorial.moveLabel': 'Movement',
-            'tutorial.welcome.count': 'Quick tutorial — 8 steps, ~1 minute.',
+            'tutorial.welcome.count': '8 steps  ·  About 1 minute',
             'tutorial.skillNameWarrior': 'Seismic Slam',
             'tutorial.skillNameRogue': 'Shadow Step',
             'tutorial.skillNameMage': 'Arcane Storm',
             'tutorial.skillNameElf': 'Wind Tempest',
-            'tutorial.controls.touchWelcomeButton': 'LEFT moves. Hold the ATTACK BUTTON: it auto-aims at the nearest enemy. Ability and Technique sit at the bottom right.',
-            'tutorial.controls.touchWelcomeStick': 'LEFT moves, RIGHT aims and shoots. Ability and Technique sit at the bottom right.',
-            'tutorial.controls.touchCombatButton': 'Hold the ATTACK BUTTON: it auto-aims at the nearest enemy.',
-            'tutorial.heat.title': ' Watch the heat',
-            'tutorial.heat.line1': 'Every shot heats the weapon. At the cap, attacks lock.',
-            'tutorial.heat.line2': 'Stop firing for a moment: heat drops on its own.',
+            'tutorial.controls.touchWelcomeButton': '“If the fog rolls in, follow the sound.”',
+            'tutorial.controls.touchWelcomeStick': '“If the fog rolls in, follow the sound.”',
+            'tutorial.controls.touchCombatButton': 'Hold the sword button to attack the nearest target.',
+            'tutorial.heat.title': ' Control the heat',
+            'tutorial.heat.line1': 'At maximum heat your weapon locks until it cools.',
+            'tutorial.heat.line2': '',
             'tutorial.heat.line3': '',
-            'tutorial.heat.line4': '> Goal: fire until it overheats, then let it cool.',
+            'tutorial.heat.line4': '> Attack, release and let heat drop to zero.',
             'tutorial.combo.title': ' Hit combo',
             'tutorial.combo.line1': 'Chained hits build a combo: the 3rd is a finisher.',
             'tutorial.combo.line2': 'Missed the rhythm? The combo resets with no penalty.',
-            'tutorial.combo.line3': '> Goal: chain 3 hits on the dummy.',
+            'tutorial.combo.line3': '> Hold attack for three strikes.',
             'tutorial.tech.title': ' Class Technique',
             'tutorial.tech.line1': 'The TECHNIQUE is your class second active, with its own cooldown.',
             'tutorial.tech.line2': 'On mobile it is the diamond button; on PC, Q or E.',
@@ -7089,34 +7104,34 @@ const I18n = {
             'tutorial.techTouch4': '> Goal: use the Technique once.',
             'tutorial.techDesktop1': 'Press Q or E to use the Technique.',
             'tutorial.controls.gamepadTech': 'Press X to use the Technique.',
-            'tutorial.stage1.title': ' Welcome to Krevathorn!',
+            'tutorial.stage1.title': ' The First Chime',
             'tutorial.stage1.line1': 'Quick tutorial — 8 steps, ~1 minute.',
             'tutorial.stage1.line2': '',
             'tutorial.stage1.line3': 'LEFT: move — RIGHT: shoot',
             'tutorial.stage1.line4': 'ABILITY: button at the bottom RIGHT',
             'tutorial.stage1.line5': '',
             'tutorial.stage1.line6': 'Shots are AUTOMATIC while aiming!',
-            'tutorial.stage2.title': ' Practice Movement',
+            'tutorial.stage2.title': ' Follow the sound',
             'tutorial.stage2.line1': 'Drag the LEFT side to move.',
             'tutorial.stage2.line2': '(PC: WASD keys)',
             'tutorial.stage2.line3': '',
-            'tutorial.stage2.line4': '> Goal: Move around the map!',
-            'tutorial.stage3.title': ' Learn to Dodge!',
+            'tutorial.stage2.line4': '> Walk until you hear the bell.',
+            'tutorial.stage3.title': ' The tower bell',
             'tutorial.stage3.line1': 'Use Dodge to escape quickly.',
             'tutorial.stage3.line2': '',
             'tutorial.stage3.line3': '> Goal: Use Dodge once!',
-            'tutorial.stage4.title': ' Combat — Kill the Dummy!',
+            'tutorial.stage4.title': ' Break their guard',
             'tutorial.stage4.line1': 'Aim the RIGHT side to target and shoot.',
             'tutorial.stage4.line2': 'Shots are automatic while aiming.',
             'tutorial.stage4.line3': '',
-            'tutorial.stage4.line4': '> Goal: Eliminate the training dummy!',
+            'tutorial.stage4.line4': '> Take down the practice target.',
             'tutorial.stage5.title': ' Use your Ability!',
             'tutorial.stage5.line1': 'Tap the ABILITY button at the bottom RIGHT.',
             'tutorial.stage5.line2': 'Warrior: Seismic Slam  |  Rogue: Shadow Step',
             'tutorial.stage5.line3': 'Mage: Arcane Storm  |  Elf: Wind Tempest',
             'tutorial.stage5.line4': '',
             'tutorial.stage5.line5': '> Goal: Use your ability once!',
-            'tutorial.stage6.title': ' Ready to play!',
+            'tutorial.stage6.title': ' Beyond the fog',
             'tutorial.stage6.line1': 'You know the essentials. Happy hunting!',
             'tutorial.stage6.line2': '',
             'tutorial.stage6.line3': 'Pause menu: pause the game, options and quit',
@@ -7127,7 +7142,7 @@ const I18n = {
             'tutorial.stage6.line8': 'Bonus: +25 coins!',
             'tutorial.promptFull': 'Full Tutorial (~3 min)',
             'tutorial.stage7.title': ' Meet the Shop',
-            'tutorial.stage7.line1': 'Open the SHOP to buy items with the gold enemies drop.',
+            'tutorial.stage7.line1': 'The shop opens when no enemies remain.',
             'tutorial.stage7.line2': 'Coins drop from enemies and chests.',
             'tutorial.stage7.line3': '> Goal: Open the shop once.',
             'tutorial.stage8.title': ' Specialize',
@@ -7135,11 +7150,11 @@ const I18n = {
             'tutorial.stage8.line2': 'Each class has its own branches.',
             'tutorial.stage8.line3': '> Goal: Open Skills once.',
             'tutorial.stage9.title': ' Equipment',
-            'tutorial.stage9.line1': 'Some enemies drop WEAPONS and EQUIPMENT.',
+            'tutorial.stage9.line1': 'Some enemies drop weapons and gear.',
             'tutorial.stage9.line2': 'Walk over them to pick up; better pieces equip themselves.',
-            'tutorial.stage9.line3': 'The rest goes to the Bag, opened from the bottom bar.',
+            'tutorial.stage9.line3': 'Other items go into the Bag.',
             'tutorial.stage9.line4': '> Goal: Grab the weapon that appeared.',
-            'tutorial.stage10.title': ' Tutorial Complete!',
+            'tutorial.stage10.title': ' Beyond the fog',
             'tutorial.stage10.line1': 'You mastered the fundamentals — and a bit more.',
             'tutorial.stage10.line2': 'Minimap in the corner: shows enemies, chests and the portal.',
             'tutorial.stage10.line3': 'Clear the floor goal: the portal opens and takes you down.',
@@ -7149,7 +7164,7 @@ const I18n = {
             'tutorial.skillTouch3': '',
             'tutorial.skillTouch4': '> Goal: Use your ability (',
             'tutorial.skillTouch5': ')!',
-            'tutorial.skillDesktop1': 'Press the SPACE BAR to use the ability.',
+            'tutorial.skillDesktop1': 'Press Space to use your skill.',
             'tutorial.skillDesktop2': '(',
             'tutorial.skillDesktop3': ')',
             'tutorial.skillDesktop4': '',
@@ -7158,15 +7173,15 @@ const I18n = {
             'tutorial.movementDesktop1': 'Press W A S D or the arrow keys to move.',
             'tutorial.movementDesktop2': '',
             'tutorial.movementDesktop3': '> Goal: Move around the map!',
-            'tutorial.dashTouch1': 'Tap the Dodge button at the bottom right',
+            'tutorial.dashTouch1': 'Move toward the bell and tap the green button.',
             'tutorial.dashTouch2': '(the green running icon).',
             'tutorial.dashTouch3': '',
             'tutorial.dashTouch4': '> Goal: Use Dodge once!',
-            'tutorial.dashDesktop1': 'Press the SHIFT key to dodge.',
+            'tutorial.dashDesktop1': 'Move toward the bell and press Shift.',
             'tutorial.dashDesktop2': 'Hold the direction (W A S D) you want to go.',
             'tutorial.dashDesktop3': '',
             'tutorial.dashDesktop4': '> Goal: Use Dodge once!',
-            'tutorial.full.welcome': 'Full tutorial — 12 stages, ~3 minutes.',
+            'tutorial.full.welcome': '12 steps  ·  About 3 minutes',
             'tutorial.controls.mouseWelcome': 'WASD or arrow keys move; mouse aims; hold left mouse to shoot. Space uses your ability; Shift dodges.',
             'tutorial.controls.gamepadWelcome': 'Left stick moves; right stick aims and shoots; {ability} uses ability; {dodge} dodges; {pause} pauses.',
             'tutorial.controls.gamepadMove': 'Use the left stick to move your character.',
@@ -7189,6 +7204,20 @@ const I18n = {
         'update.entry.v119.l2': 'Torches with animated fire on the sides of the panels; with "Less motion" on or graphics on Low, they stay still.',
         'update.entry.v119.l3': 'Close button easier to see on all panels.',
         'update.entry.v119.l4': 'The tutorial menu now has an X button to go back to the main menu.',
+        'tutorial.replaceSave': 'Training starts a new run. After training, the next save will replace your saved run. Continue?',
+        'tutorial.dashGoal': '> Dodge through the circle.',
+        'tutorial.frozen': 'The bell froze the guard. Use this opening in battle.',
+        'tutorial.counter': 'Dodge through gold markers to interrupt attacks.',
+        'tutorial.listen': '“Dad, how many chimes until the door opens?”',
+        'tutorial.path': 'Ring a bell in each of four chambers to build Flame and freeze nearby foes.',
+        'tutorial.cool': 'Release attack',
+        'tutorial.chill': 'Cooling',
+        'tutorial.heatMeter': 'Heat',
+        'tutorial.comboMeter': 'Combo',
+        'update.entry.v134.title': 'v134 — The First Chime',
+        'update.entry.v134.l1': 'Practice dodging at the tower bell and learn to manage weapon heat.',
+        'update.entry.v134.l2': 'A new melody accompanies training. Music and effects follow your settings from the first tap.',
+        'update.entry.v134.l3': 'The girl’s words connect training to the bell ringer and the king’s orders.',
         'update.entry.v133.title': 'v133 - The King’s Orders',
         'update.entry.v133.l1': 'A bronze-helmed courier carries four letters through the Barracks.',
         'update.entry.v133.l2': 'Dash in the golden lane to turn the charge against your enemies and gain 15 Flame.',
@@ -7782,7 +7811,7 @@ const I18n = {
             'best.dark_lord.lore': 'The court’s master of ceremonies. He organized banquets that lasted three days. Today he presides over an empty table.',
             'best.dark_lord.fate': 'He presides over a court of absences.',
             'best.dark_lord.echo': '“…remember me… remember me…”',
-            'best.death_herald.lore': 'The herald who announced Eiran’s illness to every corner of the kingdom. The Veil made him announce the Fall forever.',
+            'best.death_herald.lore': 'The tower bell ringer defied the king. He rang for Eiran until the bronze cracked. Now each toll heralds the Fall.',
             'best.death_herald.fate': 'He announces a death that has already happened.',
             'best.death_herald.echo': '“…the king signed… the king signed…”',
             'best.stone_colossus.lore': 'The statue of Krevathorn’s founder, in the library courtyard. The Veil forgot it was stone, and it forgot it was a statue.',
@@ -8763,7 +8792,7 @@ const I18n = {
             'boss.dark_lord.cutscene1': 'Master of ceremonies to the royal court, he hosted feasts lasting three days. Now he presides over an empty table and ash-filled goblets.',
             'boss.dark_lord.cutscene2': '“The court is gone, the guests dissolved into mist… yet etiquette endures. Step forward, late arrival.”',
             'boss.death_herald.chapter': 'Floor 3 · B8 · The Barracks',
-            'boss.death_herald.cutscene1': 'He was the herald who cried news of Eiran’s illness across the realm. When the Veil fell, it bound him to proclaim the Fall forever.',
+            'boss.death_herald.cutscene1': 'The king ordered the bell silenced. Its keeper warned the whole realm that Eiran had fallen ill. The Veil made him the Death Herald.',
             'boss.death_herald.cutscene2': '“The bell has already tolled for this kingdom… and now it tolls for you. Your name is written in the Veil.”',
             'boss.stone_colossus.chapter': 'Floor 4 · B7 · The Library',
             'boss.stone_colossus.cutscene1': 'The carved statue of Krevathorn’s founder stood in the library courtyard. The Veil forgot it was stone — and the stone forgot to stay still.',
@@ -9609,8 +9638,8 @@ const I18n = {
             // Tutorial
             // ============================================================
             'tutorial.promptTitle': 'Tutorial',
-            'tutorial.promptHeading': '¿Aprender a Jugar?',
-            'tutorial.promptText': 'Domina los controles y mecánicas en un entorno seguro antes de enfrentarte al abismo.',
+            'tutorial.promptHeading': '¿Oyes la campana?',
+            'tutorial.promptText': 'Aprende a tocar la campana y a luchar sin peligro. Luego sigue la aventura con el mismo personaje.',
             'tutorial.promptQuick': 'Tutorial Rápido (~1 min)',
             'tutorial.promptSkip': 'Saltar Tutorial',
             'tutorial.promptNever': 'No Mostrar Nunca',
@@ -9618,30 +9647,30 @@ const I18n = {
             'tutorial.stageProgress': 'Paso ',
             'tutorial.stageOf': ' de ',
             'tutorial.skip': ' Saltar',
-            'tutorial.tapAnywhere': '  Toca en cualquier lugar',
+            'tutorial.tapAnywhere': 'Continuar',
             'tutorial.stageDone': '¡Objetivo completado!',
             'tutorial.skipStage': 'Saltar paso',
             'tutorial.menuTitle': ' Cómo jugar — Tutorial',
             'tutorial.menuSub': 'Elige tu clase para jugar el tutorial:',
             'tutorial.pickClassFirst': ' ¡Elige una clase arriba!',
             'tutorial.moveLabel': 'Movimiento',
-            'tutorial.welcome.count': 'Tutorial rápido — 8 pasos, ~1 minuto.',
+            'tutorial.welcome.count': '8 pasos  ·  Cerca de 1 minuto',
             'tutorial.skillNameWarrior': 'Golpe Sísmico',
             'tutorial.skillNameRogue': 'Paso de Sombras',
             'tutorial.skillNameMage': 'Tormenta Arcana',
             'tutorial.skillNameElf': 'Tempestad de Viento',
-            'tutorial.controls.touchWelcomeButton': 'IZQUIERDA mueve. Mantén el BOTÓN de ataque: apunta solo al enemigo más cercano. Habilidad y Técnica están en la esquina derecha.',
-            'tutorial.controls.touchWelcomeStick': 'IZQUIERDA mueve y DERECHA apunta y dispara. Habilidad y Técnica están en la esquina derecha.',
-            'tutorial.controls.touchCombatButton': 'Mantén el BOTÓN de ataque: apunta solo al enemigo más cercano.',
-            'tutorial.heat.title': ' Cuidado con el calor',
-            'tutorial.heat.line1': 'Cada disparo calienta el arma. En el límite, el ataque se bloquea.',
-            'tutorial.heat.line2': 'Deja de disparar un momento: el calor baja solo.',
+            'tutorial.controls.touchWelcomeButton': '«Si baja la niebla, sigue el sonido».',
+            'tutorial.controls.touchWelcomeStick': '«Si baja la niebla, sigue el sonido».',
+            'tutorial.controls.touchCombatButton': 'Mantén la espada para atacar al objetivo más cercano.',
+            'tutorial.heat.title': ' Controla el calor',
+            'tutorial.heat.line1': 'Al máximo de calor, tu arma se bloquea hasta enfriarse.',
+            'tutorial.heat.line2': '',
             'tutorial.heat.line3': '',
-            'tutorial.heat.line4': '> Objetivo: dispara hasta sobrecalentar y deja enfriar.',
+            'tutorial.heat.line4': '> Ataca, suelta y deja que el calor baje a cero.',
             'tutorial.combo.title': ' Combo de golpes',
             'tutorial.combo.line1': 'Golpes seguidos encadenan un combo: el 3º es un remate.',
             'tutorial.combo.line2': '¿Perdiste el ritmo? El combo se reinicia sin castigo.',
-            'tutorial.combo.line3': '> Objetivo: encadena 3 golpes en el muñeco.',
+            'tutorial.combo.line3': '> Mantén el ataque durante tres golpes.',
             'tutorial.tech.title': ' Técnica de Clase',
             'tutorial.tech.line1': 'La TÉCNICA es el segundo activo de la clase, con recarga propia.',
             'tutorial.tech.line2': 'En el móvil es el botón en rombo; en PC, Q o E.',
@@ -9652,34 +9681,34 @@ const I18n = {
             'tutorial.techTouch4': '> Objetivo: usa la Técnica una vez.',
             'tutorial.techDesktop1': 'Pulsa Q o E para usar la Técnica.',
             'tutorial.controls.gamepadTech': 'Pulsa X para usar la Técnica.',
-            'tutorial.stage1.title': ' ¡Bienvenido a Krevathorn!',
+            'tutorial.stage1.title': ' El primer tañido',
             'tutorial.stage1.line1': 'Tutorial rápido — 8 pasos, ~1 minuto.',
             'tutorial.stage1.line2': '',
             'tutorial.stage1.line3': 'IZQUIERDA: mover — DERECHA: disparar',
             'tutorial.stage1.line4': 'HABILIDAD: botón en la esquina DERECHA',
             'tutorial.stage1.line5': '',
             'tutorial.stage1.line6': '¡Los disparos son AUTOMÁTICOS al apuntar!',
-            'tutorial.stage2.title': ' Practica el Movimiento',
+            'tutorial.stage2.title': ' Sigue el sonido',
             'tutorial.stage2.line1': 'Arrastra el lado IZQUIERDO para moverte.',
             'tutorial.stage2.line2': '(PC: teclas WASD)',
             'tutorial.stage2.line3': '',
-            'tutorial.stage2.line4': '> Objetivo: ¡Muévete por el mapa!',
-            'tutorial.stage3.title': ' ¡Aprende la Esquiva!',
+            'tutorial.stage2.line4': '> Camina hasta oír la campana.',
+            'tutorial.stage3.title': ' La campana de la torre',
             'tutorial.stage3.line1': 'Usa la Esquiva para huir rápidamente.',
             'tutorial.stage3.line2': '',
             'tutorial.stage3.line3': '> Objetivo: ¡Usa la Esquiva una vez!',
-            'tutorial.stage4.title': ' Combate — ¡Mata al Muñeco!',
+            'tutorial.stage4.title': ' Rompe la guardia',
             'tutorial.stage4.line1': 'Apunta al lado DERECHO para apuntar y disparar.',
             'tutorial.stage4.line2': 'Los disparos son automáticos al apuntar.',
             'tutorial.stage4.line3': '',
-            'tutorial.stage4.line4': '> Objetivo: ¡Elimina al muñeco de entrenamiento!',
+            'tutorial.stage4.line4': '> Derriba el blanco de práctica.',
             'tutorial.stage5.title': ' ¡Usa tu Habilidad!',
             'tutorial.stage5.line1': 'Toca el botón de HABILIDAD en la esquina DERECHA.',
             'tutorial.stage5.line2': 'Guerrero: Golpe Sísmico  |  Ladrón: Paso de Sombras',
             'tutorial.stage5.line3': 'Mago: Tormenta Arcana  |  Elfa: Tempestad de Viento',
             'tutorial.stage5.line4': '',
             'tutorial.stage5.line5': '> Objetivo: ¡Usa tu habilidad una vez!',
-            'tutorial.stage6.title': ' ¡Listo para jugar!',
+            'tutorial.stage6.title': ' Más allá de la niebla',
             'tutorial.stage6.line1': 'Sabes lo esencial. ¡Buena caza!',
             'tutorial.stage6.line2': '',
             'tutorial.stage6.line3': 'Menú pausa: pausa el juego, opciones y salir',
@@ -9690,7 +9719,7 @@ const I18n = {
             'tutorial.stage6.line8': '¡Bonus: +25 monedas!',
             'tutorial.promptFull': 'Tutorial Completo (~3 min)',
             'tutorial.stage7.title': ' Conoce la Tienda',
-            'tutorial.stage7.line1': 'Abre la TIENDA para comprar objetos con el oro de los enemigos.',
+            'tutorial.stage7.line1': 'La tienda abre cuando no quedan enemigos.',
             'tutorial.stage7.line2': 'Las monedas caen de enemigos y cofres.',
             'tutorial.stage7.line3': '> Objetivo: Abre la tienda una vez.',
             'tutorial.stage8.title': ' Especialízate',
@@ -9698,11 +9727,11 @@ const I18n = {
             'tutorial.stage8.line2': 'Cada clase tiene sus propias ramas.',
             'tutorial.stage8.line3': '> Objetivo: Abre Habilidades una vez.',
             'tutorial.stage9.title': ' Equipamiento',
-            'tutorial.stage9.line1': 'Algunos enemigos sueltan ARMAS y EQUIPO.',
+            'tutorial.stage9.line1': 'Algunos enemigos dejan armas y equipo.',
             'tutorial.stage9.line2': 'Pasa por encima para recoger; las piezas mejores se equipan solas.',
-            'tutorial.stage9.line3': 'El resto va a la Bolsa, que abres en la barra de abajo.',
+            'tutorial.stage9.line3': 'El resto va a la Bolsa.',
             'tutorial.stage9.line4': '> Objetivo: Recoge el arma que apareció.',
-            'tutorial.stage10.title': ' ¡Tutorial Completo!',
+            'tutorial.stage10.title': ' Más allá de la niebla',
             'tutorial.stage10.line1': 'Dominaste lo esencial — y un poco más.',
             'tutorial.stage10.line2': 'Minimapa en la esquina: muestra enemigos, cofres y el portal.',
             'tutorial.stage10.line3': 'Cumple el objetivo del piso: el portal se abre y baja.',
@@ -9712,7 +9741,7 @@ const I18n = {
             'tutorial.skillTouch3': '',
             'tutorial.skillTouch4': '> Objetivo: Usa tu habilidad (',
             'tutorial.skillTouch5': ')!',
-            'tutorial.skillDesktop1': 'Pulsa la BARRA ESPACIADORA para usar la habilidad.',
+            'tutorial.skillDesktop1': 'Pulsa Espacio para usar la habilidad.',
             'tutorial.skillDesktop2': '(',
             'tutorial.skillDesktop3': ')',
             'tutorial.skillDesktop4': '',
@@ -9721,15 +9750,15 @@ const I18n = {
             'tutorial.movementDesktop1': 'Pulsa W A S D o las flechas para moverte.',
             'tutorial.movementDesktop2': '',
             'tutorial.movementDesktop3': '> Objetivo: ¡Muévete por el mapa!',
-            'tutorial.dashTouch1': 'Toca el botón de la Esquiva en la esquina inferior derecha',
+            'tutorial.dashTouch1': 'Avanza hacia la campana y toca el botón verde.',
             'tutorial.dashTouch2': '(el icono verde de carrera).',
             'tutorial.dashTouch3': '',
             'tutorial.dashTouch4': '> Objetivo: ¡Usa la Esquiva una vez!',
-            'tutorial.dashDesktop1': 'Pulsa la tecla SHIFT para esquivar.',
+            'tutorial.dashDesktop1': 'Avanza hacia la campana y pulsa Mayús.',
             'tutorial.dashDesktop2': 'Mantén la dirección (W A S D) hacia donde quieras ir.',
             'tutorial.dashDesktop3': '',
             'tutorial.dashDesktop4': '> Objetivo: ¡Usa la Esquiva una vez!',
-            'tutorial.full.welcome': 'Tutorial completo — 12 etapas, ~3 minutos.',
+            'tutorial.full.welcome': '12 pasos  ·  Cerca de 3 minutos',
             'tutorial.controls.mouseWelcome': 'WASD o las flechas mueven; el mouse apunta; mantén pulsado el botón izquierdo para disparar. Espacio usa la habilidad; Shift esquiva.',
             'tutorial.controls.gamepadWelcome': 'El stick izquierdo mueve; el derecho apunta y dispara; {ability} usa la habilidad; {dodge} esquiva; {pause} pausa.',
             'tutorial.controls.gamepadMove': 'Usa el stick izquierdo para mover al personaje.',
@@ -9752,6 +9781,20 @@ const I18n = {
         'update.entry.v119.l2': 'Antorchas con fuego animado a los lados de los paneles; con "Menos movimiento" activado o gráficos en Baja, quedan quietas.',
         'update.entry.v119.l3': 'Botón de cerrar más fácil de ver en todos los paneles.',
         'update.entry.v119.l4': 'El menú de tutorial ahora tiene un botón X para volver al menú principal.',
+        'tutorial.replaceSave': 'El entrenamiento inicia una partida nueva. Al salir, el próximo guardado reemplazará la partida guardada. ¿Continuar?',
+        'tutorial.dashGoal': '> Esquiva a través del círculo.',
+        'tutorial.frozen': 'La campana congeló al guardia. Aprovecha esa ventaja en combate.',
+        'tutorial.counter': 'Esquiva a través de las marcas doradas para interrumpir ataques.',
+        'tutorial.listen': '«Papá, ¿cuántos toques hasta que se abra la puerta?»',
+        'tutorial.path': 'Toca una campana en cada una de las cuatro cámaras para cargar la Llama y congelar enemigos cercanos.',
+        'tutorial.cool': 'Suelta el ataque',
+        'tutorial.chill': 'Enfriando',
+        'tutorial.heatMeter': 'Calor',
+        'tutorial.comboMeter': 'Combo',
+        'update.entry.v134.title': 'v134 — El primer tañido',
+        'update.entry.v134.l1': 'Practica la esquiva con la campana de la torre y aprende a controlar el calor del arma.',
+        'update.entry.v134.l2': 'Una nueva melodía acompaña el entrenamiento. Música y efectos respetan tus ajustes desde el primer toque.',
+        'update.entry.v134.l3': 'Las palabras de la niña enlazan el entrenamiento con el campanero y las órdenes del rey.',
         'update.entry.v133.title': 'v133 - Las órdenes del rey',
         'update.entry.v133.l1': 'Un mensajero con yelmo de bronce lleva cuatro cartas por los Cuarteles.',
         'update.entry.v133.l2': 'Esquiva en la franja dorada para volver la embestida contra los enemigos y ganar 15 de Llama.',
@@ -10344,7 +10387,7 @@ const I18n = {
             'best.dark_lord.lore': 'El maestro de ceremonias de la corte. Organizaba banquetes que duraban tres días. Hoy preside una mesa vacía.',
             'best.dark_lord.fate': 'Preside una corte de ausencias.',
             'best.dark_lord.echo': '“…acuérdense de mí… acuérdense de mí…”',
-            'best.death_herald.lore': 'El heraldo que anunció la enfermedad de Eiran por todos los rincones del reino. El Velo lo hizo anunciar la Caída para siempre.',
+            'best.death_herald.lore': 'El campanero de la torre desafió al rey. Tocó por Eiran hasta que el bronce se agrietó. Hoy cada tañido anuncia la Caída.',
             'best.death_herald.fate': 'Anuncia una muerte que ya ocurrió.',
             'best.death_herald.echo': '“…el rey firmó… el rey firmó…”',
             'best.stone_colossus.lore': 'La estatua del fundador de Krevathorn, en el patio de la biblioteca. El Velo olvidó que era piedra, y ella olvidó que era estatua.',
@@ -11323,7 +11366,7 @@ const I18n = {
             'boss.dark_lord.cutscene1': 'Maestro de ceremonias de la corte real, organizaba banquetes de tres días. Hoy preside una mesa vacía y copas cubiertas de ceniza.',
             'boss.dark_lord.cutscene2': '«La corte se fue, los invitados se deshicieron en niebla… pero el protocolo perdura. Acércate, visita tardía.»',
             'boss.death_herald.chapter': 'Piso 3 · B8 · Los Cuarteles',
-            'boss.death_herald.cutscene1': 'Fue el heraldo que anunció la enfermedad de Eiran por todo el reino. Al caer el Velo, lo condenó a proclamar la Caída para siempre.',
+            'boss.death_herald.cutscene1': 'El rey ordenó silenciar la campana. El campanero avisó a todo el reino de que Eiran había enfermado. El Velo lo convirtió en el Heraldo de la Muerte.',
             'boss.death_herald.cutscene2': '«La campana ya sonó por este reino… y ahora suena por ti. Tu nombre ya está escrito en el Velo.»',
             'boss.stone_colossus.chapter': 'Piso 4 · B7 · La Biblioteca',
             'boss.stone_colossus.cutscene1': 'La estatua del fundador de Krevathorn vigilaba el patio de la biblioteca. El Velo olvidó que era piedra — y la piedra olvidó permanecer inmóvil.',
@@ -12496,7 +12539,7 @@ var CONFIG = {
         // ─── Piso 1 · B10 · A Entrada ───
         { id: 'lore_001', chapter: 'queda', floor: 1, category: 'history', source: { type: 'boss', floor: 1 }, title: 'A Queda de Krevathorn', text: 'Há cem anos, Krevathorn era o reino mais vivo do vale. Na noite do pacto, o mundo esqueceu que ele existia. Não houve exército, incêndio nem praga: os mapas simplesmente deixaram de apontar o caminho. O reino continua lá, atrás do Véu — e quem entra não volta igual.', rarity: 'common' },
         { id: 'lore_002', chapter: 'queda', floor: 1, category: 'history', source: { type: 'boss', floor: 1 }, title: 'O Último Rei', text: 'Aldric não era o maior guerreiro de Krevathorn. Era o melhor pai. Governou vinte anos com mão firme e coração mole, e teria dado o reino inteiro por uma coisa só: ver o filho crescer. No fim, foi exatamente isso que ele fez.', rarity: 'rare' },
-        { id: 'lore_003', chapter: 'queda', floor: 1, category: 'history', source: { type: 'elite', floor: 1 }, title: 'As Três Eras', text: 'Krevathorn teve três eras: a da Luz, quando as minas de prata alimentavam sete cidades; a do Crepúsculo, quando Eiran adoeceu; e a das Sombras, que começou na noite do pacto. A Quarta Era não está escrita. Ela começa quando alguém perdoa.', rarity: 'rare' },
+        { id: 'lore_003', chapter: 'queda', floor: 1, category: 'history', source: { type: 'npc', floor: 1, npc: 'seraphina' }, title: 'As Três Eras', text: 'Krevathorn teve três eras: a da Luz, quando as minas de prata alimentavam sete cidades; a do Crepúsculo, quando Eiran adoeceu; e a das Sombras, que começou na noite do pacto. A Quarta Era não está escrita. Ela começa quando alguém perdoa.', rarity: 'rare' },
         { id: 'lore_004', chapter: 'descida', floor: 1, category: 'monsters', source: { type: 'elite', floor: 1 }, title: 'Pip, o Goblin do Tesouro', text: 'Pip era o bobo da corte. Na noite da Queda, tentou roubar o tesouro real para distrair o rei. O Véu o transformou no Goblin do Tesouro: pequeno, dourado, ágil. Ele ainda pula de um jeito engraçado. É a única coisa de bobo que o Véu não conseguiu apagar.', rarity: 'common' },
         { id: 'lore_005', chapter: 'descida', floor: 1, category: 'monsters', source: { type: 'secret', floor: 1 }, title: 'Os Antigos', text: 'Os chefes do abismo não nasceram monstros. Foram reis, generais, sacerdotes e sábios de Krevathorn. Cada um carrega um pedaço do Véu e um pedaço de quem foi. Quando caem, o Véu perde uma memória. Quando voltam, ele aprendeu a lembrar melhor.', rarity: 'rare' },
         { id: 'lore_006', chapter: 'descida', floor: 1, category: 'monsters', source: { type: 'secret', floor: 1 }, title: 'Baús Famintos', text: 'Os baús famintos eram cofres encantados por magos paranoicos, feitos para morder a mão de qualquer ladrão. O Véu não precisou mudar muito: só deu fome a eles. Hoje imitam moedas no chão e guardam o que roubam. Se você fugir do andar, o que eles engoliram fica com eles.', rarity: 'common' },
@@ -12510,7 +12553,7 @@ var CONFIG = {
         { id: 'lore_012', chapter: 'descida', floor: 2, category: 'npcs', source: { type: 'secret', floor: 2 }, title: 'Os Prestigiadores', text: 'Prestigiar é morrer e voltar. O Véu te absorve, encontra a memória que te ancora e tenta arrancá-la. Quem volta trouxe algo de lá — e deixou algo para trás. Os Prestigiadores contam os retornos como cicatrizes. Nenhum deles conta quantas memórias perdeu.', rarity: 'uncommon' },
 
         // ─── Piso 3 · B8 · As Casernas ───
-        { id: 'lore_013', chapter: 'pedacos', floor: 3, category: 'history', source: { type: 'npc', floor: 3, npc: 'vael' }, title: 'A Profecia do Despertar', text: 'Vael viu o pacto antes de ele acontecer e não conseguiu impedi-lo. Depois, viu outra coisa: uma Chave que desce sem querer matar. A profecia não promete vitória. Promete uma escolha — e avisa que o Véu fará de tudo para que a escolha seja feita com raiva.', rarity: 'rare' },
+        { id: 'lore_013', chapter: 'pedacos', floor: 3, category: 'history', source: { type: 'npc', floor: 4, npc: 'vael' }, title: 'A Profecia do Despertar', text: 'Vael viu o pacto antes de ele acontecer e não conseguiu impedi-lo. Depois, viu outra coisa: uma Chave que desce sem querer matar. A profecia não promete vitória. Promete uma escolha — e avisa que o Véu fará de tudo para que a escolha seja feita com raiva.', rarity: 'rare' },
         { id: 'lore_014', chapter: 'queda', floor: 3, category: 'history', source: { type: 'boss', floor: 3 }, title: 'Os Biomas Corrompidos', text: 'As cavernas de lava, as criptas e a floresta escura já foram parte de Krevathorn. O Véu não as transformou: ele esqueceu como eram. O que sobrou foi o medo que os moradores tinham do escuro, do fogo e da morte. O abismo é feito do que o reino temia.', rarity: 'uncommon' },
         { id: 'lore_015', chapter: 'descida', floor: 3, category: 'monsters', source: { type: 'boss', floor: 3 }, title: 'Armadilhas Vivas', text: 'As bocas de pedra não são mecanismos. Eram criaturas que se enterravam para caçar e, com o Véu, aprenderam a parecer chão. Avisam antes de morder — um tremor, uma rachadura. Não por piedade: porque o Véu quer que a Chave sinta medo antes de morrer.', rarity: 'common' },
         { id: 'lore_016', chapter: 'descida', floor: 3, category: 'artifacts', source: { type: 'elite', floor: 3 }, title: 'As Mutações', text: 'As mutações que os guerreiros encontram são pedaços do Véu que se soltaram de uma memória. Usá-las é comer um alimento que não é seu. Dá força, velocidade, resistência — e um pouco de fome. Quem usa muitas esquece o gosto do pão da infância.', rarity: 'uncommon' },
@@ -12522,7 +12565,7 @@ var CONFIG = {
         { id: 'lore_020', chapter: 'descida', floor: 4, category: 'monsters', source: { type: 'boss', floor: 4 }, title: 'A Fúria dos Chefes', text: 'Quando um chefe é ferido, o Véu se enfurece dentro dele. Não é raiva de quem luta: é pânico de quem está sendo esquecido de novo. Por isso os chefes ficam mais rápidos perto da morte. Eles não estão defendendo o abismo. Estão defendendo a última lembrança que têm de si.', rarity: 'uncommon' },
         { id: 'lore_021', chapter: 'pacto', floor: 4, category: 'history', source: { type: 'elite', floor: 4 }, title: 'O Pacto Proibido', text: 'No 45º dia da doença de Eiran, Aldric desceu à câmara selada com Seraphina, Dorian e Vael. Não ofereceu ouro nem sangue. Ofereceu o reino. O Véu entendeu “reino” como “memória”: naquela noite, o mundo esqueceu que Krevathorn existia.', rarity: 'rare' },
         { id: 'lore_022', chapter: 'pacto', floor: 4, category: 'history', source: { type: 'elite', floor: 4 }, title: 'O Preço do Pacto', text: 'Eiran curou-se. Quando abriu os olhos, o pai não estava mais lá — só uma coroa quebrada no chão. Aldric tentou desfazer o pacto. O Véu não deixou. Tentou morrer. O Véu não deixou. Como punição, transformou-o no carcereiro do próprio filho.', rarity: 'rare' },
-        { id: 'lore_023', chapter: 'pacto', floor: 4, category: 'history', source: { type: 'npc', floor: 4, npc: 'seraphina' }, title: 'Os Guardiões da Verdade', text: 'Os Desertores do Véu são descendentes dos que sobreviveram à Queda. Treinam Chaves, escondem-se entre mercadores e oráculos e mantêm viva a memória do que Aldric fez. Não querem vingança. Querem que alguém desça até o fundo e escolha melhor do que eles escolheram.', rarity: 'uncommon' },
+        { id: 'lore_023', chapter: 'pacto', floor: 4, category: 'history', source: { type: 'npc', floor: 3, npc: 'seraphina' }, title: 'Os Guardiões da Verdade', text: 'Os Desertores do Véu são descendentes dos que sobreviveram à Queda. Treinam Chaves, escondem-se entre mercadores e oráculos e mantêm viva a memória do que Aldric fez. Não querem vingança. Querem que alguém desça até o fundo e escolha melhor do que eles escolheram.', rarity: 'uncommon' },
         { id: 'lore_024', chapter: 'queda', floor: 4, category: 'history', source: { type: 'secret', floor: 4 }, title: 'A Superfície', text: 'Acima do abismo existe um mundo que não vê o sol há cem anos. As pessoas vivem em cidades subterrâneas, plantam cogumelos e contam histórias sobre um reino que ninguém lembra. Quando a Quarta Era começar, elas vão precisar aprender a olhar para cima outra vez.', rarity: 'common' },
 
         // ─── Piso 5 · B6 · O Mercado ───
@@ -12539,11 +12582,11 @@ var CONFIG = {
         { id: 'lore_033', chapter: 'descida', floor: 6, category: 'artifacts', source: { type: 'elite', floor: 6 }, title: 'O Orbe Protetor', text: 'Os magos descobriram que concentrar energia arcana ao redor do corpo absorve um impacto — como uma mão aberta que segura a lâmina em vez de apará-la. O segredo se perdeu quando a corte caiu. Quem o encontra hoje costuma confundir proteção com invencibilidade. O abismo corrige rápido.', rarity: 'rare' },
         { id: 'lore_034', chapter: 'descida', floor: 6, category: 'artifacts', source: { type: 'elite', floor: 6 }, title: 'A Tempestade Arcana', text: 'Três feitiços em sequência perfeita criam uma ressonância que os magos chamavam de Troca: a magia devolve o que recebeu, com juros. Era o orgulho da corte. Hoje, quem tenta repetir a Troca sem lembrar a ordem certa costuma explodir antes do terceiro gesto.', rarity: 'rare' },
         { id: 'lore_035', chapter: 'descida', floor: 6, category: 'artifacts', source: { type: 'secret', floor: 6 }, title: 'O Relicário do Dragão', text: 'As peças do Relicário do Dragão estão espalhadas pelo abismo. Ninguém sabe se o último dragão de Krevathorn existiu de verdade — mas o Véu lembra dele, e o que o Véu lembra ganha peso. Juntar todas as peças não dá uma bênção: dá ao Véu uma forma de dragão para usar. Cuidado com o que você remonta.', rarity: 'rare' },
-        { id: 'lore_036', chapter: 'pedacos', floor: 6, category: 'npcs', source: { type: 'npc', floor: 6, npc: 'dorian' }, title: 'Dorian, o Mercador', text: 'Dorian calculou o preço do pacto e assinou os documentos. Não se arrepende: o reino foi salvo. Só não esperava que o preço fosse o reino inteiro. Hoje vende itens de mortos e não pede desculpa. “Desculpa é para quem teve escolha”, diz ele. Carrega a pragmática de Aldric sem saber.', rarity: 'common' },
+        { id: 'lore_036', chapter: 'pedacos', floor: 6, category: 'npcs', source: { type: 'npc', floor: 8, npc: 'dorian' }, title: 'Dorian, o Mercador', text: 'Dorian calculou o preço do pacto e assinou os documentos. Não se arrepende: o reino foi salvo. Só não esperava que o preço fosse o reino inteiro. Hoje vende itens de mortos e não pede desculpa. “Desculpa é para quem teve escolha”, diz ele. Carrega a pragmática de Aldric sem saber.', rarity: 'common' },
 
         // ─── Piso 7 · B4 · Os Jardins ───
         { id: 'lore_037', chapter: 'pedacos', floor: 7, category: 'npcs', source: { type: 'npc', floor: 7, npc: 'seraphina' }, title: 'Seraphina, a Guia', text: 'Seraphina era a melhor espada de Krevathorn. Não falhou em proteger o rei: falhou em convencê-lo a não fazer o pacto. Veste cinza desde então — luto sem corpo. Encontra a Chave no B10, ensina a esquivar no B8 e chora na árvore de Eiran no B4. Carrega a coragem de Aldric.', rarity: 'uncommon' },
-        { id: 'lore_038', chapter: 'pedacos', floor: 7, category: 'npcs', source: { type: 'npc', floor: 7, npc: 'vael' }, title: 'Vael, o Oráculo', text: 'Vael viu o pacto antes de acontecer e não o impediu. O Véu o cegou como punição; ele agradeceu, porque assim não precisa ver o que causou. Vê em preto e branco, mas reconhece as cores das memórias. Revela a profecia no B7 e a verdade dos três pedaços no B3. Carrega a visão de Aldric.', rarity: 'rare' },
+        { id: 'lore_038', chapter: 'pedacos', floor: 7, category: 'npcs', source: { type: 'npc', floor: 6, npc: 'vael' }, title: 'Vael, o Oráculo', text: 'Vael viu o pacto antes de acontecer e não o impediu. O Véu o cegou como punição; ele agradeceu, porque assim não precisa ver o que causou. Vê em preto e branco, mas reconhece as cores das memórias. Revela a profecia no B7 e a verdade dos três pedaços no B3. Carrega a visão de Aldric.', rarity: 'rare' },
         { id: 'lore_039', chapter: 'descida', floor: 7, category: 'history', source: { type: 'boss', floor: 7 }, title: 'A Classe do Guerreiro', text: 'Os guerreiros de Krevathorn não nasceram soldados. Eram ferreiros, pedreiros, lavradores. Quando o Véu caiu, pegaram as ferramentas e as transformaram em armas. A força deles não vem do aço: vem de saber exatamente o que estão protegendo. O Véu não consegue esquecer um homem que se lembra da forja.', rarity: 'common' },
         { id: 'lore_040', chapter: 'descida', floor: 7, category: 'history', source: { type: 'boss', floor: 7 }, title: 'A Classe do Ladino', text: 'Os ladinos descendem dos espiões de Aldric — os que descobriram a verdade sobre o pacto cedo demais. Tiveram que desaparecer para sobreviver. Aprenderam a andar nas sombras do Véu sem serem vistos, e a roubar memórias antes que ele as devore. Não são covardes. São os únicos que sabem correr sem esquecer o caminho.', rarity: 'uncommon' },
         { id: 'lore_041', chapter: 'descida', floor: 7, category: 'history', source: { type: 'elite', floor: 7 }, title: 'O Ritual de Retorno', text: 'Prestígio não é só poder: é memória. Cada retorno fortalece o espírito com o aprendizado de todas as mortes anteriores. O Véu teme quem lembra — por isso cobra um preço em esquecimento a cada volta. Quem prestigia demais vira o próximo chefe do andar. É assim que o abismo se enche.', rarity: 'uncommon' },
@@ -12566,14 +12609,14 @@ var CONFIG = {
         { id: 'lore_051', chapter: 'perdao', floor: 9, category: 'history', source: { type: 'elite', floor: 9 }, title: 'As Estrelas Esquecidas', text: 'Muitos habitantes das profundezas nunca viram o céu. Acham que estrelas são brasas flutuando no vazio. Quando o Véu cair, as pessoas vão sair para as ruas e olhar para cima. Algumas vão chorar. Todas vão entender, ao mesmo tempo, que o Véu não apagou as estrelas: apagou a lembrança delas. E a lembrança é a única coisa que faz uma estrela existir.', rarity: 'uncommon' },
         { id: 'lore_052', chapter: 'perdao', floor: 9, category: 'monsters', source: { type: 'elite', floor: 9 }, title: 'O Lamento do Guardião', text: 'O Guardião Final não ataca por maldade. Ataca para impedir que a Chave chegue ao filho. Ele sente, sem lembrar, que se o portador chegar até Eiran, o menino morre. E está certo. E está errado. E está quebrado. Se você chegar perto e ouvir com atenção, escuta um nome repetido dentro do elmo: “Eiran. Eiran. Eiran.” O Véu apagou o rosto. Não conseguiu apagar o nome.', rarity: 'epic' },
         { id: 'lore_053', chapter: 'descida', floor: 9, category: 'artifacts', source: { type: 'secret', floor: 9 }, title: 'O Amuleto de Cinzas', text: 'O amuleto guarda as cinzas da primeira vila destruída pelo Véu. Pulsa com uma tristeza que fortalece quem o carrega. Os Desertores o usam como medalha de coragem. Quem o carrega sonha com rostos que nunca viu — e acorda sabendo os nomes deles. A tristeza não é memória. É sentimento. O Véu não consegue digerir sentimento.', rarity: 'uncommon' },
-        { id: 'lore_054', chapter: 'perdao', floor: 9, category: 'npcs', source: { type: 'npc', floor: 9, npc: 'eiran' }, title: 'O Menino que Falava com Sombras', text: 'Há relatos de uma criança que caminha livre pelas masmorras. Não fala: desenha. Nas paredes, no chão, com o dedo na poeira. Os desenhos são sempre os mesmos: um rei com coroa de sol, uma árvore com iniciais, um menino de mãos dadas com um homem velho. Quando ela termina um desenho, o Véu enfraquece. Nem o Véu consegue esquecer uma criança que desenha o pai.', rarity: 'rare' },
+        { id: 'lore_054', chapter: 'perdao', floor: 9, category: 'npcs', source: { type: 'npc', floor: 10, npc: 'eiran' }, title: 'O Menino que Falava com Sombras', text: 'Há relatos de uma criança que caminha livre pelas masmorras. Não fala: desenha. Nas paredes, no chão, com o dedo na poeira. Os desenhos são sempre os mesmos: um rei com coroa de sol, uma árvore com iniciais, um menino de mãos dadas com um homem velho. Quando ela termina um desenho, o Véu enfraquece. Nem o Véu consegue esquecer uma criança que desenha o pai.', rarity: 'rare' },
         { id: 'lore_055', chapter: 'perdao', floor: 9, category: 'history', source: { type: 'diary' }, title: 'O Eco do Alvorecer', text: 'Mesmo na escuridão total, o instinto humano busca a luz. O “Eco do Alvorecer” é o nome da esperança coletiva que enfraquece o Véu. Não é magia nem fé: é biologia. O Véu devora memória, mas não devora instinto. Krevathorn sobreviveu cem anos porque, no fundo do abismo, sempre havia alguém esperando. O Eco nunca para. Só muda de pessoa.', rarity: 'epic' },
 
         // ─── Piso 10 · B1 · O Abismo ───
         { id: 'lore_056', chapter: 'pacto', floor: 10, category: 'history', source: { type: 'boss', floor: 10 }, title: 'A Deusa Sem Nome', text: 'O Véu não foi criado pelo pacto de Aldric. Foi criado por uma deusa anterior a ele — uma deusa cujo nome ninguém lembra, porque o próprio Véu a devorou quando nasceu. Ela abençoou o vale, fez as colheitas crescerem, fez as crianças nascerem saudáveis. O preço era a memória de quem a adorava. Quando o primeiro rei esqueceu o nome dela, ela deixou de existir. O que sobrou foi o Véu: a deusa tentando lembrar de si mesma.', rarity: 'epic' },
         { id: 'lore_057', chapter: 'pedacos', floor: 10, category: 'monsters', source: { type: 'boss', floor: 10 }, title: 'Faro, o Cão de Caça', text: 'Eiran tinha um cão chamado Faro. Grande, marrom, dormia aos pés da cama do príncipe e latia para qualquer som estranho. Na noite do pacto, latiu por três horas. Ninguém foi ver. Quando o Véu caiu, Faro estava no jardim, farejando o chão. Virou o primeiro enxame de besouros de ossos. Hoje ainda fareja no B9. Se você disser “Faro”, ele para por um instante. E nesse instante você vê que ele ainda é um cão — e que ainda espera o príncipe voltar.', rarity: 'uncommon' },
         { id: 'lore_058', chapter: 'pedacos', floor: 10, category: 'npcs', source: { type: 'npc', floor: 10, npc: 'eiran' }, title: 'Os Três Pedaços', text: 'Seraphina, Dorian e Vael não são quem dizem ser. Cada um carrega uma parte da alma que Aldric deixou para trás ao assinar o pacto: a coragem, a pragmática, a visão. Não sabem. Não lembram. Mas, quando estão juntos, se completam. A coragem sem a pragmática é imprudência; a pragmática sem a visão é crueldade; a visão sem a coragem é paralisia. Quando a Chave percebe isso, os três choram. E o Véu enfraquece.', rarity: 'legendary' },
-        { id: 'lore_059', chapter: 'pedacos', floor: 10, category: 'history', source: { type: 'npc', floor: 10, npc: 'vael' }, title: 'A Memória da Chave', text: 'Toda Chave carrega uma memória que o Véu não consegue digerir. Não é uma memória grande: não é um amor épico, nem uma perda trágica. É pequena. A primeira vez que alguém segurou sua mão. O cheiro do pão da infância. A voz da sua mãe dizendo seu nome. O Véu só devora histórias. Sensações não têm peso narrativo. É por isso que a Chave é a Chave — e é por isso que nenhuma Chave sabe explicar por quê.', rarity: 'legendary' },
+        { id: 'lore_059', chapter: 'pedacos', floor: 10, category: 'history', source: { type: 'npc', floor: 9, npc: 'vael' }, title: 'A Memória da Chave', text: 'Toda Chave carrega uma memória que o Véu não consegue digerir. Não é uma memória grande: não é um amor épico, nem uma perda trágica. É pequena. A primeira vez que alguém segurou sua mão. O cheiro do pão da infância. A voz da sua mãe dizendo seu nome. O Véu só devora histórias. Sensações não têm peso narrativo. É por isso que a Chave é a Chave — e é por isso que nenhuma Chave sabe explicar por quê.', rarity: 'legendary' },
         { id: 'lore_060', chapter: 'queda', floor: 10, category: 'history', source: { type: 'secret', floor: 10 }, title: 'O Primeiro Abismo', text: 'Krevathorn não foi o primeiro reino esquecido. Foi o quarto. Antes vieram Aethelgard, Morvain e Serath-Kai. Todos fizeram pactos com o Véu. Todos foram esquecidos. Só Serath-Kai escolheu o perdão, e o Véu recuou — mas voltou séculos depois, quando Krevathorn fez o mesmo pacto. O Véu é paciente. Ele tem todos os tempos. E aprende com cada reino que devora.', rarity: 'epic' },
         { id: 'lore_061', chapter: 'perdao', floor: 10, category: 'monsters', source: { type: 'elite', floor: 10 }, title: 'O Rei Que Não Lembra', text: 'O Guardião Final não é o único chefe do abismo: é o último. Antes dele vêm dez outros — reis, generais e sábios que caíram na noite do pacto. Aldric é o único que foi transformado por escolha. Depois de perceber o que fizera, pediu ao Véu que o fizesse carcereiro. Não para punir os outros. Para punir a si mesmo. Queria guardar o filho para sempre sem poder tocá-lo. O Véu aceitou. Era o pedido mais cruel que um pai podia fazer.', rarity: 'epic' },
         { id: 'lore_062', chapter: 'pacto', floor: 10, category: 'monsters', source: { type: 'elite', floor: 10 }, title: 'O Coração do Véu', text: 'Eiran é o coração do Véu. Não por escolha nem maldição: por ancoragem. Quando o Véu tomou a memória de Krevathorn, precisava de um ponto fixo onde a memória pudesse existir sem se dissolver. Eiran era o único curado pela magia do pacto — o único que pertencia tanto aos vivos quanto aos esquecidos. Enquanto estiver vivo e conectado, o Véu existe. Se for liberto, o Véu morre. Se for perdoado, o Véu se transforma. Eiran sabe disso. Por isso sussurra para os viajantes não descerem.', rarity: 'legendary' },
@@ -15255,7 +15298,8 @@ function _updateWorldSim() {
         }
     }
     DifficultySystem.updateDDA();
-    if (!currentEvent && !_secretRoom && gameTime % CONFIG.EVENT_SPAWN_INTERVAL === 0 && SeedSystem.random() < CONFIG.EVENT_SPAWN_CHANCE) {
+    const eventsEnabled = !_secretRoom && !window.TutorialSystem?.active;
+    if (eventsEnabled && !currentEvent && gameTime % CONFIG.EVENT_SPAWN_INTERVAL === 0 && SeedSystem.random() < CONFIG.EVENT_SPAWN_CHANCE) {
         const eventType = getWeightedEventType(dungeonLevel);
         currentEvent = new ActiveEvent(eventType);
         if (window.SND) SND.playEvent(); addLog(window._L ? _L(currentEvent.nameKey, currentEvent.name) : currentEvent.name);
@@ -15263,7 +15307,7 @@ function _updateWorldSim() {
         else if (eventType === 'bossRush') { for (let i = 0; i < 3; i++) { const pos = map.getSafeSpawn(300); entities.push(new Enemy(pos.x, pos.y, true)); } }
         else if (eventType === 'secretPortal') { _spawnSecretPortal(); }
     }
-    if(currentEvent && !_secretRoom) { if(!currentEvent.update()) { currentEvent = null; addLog(window.I18n ? I18n.t('log.eventEnded') : 'Evento terminado!'); } }
+    if(eventsEnabled && currentEvent) { if(!currentEvent.update()) { currentEvent = null; addLog(window.I18n ? I18n.t('log.eventEnded') : 'Evento terminado!'); } }
 
     _updateWeather();
 }
@@ -15785,7 +15829,7 @@ function _updateEntitySimulation() {
     if (typeof _updateBloodAltar === 'function') _updateBloodAltar();
     PetRescue.update(); // pet à espera: abre o painel ao se aproximar (câmara limpa)
     if (window.RelicSystem) RelicSystem.update(player);
-    if (gameTime % CONFIG.HAZARD_SPAWN_INTERVAL === 0 && _ambientHazardCount() < CONFIG.HAZARD_MAX_COUNT) map.spawnHazard();
+    if (!TutorialSystem.active && gameTime % CONFIG.HAZARD_SPAWN_INTERVAL === 0 && _ambientHazardCount() < CONFIG.HAZARD_MAX_COUNT) map.spawnHazard();
     if (window.NPCSystem) {
         NPCSystem.update();
         if (window.SceneDirector) SceneDirector.update();
@@ -15802,6 +15846,7 @@ function _updateEntitySimulation() {
     for (let i = entities.length - 1; i >= 0; i--) {
         if (!entities[i].alive && entities[i] !== player) {
             const deadEnt = entities[i];
+            if (deadEnt._isTutorialDummy) { entities.splice(i, 1); continue; }
             if (!deadEnt.isB) dungeonKills++;
             if (window.Bestiary && deadEnt.enemyType) Bestiary.discover(deadEnt.elite && (deadEnt.enemyType === 'melee' || deadEnt.enemyType === 'ranged') ? ('elite_' + deadEnt.enemyType) : deadEnt.enemyType);
             entities.splice(i, 1);
@@ -17027,7 +17072,8 @@ const EchoBells = {
         room.bell = spot;
     },
     onDash(hero, x, y) {
-        const bell = this.current();
+        const training = TutorialSystem.active;
+        const bell = training ? TutorialSystem._practiceBell : this.current();
         if (!bell || bell.rung || hero !== player || !hero.alive || _transitioning || gameState !== 'PLAYING') return;
         // Distância ao trecho realmente percorrido, já encurtado pelas paredes.
         const vx = hero.x - x, vy = hero.y - y, len2 = vx * vx + vy * vy;
@@ -17036,6 +17082,11 @@ const EchoBells = {
         if (Math.hypot(bell.x - x - t * vx, bell.y - y - t * vy) > this.radius) return;
         bell.rung = true;
         bell.rungAt = gameTime;
+        if (training) {
+            this.chime(1);
+            TutorialSystem._dodged = true;
+            return;
+        }
         _storyRoom.bells |= 1 << _storyRoom.i;
         const mask = _storyRoom.bells;
         bell.count = (mask & 1) + ((mask >> 1) & 1) + ((mask >> 2) & 1) + ((mask >> 3) & 1);
@@ -17051,7 +17102,10 @@ const EchoBells = {
             hero.currency += this.reward;
             Statistics.data.totalCurrencyEarned += this.reward;
         }
-        const tone = [294, 349, 440, 587][bell.count - 1];
+        this.chime(bell.count);
+    },
+    chime(count) {
+        const tone = [294, 349, 440, 587][count - 1];
         SND.play(tone, 'sine', 1.25, 0.14);
         SND.play(tone * 2.76, 'sine', 0.42, 0.055);
         SND.play(tone / 2, 'triangle', 1.7, 0.065);
@@ -17459,7 +17513,10 @@ function _updateEnemySpawning() {
 }
 
 function _updateCameraAndHUD() {
-    const tx = player ? player.x - width/2 : 0, ty = player ? player.y - height/2 : 0;
+    // Deixe o centro da área de treino livre para o sino e o alvo.
+    const side = TutorialSystem.active && width > height && width >= 620;
+    const tx = player ? player.x - width/2 - (side ? TutorialSystem._cardWidth() / 2 : 0) : 0;
+    const ty = player ? player.y - height/2 - (TutorialSystem.active && !side ? height * 0.09 : 0) : 0;
     camX += (tx - camX) * CONFIG.CAMERA_LERP; camY += (ty - camY) * CONFIG.CAMERA_LERP;
     // Prende a câmera nas bordas do mapa (mapa em px de mundo = tiles * TILE_SIZE): sem isso,
     // encostar na borda mostrava até ~40% de tela preta. Mapa menor que a tela fica centralizado.
@@ -18104,7 +18161,7 @@ function _drawWorldLayer() {
     }
     chests.forEach(c => { if(c.x > vL && c.x < vR && c.y > vT && c.y < vB) { drawGroundShadow(wctx, c.x, c.y, 16, camX, camY); c.draw(wctx, camX, camY); } });
     if (typeof _drawBloodAltar === 'function') _drawBloodAltar(wctx);
-    const bell = EchoBells.current();
+    const bell = TutorialSystem.active ? TutorialSystem._practiceBell : EchoBells.current();
     if (bell) _drawEchoBell(wctx, bell, camX, camY);
     PetRescue.draw(wctx, camX, camY); // pets à espera (selados ou ativos), na mesma camada dos baús
     pickups.forEach(p => { if(p.x > vL && p.x < vR && p.y > vT && p.y < vB) { drawGroundShadow(wctx, p.x, p.y, 7, camX, camY); p.draw(wctx, camX, camY); } });
@@ -18466,8 +18523,10 @@ function _drawScreenSpaceHUD() {
     const _npcOpen = (gameState === 'PLAYING' && typeof NPCInteractionPanel !== 'undefined' && NPCInteractionPanel.visible);
     if (document.body) document.body.classList.toggle('npc-dialog-open', _npcOpen);
     if (!_npcOpen) {
-        _drawNavArrows(ctx);
-        Input.drawJoystick(ctx, Input.left, "left"); Input.drawJoystick(ctx, Input.right, "right");
+        const controls = TutorialSystem.active && TutorialSystem._controls;
+        if (!controls) _drawNavArrows(ctx);
+        if (!controls || controls.move) Input.drawJoystick(ctx, Input.left, "left");
+        if (!controls || controls.shoot) Input.drawJoystick(ctx, Input.right, "right");
     }
     if (!_anyPanelOpen()) Debug.time('postfx', () => ScreenEffects.drawPostProcess(ctx));
     // Por tempo simulado: evita redesenho em telas de 120 Hz e não perde a
@@ -19433,6 +19492,7 @@ const PauseSystem = {
             self.resume();
             Debug.safe(() => _recordAbyssProgress(), 'abyssRecordQuit');
             if (typeof SaveSystem !== 'undefined') Debug.safe(() => SaveSystem.save(), 'autosaveQuitToMenu');
+            if (window.TutorialSystem?.active) TutorialSystem._cancelTraining();
             gameState = 'START';
             // Sair para o menu: efeitos de tela e transição da run não sobram para a próxima
             if (typeof ScreenEffects !== 'undefined') ScreenEffects.resetVisual();
@@ -20245,7 +20305,10 @@ function V(c, d, o) {
     }
     out.connect(d);
     os.start(o.t); os.stop(o.t + o.dur + 0.05);
-    os.onended = () => { try { os.disconnect(); g.disconnect(); } catch (e) {} };
+    os.onended = () => {
+        if (o.onEnd) o.onEnd();
+        try { os.disconnect(); g.disconnect(); } catch (e) {}
+    };
 }
 // Ruído filtrado. O envelope fica dentro do buffer (sem automação de ganho sobre a
 // fonte): com automação, a Chrome gerava picos isolados de até 0.48 nos hi-hats.
@@ -20474,6 +20537,29 @@ const DUN_B = mk({
     hits: (bar, sb) => (sb === 0 && bar % 4 === 0 ? [['kick', 0.22]] : []),
     kf: 70, kf2: 40, kd: 0.5
 });
+
+// Treino em ré menor. O piano sustenta a valsa e a flauta responde
+// aos quatro toques da torre. Na repetição, a flauta desce uma oitava.
+const LESSON_BELLS = [294, 349, 440, 587];
+const LESSON_BARS = [
+    // baixo, duas notas de piano, resposta da flauta
+    [38, 57, 65,  0], [34, 53, 62, 69], [41, 57, 60, 67], [36, 55, 64, 64],
+    [38, 57, 65,  0], [43, 58, 62, 70], [45, 57, 61, 69], [38, 57, 65, 62]
+];
+function stepLesson(tr, s, t) {
+    const c = tr.c, d = tr.out, sd = tr.stepDur;
+    OPEN = 1;
+    const bar = Math.floor(s / 12) % 8, tick = s % 12;
+    const [bass, lower, upper, answer] = LESSON_BARS[bar];
+    if (tick === 0) bassSub(c, d, bass, t, 11 * sd, 0.105);
+    if (tick === 4 || tick === 8) piano(c, d, tick === 4 ? lower : upper, t, sd * 6, 0.068);
+    if (!answer && tick % 3 === 0) {
+        FM(c, d, { f: LESSON_BELLS[tick / 3], ratio: 2.01, index: 0.24,
+            t, dur: sd * 8, vol: 0.12, a: 0.012 });
+    } else if (answer && tick === 2) {
+        flute(c, d, answer - (Math.floor(s / 96) % 2) * 12, t, sd * 8, 0.048);
+    }
+}
 
 // ----- Masmorra C, D e E (novas) -----
 const MEL_C = [
@@ -20856,6 +20942,7 @@ function bossKey(n) { return 'boss' + n; }
 // limite -4/+6 dB, chefes +1 dB; pico medido no padrão <= -12.9 dBFS nos 6 s iniciais (crescendos dos
 // chefes podem passar ~1-2 dB; o limiter do master segura). Medição: renders de 6 s.
 const TRK = {
+    tutorial:{ name: 'Os sinos da torre', bpm: 78, gain: [0.285, 0.285, 0.285], step: stepLesson },
     dungeonA:{ name: 'Masmorra A (marcial)', bpm: 100, gain: [0.216, 0.213, 0.218], send: 0.3, step: stepSong, P: DUN_A },
     dungeonB:{ name: 'Masmorra B (misteriosa)', bpm: 66, gain: [0.164, 0.164, 0.173], send: 0.35, step: stepSong, P: DUN_B },
     dungeonC:{ name: 'Masmorra C (dançante)', bpm: 116, gain: [0.525, 0.499, 0.483], send: 0.3, step: stepSong, P: DUN_C },
@@ -21164,8 +21251,12 @@ const SFX_NEW = {
         C = ctx; BUS = musicBus; SFXBUS = sfxBus;
         if (!timerId) timerId = setTimeout(pump, 25);
     }
-    // Só toca em jogo ativo e sem painel aberto (regra atual do jogo).
+    // A abertura pode tocar antes da partida, mas só enquanto estiver visível.
+    function opening() {
+        return typeof gameState !== 'undefined' && gameState === 'START' && window.OpeningSystem?.visible;
+    }
     function gateOpen() {
+        if (biomeOverride === 'dungeonB' && opening()) return true;
         return typeof gameState !== 'undefined' && gameState === 'PLAYING' &&
             !(typeof _anyPanelOpen === 'function' && _anyPanelOpen());
     }
@@ -21173,6 +21264,8 @@ const SFX_NEW = {
     function poolBiome(biome) { return BIOMES[biome] ? biome : 'dungeon'; }
     function desired() {
         if (bossOn) return { key: bossKeyNow, tier: bossPhase === 2 ? 3 : 1 };
+        if (biomeOverride === 'dungeonB' && opening()) return { key: 'dungeonB', tier: 1 };
+        if (window.TutorialSystem?.active) return { key: 'tutorial', tier: 1 };
         const biome = biomeOverride || (typeof BiomeSystem !== 'undefined' && BiomeSystem.currentBiome) || 'dungeon';
         const floor = typeof dungeonLevel === 'number' ? dungeonLevel : 1;
         const r = pickTrack(poolBiome(biome), floor);
@@ -21278,9 +21371,23 @@ const SFX_NEW = {
     // Teto único (ver AUDIO_VOICE_CAP): prio=true passa até CAP + margem; os demais param no CAP.
     function canVoice(prio) { return voices < AUDIO_VOICE_CAP + (prio ? AUDIO_VOICE_PRIO_MARGIN : 0); }
     function addVoice(delta) { voices = Math.max(0, voices + delta); }
+    // O relógio de áudio agenda o intervalo entre as notas. Cada uma
+    // libera sua vaga só ao terminar, inclusive se o áudio for suspenso.
+    function lesson(step) {
+        if (!C || !SFXBUS) return;
+        const t = C.currentTime + 0.01;
+        for (let i = 0; i < 2 && canVoice(false); i++) {
+            const f = i && (step & 3) === 3 ? 880 : LESSON_BELLS[(step + i) & 3];
+            V(C, SFXBUS, { f,
+                t: t + 0.115 * i, dur: i ? 0.48 : 0.28, a: 0.008,
+                vol: i ? 0.18 : 0.14, onEnd: () => addVoice(-1) });
+            addVoice(1);
+        }
+    }
     function playLayer(name, dur, prio, arg) {
-        if (!C || !SFXBUS || !SFX_NEW[name] || !canVoice(prio)) return false;
-        const gn = C.createGain(); gn.gain.value = rnd(0.08); gn.connect(SFXBUS);
+        const bus = name === 'cinemaPad' ? BUS : SFXBUS;
+        if (!C || !bus || !SFX_NEW[name] || !canVoice(prio)) return false;
+        const gn = C.createGain(); gn.gain.value = rnd(0.08); gn.connect(bus);
         SFX_NEW[name](C, gn, C.currentTime + 0.02, rnd(REPEAT_SFX.has(name) ? 0.065 : 0.04), arg);
         // Conta a voz só depois de montar o grafo: se SFX_NEW lançar, não vaza vaga (como em SND.play).
         addVoice(1);
@@ -21329,7 +21436,7 @@ const SFX_NEW = {
         V(c, d, { type: 'triangle', f: 260 * k, f2: 160 * k, t, dur: 0.05, vol: 0.1, lp: 900, a: 0.002 });
     };
     return {
-        noise: N, init, start, stop, bossStart, bossPhase2, bossEnd, playLayer, canVoice, addVoice, status, renderTrack, biomes: BIOMES
+        noise: N, init, start, stop, bossStart, bossPhase2, bossEnd, playLayer, lesson, canVoice, addVoice, status, renderTrack, biomes: BIOMES
     };
 })();
 
@@ -21452,6 +21559,8 @@ window.SND = {
             // forever and a blur fires during load, which wedged the game and the
             // audio muted for good in both variants tried (poll and event).
             document.addEventListener('visibilitychange', _applyAudioPause);
+            // A primeira aplicação das preferências pode preceder a criação dos barramentos.
+            if (window.GameSettings) this.applySettings(GameSettings);
             MusicEngine.init(this.ctx, this.musicGain, this.sfxGain);
         }, 'audioInit');
     },
@@ -21627,6 +21736,10 @@ window.SND = {
     playPerfectDodge() { MusicEngine.playLayer('perfectDodge', 0.5, true); Vibrate.trigger('dodge'); },
     playOverheat() { MusicEngine.playLayer('overheat', 0.4); },
     playComboNote(n) { if (n >= 2) MusicEngine.playLayer('comboNote', 0.42, false, n); },
+    playLesson(step) {
+        if (!this.ctx || (window.GameSettings && (!GameSettings.sfxEnabled || GameSettings.sfxVolume === 0))) return;
+        MusicEngine.lesson(step);
+    },
     playComboTier(tier) { MusicEngine.playLayer('comboNote', 0.5, false, 4 + (tier | 0) * 2); },
     playOverdrive() { MusicEngine.playLayer('overdrive', 0.9, true); this._duckMusic(); Vibrate.trigger('levelUp'); },
     playStagger() { MusicEngine.playLayer('stagger', 0.85, true); this._duckMusic(); Vibrate.trigger('boss'); },
@@ -21697,6 +21810,8 @@ window.SND = {
         }
         const musicVol = settings.musicEnabled ? 1.0 : 0;
         if (this._masterMusicGain) {
+            // Silenciar durante o retorno do ducking também cancela a rampa pendente.
+            if (!settings.musicEnabled) this._masterMusicGain.gain.cancelScheduledValues(this.ctx.currentTime);
             this._masterMusicGain.gain.setValueAtTime(musicVol, this.ctx.currentTime);
         }
         // Ambiente: toca se música OU efeitos estiverem ligados (volume base settings.ambient, inalterado)
@@ -21710,7 +21825,11 @@ window.SND = {
         }
     },
     // Música: motor por dados (MusicEngine). Mesma API pública para o resto do jogo.
-    startMusic(mode) { if (this.ctx) MusicEngine.start(mode && mode !== 'boss' ? mode : null); },
+    startMusic(mode) {
+        // A abertura pode solicitar a faixa antes do primeiro gesto.
+        // O agendador só nasce em init() e stop() cancela a solicitação.
+        if (this.ctx || mode === 'dungeonB') MusicEngine.start(mode && mode !== 'boss' ? mode : null);
+    },
     startBossMusic(bpKey) { if (this.ctx) MusicEngine.bossStart(bpKey); },
     startBossPhase2() { if (this.ctx) MusicEngine.bossPhase2(); },
     stopMusic() { MusicEngine.stop(); },
@@ -22139,8 +22258,12 @@ window.SND = {
         MusicEngine.playLayer('cinemaSting', 1.45, true, kind || 'opening');
     },
     playCinemaPad(mood) {
+        if (mood === 'opening' && typeof gameState !== 'undefined' && gameState === 'START' && window.OpeningSystem?.visible) {
+            this.startMusic('dungeonB');
+            return;
+        }
         if (!this.ctx || (window.GameSettings && !GameSettings.musicEnabled)) return;
-        MusicEngine.playLayer('cinemaPad', 2.9, false, mood || 'opening');
+        MusicEngine.playLayer('cinemaPad', 3.3, false, mood || 'opening');
     },
 
 
@@ -23633,7 +23756,7 @@ const RunObjectiveSystem = {
         const pool = RUN_OBJECTIVES.slice();
         this.current = pool[Math.floor(SeedSystem.random() * pool.length)];
         this.target = this.current.target || 1;
-        if (typeof addLog === 'function') addLog((window.I18n ? I18n.t('log.objectiveStart') : ' Objetivo da run: ') + this.current.icon + ' ' + (window._L ? _L(this.current.nameKey, this.current.name) : this.current.name) + ' — ' + (window._L ? _L(this.current.descKey, this.current.desc) : this.current.desc) + '.');
+        if (!window.TutorialSystem?.active && typeof addLog === 'function') addLog((window.I18n ? I18n.t('log.objectiveStart') : ' Objetivo da run: ') + this.current.icon + ' ' + (window._L ? _L(this.current.nameKey, this.current.name) : this.current.name) + ' — ' + (window._L ? _L(this.current.descKey, this.current.desc) : this.current.desc) + '.');
         this.syncHUD();
     },
 
@@ -25171,7 +25294,8 @@ const NarrativeSystem = {
     // Pool determinístico: primeiro a fonte exata do piso; depois qualquer
     // fragmento do piso; depois a fonte em outro piso; por fim o pool global.
     _pool(type, floor) {
-        const undiscovered = CONFIG.LORE_FRAGMENTS.filter(f => !this.discovered[f.id]);
+        const undiscovered = CONFIG.LORE_FRAGMENTS.filter(f => !this.discovered[f.id] &&
+            (floor == null || f.source?.type !== 'npc' || f.source.floor <= floor));
         if (!undiscovered.length) return [];
         const bySource = undiscovered.filter(f => f.source && f.source.type === type && (floor == null || f.source.floor === floor));
         if (bySource.length) return bySource;
@@ -25218,9 +25342,13 @@ const NarrativeSystem = {
         opts = opts || {};
         const floor = opts.floor != null ? opts.floor : this._currentFloor();
         let pool = CONFIG.LORE_FRAGMENTS.filter(f => !this.discovered[f.id] && f.source && f.source.type === type);
-        if (opts.npc) pool = pool.filter(f => f.source.npc === opts.npc);
+        // O piso de leitura no diário pode ser diferente do encontro que revela
+        // o fragmento. Repetir uma conversa nunca adianta a próxima revelação.
+        if (type === 'npc') {
+            pool = pool.filter(f => f.source.floor === floor && f.source.npc === opts.npc);
+        }
         if (opts.ending) pool = pool.filter(f => f.source.ending === opts.ending || f.source.ending === 'any');
-        if (floor != null && type !== 'ending' && type !== 'diary') {
+        if (floor != null && type !== 'npc' && type !== 'ending' && type !== 'diary') {
             const exact = pool.filter(f => f.floor === floor);
             if (exact.length) pool = exact;
         }
@@ -25625,8 +25753,18 @@ const MemoryEchoSystem = {
     _bound: false,
     _returnFocus: null,
     FLOOR_FRAGS: {
-        1: 'lore_001', 2: 'lore_057', 3: 'lore_037', 4: 'lore_038', 5: 'lore_011',
-        6: 'lore_056', 7: 'lore_022', 8: 'lore_054', 9: 'lore_021', 10: 'lore_052'
+        1: 'lore_001', 2: 'lore_002', 3: 'lore_023', 4: 'lore_013', 5: 'lore_011',
+        6: 'lore_018', 7: 'lore_022', 8: 'lore_017', 9: 'lore_021', 10: 'lore_052'
+    },
+
+    _fragmentFor(e) {
+        // Para NPCs vale o piso do encontro, que pode diferir da página do diário.
+        const available = f => {
+            const floor = f.source?.type === 'npc' ? f.source.floor : f.floor;
+            return floor != null && floor <= e.floor && !NarrativeSystem.isDiscovered(f.id);
+        };
+        return CONFIG.LORE_FRAGMENTS.find(f => f.id === e.fragId && available(f))
+            || CONFIG.LORE_FRAGMENTS.find(f => f.floor === e.floor && available(f));
     },
 
     _hash(a, b) {
@@ -25762,15 +25900,9 @@ const MemoryEchoSystem = {
         // Desbloqueia fragmento ligado ou outro inédito do andar
         let unlockedTitle = '';
         if (typeof NarrativeSystem !== 'undefined') {
-            let got = NarrativeSystem.discover(e.fragId);
-            let unlockedId = got ? e.fragId : null;
-            if (!got && window.CONFIG) {
-                const alt = CONFIG.LORE_FRAGMENTS.find(f => f.floor === e.floor && !NarrativeSystem.isDiscovered(f.id));
-                if (alt && NarrativeSystem.discover(alt.id)) unlockedId = alt.id;
-            }
-            if (unlockedId && window.CONFIG) {
-                const fr = CONFIG.LORE_FRAGMENTS.find(f => f.id === unlockedId);
-                if (fr) unlockedTitle = typeof _loreLocalized === 'function' ? _loreLocalized(fr, 'title') : fr.title;
+            const fr = this._fragmentFor(e);
+            if (fr && NarrativeSystem.discover(fr.id)) {
+                unlockedTitle = typeof _loreLocalized === 'function' ? _loreLocalized(fr, 'title') : fr.title;
                 NarrativeSystem.save();
             }
         }
@@ -33544,6 +33676,12 @@ if(this.shield>0){this.shield-=finalDmg;if(this.shield<=0){if(this.shield<0){thi
             if (EndingSystem.interceptDeath(this)) return;
         }
         if(this.hp <= 0) {
+            // Um alvo de treino não concede saque nem conta para a câmara.
+            if (this._isTutorialDummy) {
+                this.alive = false;
+                ScreenEffects._addRing(this.x, this.y, '#ffda82', 32, 15, 2, 0);
+                return;
+            }
             const _overkill = this.hp < 0 ? -this.hp : 0;
             this.alive = false; if (this === player) this.hp = 0; DeathAnimations.createDeathAnimation(this); if(this.onDeath) this.onDeath(source, m);
             // Chefe do andar: registra a morte no próprio caminho de morte, para o prêmio do andar
@@ -34153,6 +34291,14 @@ class Enemy extends Entity {
     }
     update(p, m) {
         if(this.frozen > 0) return;
+        if(this._isTutorialDummy) {
+            this.angle = Math.atan2(p.y - this.y, p.x - this.x);
+            if (Math.hypot(this.x - p.x, this.y - p.y) > 112 || !TutorialSystem._clearPath(this.x, this.y)) {
+                const spot = TutorialSystem._practiceSpot(52, 0);
+                this.x = spot.x; this.y = spot.y;
+            }
+            return;
+        }
         if (this._patrol) {
             this._patrolMoving = false;
             if (this.attackAnim > 0) this.attackAnim--;
@@ -39406,6 +39552,10 @@ class Pet {
         return floorMult * bondMult * stgMult * campMult * this._synMult();
     }
 
+    _canTarget(e) {
+        return e && e.alive && e !== player && !e._isTutorialDummy && (e instanceof Enemy || e.isEnemy || e.isB);
+    }
+
     _trampleAround(m, mult) {
         if (!this.mounted || !player) return false;
         const r = (this.radius + 26) * (mult > 1 ? 1.25 : 1);
@@ -39414,7 +39564,7 @@ class Pet {
         let hit = false;
         for (let i = 0; i < entities.length; i++) {
             const e = entities[i];
-            if (!e || !e.alive || e === player || !(e instanceof Enemy || e.isEnemy || e.isB)) continue;
+            if (!this._canTarget(e)) continue;
             const dx = e.x - player.x, dy = e.y - player.y;
             if (dx * dx + dy * dy > rSq) continue;
             if (m && !hasLineOfSight(m, player.x, player.y, e.x, e.y)) continue;
@@ -39465,7 +39615,7 @@ class Pet {
         const rSq = maxRange * maxRange;
         for (let i = 0; i < entities.length; i++) {
             const e = entities[i];
-            if (!e || !e.alive || e === player || !(e instanceof Enemy || e.isEnemy || e.isB)) continue;
+            if (!this._canTarget(e)) continue;
             const dx = e.x - this.x, dy = e.y - this.y;
             const dSq = dx * dx + dy * dy;
             if (dSq > rSq) continue;
@@ -39491,7 +39641,7 @@ class Pet {
         let hitAny = false;
         for (let i = 0; i < entities.length; i++) {
             const e = entities[i];
-            if (!e || !e.alive || e === player || !(e instanceof Enemy || e.isEnemy || e.isB)) continue;
+            if (!this._canTarget(e)) continue;
             const dx = e.x - this.x, dy = e.y - this.y;
             if (dx * dx + dy * dy > rSq) continue;
             let da = Math.atan2(dy, dx) - aimA;
@@ -39581,7 +39731,7 @@ class Pet {
             let hit = false;
             for (let i = 0; i < entities.length; i++) {
                 const e = entities[i];
-                if (!e || !e.alive || e === player || !(e instanceof Enemy || e.isEnemy || e.isB)) continue;
+                if (!this._canTarget(e)) continue;
                 const dx = e.x - this.x, dy = e.y - this.y;
                 if (dx * dx + dy * dy > rSq) continue;
                 if (m && !hasLineOfSight(m, this.x, this.y, e.x, e.y)) continue;
@@ -39715,7 +39865,7 @@ class Pet {
             PetSystem._wolfOdCritT = 240;
             for (let i = 0; i < entities.length; i++) {
                 const e = entities[i];
-                if (e && e.alive && e !== player && (e.isEnemy || e instanceof Enemy || e.isB) && (!m || hasLineOfSight(m, this.x, this.y, e.x, e.y))) {
+                if (this._canTarget(e) && (!m || hasLineOfSight(m, this.x, this.y, e.x, e.y))) {
                     e._petMarkT = Math.max(e._petMarkT || 0, 240);
                 }
             }
@@ -41548,7 +41698,7 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
             if (typeof PetSystem !== 'undefined' && PetSystem.onPlayerDodge) PetSystem.onPlayerDodge(this, _origX, _origY);
             Vibrate.trigger('dodge');
             this.stealth = 20;
-            DamageNumbers.add(this.x, this.y, window.I18n ? I18n.t('hud.dash') : 'DASH!', 'heal');
+            if (!TutorialSystem.active) DamageNumbers.add(this.x, this.y, window.I18n ? I18n.t('hud.dash') : 'DASH!', 'heal');
             if (typeof triggerCamZoom === 'function') triggerCamZoom(0.04, 12);
             if (typeof spawnParticles !== 'undefined') {
                 spawnParticles(this.x, this.y, '#55ffaa', 8, 4);
@@ -42171,7 +42321,8 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
 
         const joystickMagSq = sx*sx + sy*sy;
         const deadzoneSq = CONFIG.JOYSTICK_DEADZONE * CONFIG.JOYSTICK_DEADZONE;
-        if(joystickMagSq > deadzoneSq && this.scd <= 0 && !this.overheated) {
+        if(joystickMagSq > deadzoneSq && this.scd <= 0 && !this.overheated &&
+            (!TutorialSystem.active || TutorialSystem._controls?.shoot)) {
             // Superaquecido trava o disparo até a barra zerar (equilíbrio mantido como sempre foi).
             // O rótulo "SUPERAQUECIDO" na HUD e o aviso no log existem só para a trava não parecer
             // travamento do jogo, que era o que ela parecia antes.
@@ -44278,6 +44429,7 @@ const FLOOR_SCENES = [
     { who: 'seraphina', text: { pt: 'Você não devia ter descido.', en: 'You should not have come down.', es: 'No deberías haber bajado.' } },
     { who: 'seraphina', text: { pt: 'Não é ameaça. É aviso. Todo mundo que desce acha que sabe o que procura. Ninguém sabe.', en: 'It is not a threat. It is a warning. Everyone who descends thinks they know what they seek. Nobody knows.', es: 'No es una amenaza. Es un aviso. Todos los que descienden creen saber qué buscan. Nadie lo sabe.' } },
     { who: 'seraphina', text: { pt: 'Eu sou Seraphina. Fui capitã da guarda de Krevathorn. Agora sou guia. Não é muito diferente — em ambos os casos, eu não consigo salvar todo mundo.', en: 'I am Seraphina. I was captain of the guard of Krevathorn. Now I am a guide. Not much different — in both cases, I cannot save everyone.', es: 'Soy Seraphina. Fui capitana de la guardia de Krevathorn. Ahora soy guía. No es muy diferente: en ambos casos, no puedo salvar a todos.' } },
+    { who: 'seraphina', text: { pt: 'Se ouvir uma menina chamando pelo pai, procure um sino. Ela amarrou fitas vermelhas nos quatro. Eu mesma cortei o pano.', en: 'If you hear a girl calling for her father, look for a bell. She tied red ribbons to all four. I cut the cloth myself.', es: 'Si oyes a una niña llamar a su padre, busca una campana. Ató cintas rojas a las cuatro. Yo misma corté la tela.' } },
     { who: 'seraphina', text: { pt: 'Regra um: não desça mais do que o necessário. Cada andar te custa uma lembrança. Você não sente agora. Vai sentir no fundo.', en: 'Rule one: do not descend farther than needed. Every floor costs you a memory. You do not feel it now. You will feel it at the bottom.', es: 'Regla uno: no desciendas más de lo necesario. Cada nivel te cuesta un recuerdo. No lo sientes ahora. Lo sentirás en el fondo.' } },
     { who: 'seraphina', text: { pt: 'Regra dois: não confie no mercador. Regra três: não confie no oráculo. Regra quatro: não confie em mim.', en: 'Rule two: do not trust the merchant. Rule three: do not trust the oracle. Rule four: do not trust me.', es: 'Regla dos: no confíes en el mercader. Regla tres: no confíes en el oráculo. Regla cuatro: no confíes en mí.' } }
   ],
@@ -44733,7 +44885,8 @@ const SceneDirector = {
         }
         // Fragmento de lore determinístico (pool de NPC do andar, F1).
         if (typeof NarrativeSystem !== 'undefined' && typeof NarrativeSystem.unlockFromSource === 'function') {
-            const npcKey = scene.npc === 'trio' ? 'eiran' : scene.npc;
+            // O fragmento da cena do trio nos Aposentos pertence a Dorian.
+            const npcKey = scene.npc === 'trio' ? 'dorian' : scene.npc;
             NarrativeSystem.unlockFromSource('npc', { floor: scene.floor, npc: npcKey });
             if (typeof NarrativeSystem.save === 'function') NarrativeSystem.save();
         }
@@ -46039,6 +46192,7 @@ var SettingsUI = {
         // Save where the player stopped so they can continue later
         Debug.safe(() => _recordAbyssProgress(), 'abyssRecordQuit');
         try { if (typeof SaveSystem !== 'undefined') SaveSystem.save(); } catch(e) {}
+        if (window.TutorialSystem?.active) TutorialSystem._cancelTraining();
         // Close whichever panel opened this button: the UIManager modal overlay
         // (Configuracoes in-game) and/or this SettingsUI panel - both must be
         // gone so the start screen is not left with an overlay on top.
@@ -47813,6 +47967,11 @@ window.SkillTreeUI = SkillTreeUI;
              const focusKey = isRefresh ? this._captureFocus(this.overlay) : null;
 
              this.currentPanel = panelId;
+             if (window.TutorialSystem && TutorialSystem.active) {
+                 const stage = TutorialSystem.currentStage?.id;
+                 if (stage === 'shop' && panelId === 'shop') TutorialSystem._shopOpened = true;
+                 if (stage === 'skilltree' && panelId === 'skills') TutorialSystem._skillTreeOpened = true;
+             }
              merchantActive = (panelId === 'shop');
              // Venda da bolsa (Inv3-2): só nas telas de loja e acampamento; a bolsa mantém o valor de quem a abriu
              if (panelId !== 'bag') Inventory.sellContext = (panelId === 'shop' || panelId === 'camp');
@@ -51102,14 +51261,15 @@ window.GameBootstrap = {
                 if (_nb > 0) addLog(I18n.t('log.buildAppliedPre') + _nb + I18n.t('log.buildAppliedPost'));
             }
             this._initModeSpecific(cls);
-            this._spawnInitialEntities(cls);
+            if (TutorialSystem.active) player.currency = 60;
+            if (!TutorialSystem.active || _storyRules()) this._spawnInitialEntities(cls);
             // Run nova começa sozinha (encontros aleatórios nas câmaras/Abismo), exceto se o jogador escolheu manualmente um favoritePet na coleção.
             if (typeof PetSystem !== 'undefined' && PetSystem.spawnFavorite) PetSystem.spawnFavorite();
             if (!_storyRules() && typeof PetRescue !== 'undefined' && PetRescue.placeAbyss) PetRescue.placeAbyss();
             this._startUI();
             if (window.RunObjectiveSystem) RunObjectiveSystem.start();
             // F2: cartão do Piso 1 + sussurro/profecia (aguardam overlays e fade).
-            if (window.FloorIntro) { FloorIntro.resetRun(); FloorIntro.request(dungeonLevel); }
+            if (window.FloorIntro) { FloorIntro.resetRun(); if (!TutorialSystem.active) FloorIntro.request(dungeonLevel); }
             if (window.WhisperSystem) { WhisperSystem.resetRun(); WhisperSystem.request(); }
             if (window.ProphecyScene) { ProphecyScene._triggeredThisRun = false; ProphecyScene.maybeTrigger(); }
             // F5: abertura do Abismo (uma vez por perfil; pula no diário).
@@ -51698,8 +51858,6 @@ const TutorialSystem = {
     ],
 
     // Full tutorial: quick stages + shop, skill tree, equipment, wrap-up.
-    // Tracking hooks (_shopOpened/_skillTreeOpened/_weaponPickedUp) already
-    // exist in init()/update() — these stages only define the flow.
     STAGES_FULL: [
         {
             id: 'welcome_quick',
@@ -51886,18 +52044,6 @@ const TutorialSystem = {
     // ============================================================
     init() {
         // Hook toggleShop to track objective
-        const origShop = window.toggleShop;
-        window.toggleShop = function() {
-            if(TutorialSystem.active) TutorialSystem._shopOpened = true;
-            if(origShop) origShop();
-        };
-        // Hook toggleSkillTree to track objective
-        const origTree = window.toggleSkillTree;
-        window.toggleSkillTree = function() {
-            if(TutorialSystem.active) TutorialSystem._skillTreeOpened = true;
-            if(origTree) origTree();
-        };
-        // Intercept startGame: prólogo antes do tutorial (F2.6).
         const origStart = window.startGame;
         window._originalStartGame = origStart || function(cls) { console.error('startGame not defined'); };
         window.startGame = function(cls) {
@@ -51982,8 +52128,16 @@ const TutorialSystem = {
     // ============================================================
     showPrompt(cls) {
         this._pendingClass = cls;
+        // Restaura o aviso inicial depois de abrir/fechar “Como jogar” no menu.
+        const quick = document.getElementById('tutorial-quick-btn'), full = document.getElementById('tutorial-full-btn');
+        if (quick) quick.onclick = () => this.startTutorial('quick');
+        if (full) full.onclick = () => this.startTutorial('full');
         const el = document.getElementById('tutorial-prompt');
         if(!el) { if(window._originalStartGame) window._originalStartGame(cls); return; }
+        el.querySelector('h2').textContent = _L('tutorial.promptHeading');
+        el.querySelector('p').textContent = _L('tutorial.promptText');
+        document.getElementById('tutorial-class-picker')?.remove();
+        document.getElementById('tutorial-close-btn').style.display = 'none';
         // Dim start screen behind the prompt
         const ss = document.getElementById('start-screen');
         if(ss) { ss.style.opacity = '0.15'; ss.style.pointerEvents = 'none'; }
@@ -52010,16 +52164,7 @@ const TutorialSystem = {
         if(window._originalStartGame) window._originalStartGame(cls);
         // Initialize stage-based control visibility
         this._updateStageUI();
-        // Remove all initial enemies  tutorial controls its own spawns
-        setTimeout(function() {
-            if(typeof entities !== 'undefined' && typeof player !== 'undefined') {
-                for(let i = entities.length - 1; i >= 0; i--) {
-                    if(entities[i] !== player) entities.splice(i, 1);
-                }
-            }
-            if(typeof bossActive !== 'undefined') bossActive = false;
-            if(typeof player !== 'undefined' && player) player.currency = 60;
-        }, 150);
+        this._announceStage();
     },
 
     skipTutorial(permanently) {
@@ -52043,20 +52188,33 @@ const TutorialSystem = {
         this._trainingDummy = null;
     },
 
-    _skipInGame() {
+    _cancelTraining() {
         this.active = false;
         this.suppressEnemySpawns = false;
+        this._practiceBell = null;
         this._removeTrainingDummy();
         this._showControls(true);
+    },
+
+    _leaveTraining() {
+        this._cancelTraining();
+        // As recargas do exercício não são um custo para a primeira luta.
+        if (player) {
+            player.dodgeCooldown = player.skillCooldown = player.techCooldown = 0;
+            player.overheated = false;
+            player.attackHeat = player.chainStep = player._dodgeBuffer = 0;
+        }
+        _floorStartTime = gameTime;
+        // A primeira leva da História pertence ao orçamento normal da câmara.
+        if (_storyRules() && _storyRoom) _storyRoom.t0 = gameTime;
+        else if (map && player) GameBootstrap._spawnInitialEntities(player.type);
+        if (window.FloorIntro) FloorIntro.request(dungeonLevel);
+    },
+
+    _skipInGame() {
+        this._leaveTraining();
         try { StorageManager.set('tutorial', { completed: false, skipped: true, skippedAt: Date.now() }); } catch(e) {}
         if(typeof addLog !== 'undefined') addLog(window.I18n ? I18n.t('log.tutorialSkipped') : 'Tutorial pulado. Boa sorte!');
-        // Spawn a few enemies since we suppressed them during tutorial
-        if(typeof map !== 'undefined' && map && typeof player !== 'undefined' && player) {
-            for(let i = 0; i < 4; i++) {
-                const sp = map.getSafeSpawn(CONFIG.ENEMY_SPAWN_MIN_DIST);
-                entities.push(new Enemy(sp.x, sp.y, false));
-            }
-        }
     },
 
     _resetState() {
@@ -52070,11 +52228,12 @@ const TutorialSystem = {
         this._weaponPickupRef = null; this._equipRespawns = 0;
         this._weaponDropSpawned = false;
         this._arrowPhase = 0;
-        this._dodged = false;
+        this._dodged = false; this._practiceBell = null;
         this._heatSeen = false; this._heatReached = false;
         this._comboSeen = false;
         this._techUsed = false; this._lastTechCooldown = -1;
         this._lastStageUI = -1;
+        this._topYCache = this._botYCache = null;
     },
 
     // ============================================================
@@ -52108,6 +52267,8 @@ const TutorialSystem = {
         if (stg && this._lastStageUI === this.stage) return;
         this._lastStageUI = this.stage;
         var c = this._stageControls(stg ? stg.id : null);
+        this._controls = c;
+        document.body.classList.add('training');
         this._setControlsVisibility(c.move, c.shoot, c.skill, c.bottom, c.dodge, c.tech);
     },
     
@@ -52120,8 +52281,8 @@ const TutorialSystem = {
             var db = document.getElementById('dodge-btn');
             var sb = document.getElementById('special-btn');
             var tb2 = document.getElementById('tech-btn');
-            if(db) { db.classList.toggle('tut-hidden', !dodge && !move); db.style.display = (dodge || move) ? '' : 'none'; db.style.pointerEvents = (dodge || move) ? 'auto' : 'none'; }
-            if(sb) { sb.classList.toggle('tut-hidden', !shoot && !skill); sb.style.display = (shoot || skill) ? '' : 'none'; sb.style.pointerEvents = (shoot || skill) ? 'auto' : 'none'; }
+            if(db) { db.classList.toggle('tut-hidden', !dodge); db.style.display = dodge ? '' : 'none'; db.style.pointerEvents = dodge ? 'auto' : 'none'; }
+            if(sb) { sb.classList.toggle('tut-hidden', !skill); sb.style.display = skill ? '' : 'none'; sb.style.pointerEvents = skill ? 'auto' : 'none'; }
             if(tb2) { tb2.classList.toggle('tut-hidden', !tech); tb2.style.display = tech ? '' : 'none'; tb2.style.pointerEvents = tech ? 'auto' : 'none'; }
             // Remove hidden class from parent so our inline display styles take effect
             if(dodge || move || shoot || skill || tech) {
@@ -52188,6 +52349,7 @@ const TutorialSystem = {
     _showControls(visible) {
         if(visible) {
             // Restore all controls to normal
+            document.body.classList.remove('training');
             var restoreEls = ['actions-right', 'bottom-controls', 'top-bar', 'xp-strip', 'combo-display', 'currency-display'];
             for(var i = 0; i < restoreEls.length; i++) {
                 var el = document.getElementById(restoreEls[i]);
@@ -52220,7 +52382,8 @@ const TutorialSystem = {
     update() {
         if(!this.active || typeof player === 'undefined' || !player) return;
         this.stageTimer++;
-        this._arrowPhase += 0.06;
+        if (!GameSettings.reducedMotion) this._arrowPhase += 0.06;
+        if (this._practiceBell?.rung && gameTime - this._practiceBell.rungAt > 42) this._practiceBell = null;
         const stg = this.currentStage;
         if(!stg) return;
         // Keep stage UI in sync (shows controls when action needed)
@@ -52248,14 +52411,17 @@ const TutorialSystem = {
         }
 
         // Track dash (dodge) usage
-        if(stg.id === 'dash' && player.dodgeAnim > 0) this._dodged = true;
-
-        // Superaquecimento: conta quando o herói chegou a aquecer E depois esfriou.
-        if(stg.id === 'heat') {
-            if (player.overheated || (player.attackHeat || 0) >= (CONFIG.HEAT_MAX + (player.heatMaxBonus || 0)) * 0.95) this._heatReached = true;
-            if (this._heatReached && !player.overheated && (player.attackHeat || 0) <= 1) this._heatSeen = true;
+        if(stg.id === 'dash') {
+            const bell = this._practiceBell;
+            // Mantenha o alvo na tela mesmo se o jogador errar ou virar uma esquina.
+            if (!bell || (!bell.rung && (Math.hypot(player.x - bell.x, player.y - bell.y) > 136 ||
+                !this._clearPath(bell.x, bell.y)))) this._placeBell();
         }
-        // Combo de golpes: 3 golpes encadeados (chainStep chega a 3).
+        if(stg.id === 'heat') {
+            if (player.attackHeat > 0) this._heatReached = true;
+            if (this._heatReached && !player.overheated && player.attackHeat <= 1 &&
+                (!Input.right.active || Math.hypot(Input.right.dx, Input.right.dy) <= CONFIG.JOYSTICK_DEADZONE)) this._heatSeen = true;
+        }
         if(stg.id === 'combo' && (player.chainStep || 0) >= 3) this._comboSeen = true;
         // Técnica de Classe: recarga salta de 0 para um valor alto (mesmo padrão da habilidade).
         if(stg.id === 'tech') {
@@ -52301,8 +52467,12 @@ const TutorialSystem = {
         return Math.max(floor, Math.min(1, w / 520, (h - 90) / 420));
     },
 
+    _cardWidth() {
+        return width > height && width >= 620 ? Math.min(390, Math.floor(width * 0.44)) : Math.min(520, width);
+    },
+
     _skipBtnRect() {
-        const W = width;
+        const W = this._cardWidth();
         const sc = this._sc();
         // Área de toque mínima (P2): ~96x36 px lógicos mesmo com sc baixo
         const sW = Math.max(96, 88 * sc), sH = Math.max(36, 30 * sc);
@@ -52310,10 +52480,10 @@ const TutorialSystem = {
     },
 
     _continueBtnRect() {
-        const W = width;
+        const W = this._cardWidth();
         const sc = this._sc();
         const p = this._panel;
-        const bW = Math.min(240 * sc, width - 40), bH = 46 * sc;
+        const bW = Math.min(260 * sc, W - 40), bH = 46 * sc;
         return { x: (W - bW) / 2, y: p.pY + p.pH - bH - 6 * sc, w: bW, h: bH, sc: sc };
     },
 
@@ -52323,7 +52493,7 @@ const TutorialSystem = {
         // À esquerda: o canto inferior direito é ocupado pelo HUD do saco/botões.
         const sc = this._sc();
         const p = this._panel;
-        const bW = 132 * sc, bH = 42 * sc;
+        const bW = Math.max(110, 132 * sc), bH = 42 * sc;
         return { x: 20, y: p.pY + p.pH - bH - 6 * sc, w: bW, h: bH, sc: sc };
     },
 
@@ -52361,16 +52531,15 @@ const TutorialSystem = {
                 .replace(/\{pause\}/g, GameSettings.gamepadButtonName(map.pause));
         };
         if(stg.id === 'welcome_quick') {
-            const lines = stg.linesKeys && window.I18n ? stg.linesKeys.map(t) : stg.lines.slice();
-            if(this.mode === 'full') lines[0] = t('tutorial.full.welcome');
-            if(touch) {
-                // O padrão do toque é o BOTÃO de ataque (mira automática), sem
-                // joystick direito. Só fala em "lado DIREITO" no modo analógico.
-                const btn = !(window.GameSettings && GameSettings.attackMode === 'stick');
-                return [lines[0], '', t(btn ? 'tutorial.controls.touchWelcomeButton' : 'tutorial.controls.touchWelcomeStick')];
-            }
-            return [lines[0], '', gp(gamepad ? 'tutorial.controls.gamepadWelcome' : 'tutorial.controls.mouseWelcome')];
+            const intro = t(this.mode === 'full' ? 'tutorial.full.welcome' : 'tutorial.welcome.count');
+            return [intro, '', t('tutorial.controls.touchWelcomeButton')];
         }
+        if(stg.isLast) {
+            const lines = _storyRules() ? [t('tutorial.listen'), t('tutorial.path')] :
+                [t('tutorial.counter'), t('tutorial.stage6.line5')];
+            return lines.concat(this._bonusLine());
+        }
+        if(stg.id === 'movement' && touch) return [t('tutorial.stage2.line1'), t('tutorial.stage2.line4')];
         if(stg.id === 'skill') {
             const cls = this._pendingClass || 'warrior';
             const skillName = this._tutSkillName(cls);
@@ -52407,47 +52576,17 @@ const TutorialSystem = {
             ];
         }
         if(stg.id === 'dash') {
-            if(touch) {
-                return [
-                    t('tutorial.dashTouch1'),
-                    t('tutorial.dashTouch2'),
-                    t('tutorial.dashTouch3'),
-                    t('tutorial.dashTouch4')
-                ];
-            }
-            if(gamepad) return [gp('tutorial.controls.gamepadDash'), '', t('tutorial.dashDesktop4')];
-            return [
-                t('tutorial.dashDesktop1'),
-                t('tutorial.dashDesktop2'),
-                t('tutorial.dashDesktop3'),
-                t('tutorial.dashDesktop4')
-            ];
+            return [touch ? t('tutorial.dashTouch1') : gamepad ? gp('tutorial.controls.gamepadDash') : t('tutorial.dashDesktop1'),
+                t('tutorial.dashGoal')];
         }
-        // Combate: no toque com botão o texto padrão já está certo (mira automática).
-        // No toque com analógico, fala do lado DIREITO. Teclado/controle usam as próprias chaves.
         if(stg.id === 'combat') {
-            if(touch) {
-                const btn = !(window.GameSettings && GameSettings.attackMode === 'stick');
-                return [
-                    t(btn ? 'tutorial.controls.touchCombatButton' : 'tutorial.stage4.line1'),
-                    t('tutorial.stage4.line2'),
-                    '',
-                    t('tutorial.stage4.line4')
-                ];
-            }
-            return [
-                t(gamepad ? 'tutorial.controls.gamepadCombat' : 'tutorial.controls.mouseCombat'),
-                t('tutorial.stage4.line2'),
-                '',
-                t('tutorial.stage4.line4')
-            ];
+            const key = touch ? (GameSettings.attackMode === 'stick' ? 'tutorial.stage4.line1' : 'tutorial.controls.touchCombatButton')
+                : gamepad ? 'tutorial.controls.gamepadCombat' : 'tutorial.controls.mouseCombat';
+            return [t(key), t(this._dodged ? 'tutorial.frozen' : 'tutorial.counter'), t('tutorial.stage4.line4')];
         }
         let out;
         if (stg.linesKeys && window.I18n) out = stg.linesKeys.map(t);
         else out = stg.lines.slice();
-        // The payout line is computed, not read from the dictionary, so the
-        // promised amount can never drift from what is actually paid again.
-        if (stg.isLast && out.length) out[out.length - 1] = this._bonusLine();
         return out;
     },
 
@@ -52512,7 +52651,7 @@ const TutorialSystem = {
         } catch (e) {}
         const k = (_hudLayout && _hudLayout.k) || 1;
         // getBoundingClientRect vem em px CSS; o canvas desenha em unidades lógicas.
-        const logical = bottom > 0 ? bottom * k : _hudClearTopLogical();
+        const logical = bottom > 0 ? bottom * k : document.body.classList.contains('training') ? 8 : _hudClearTopLogical();
         this._topYCache = Math.max(14, Math.round(logical + 6));
         this._topYAt = now;
         return this._topYCache;
@@ -52628,10 +52767,15 @@ const TutorialSystem = {
     // Linhas já quebradas, com a métrica da fonte. O desenho e o cálculo de altura leem
     // esta mesma lista, então o painel nunca "esquece" uma linha.
     _rowsFor(stg, sc, fscale) {
-        const maxW = Math.max(80, width - 40);
-        const rows = [];
+        const maxW = Math.max(80, this._cardWidth() - 40);
         const fk = this._fontK();
-        for (const line of this._stageLines(stg)) {
+        const lines = this._stageLines(stg);
+        // Medir só quando mudam as instruções, as dimensões ou a escala da fonte.
+        const key = [maxW, sc, fk, _canvasFontBase(), fscale, ...lines].join('|');
+        const cache = this._rowCache || (this._rowCache = {});
+        if (cache[fscale]?.key === key) return cache[fscale].rows;
+        const rows = [];
+        for (const line of lines) {
             if (line === '' || line == null) { rows.push({ gap: true }); continue; }
             const isObj = String(line).charAt(0) === '>';
             // A fonte é escrita no mesmo formato do desenho: o patch global aplica o
@@ -52645,11 +52789,12 @@ const TutorialSystem = {
         // Remove espaçadores no começo/fim e duplicados seguidos.
         while (rows.length && rows[0].gap) rows.shift();
         while (rows.length && rows[rows.length - 1].gap) rows.pop();
+        cache[fscale] = {key, rows};
         return rows;
     },
 
     onTap(tx, ty) {
-        if(!this.active) return false;
+        if(!this.active || window.UIManager?.currentPanel) return false;
         // Pausa aberta: o toque é do overlay (Continuar/Ajustes/Desistir), não do tutorial
         if(typeof PauseSystem !== 'undefined' && PauseSystem.active) return false;
         // Convert screen coordinates to LOGICAL canvas coordinates (fixed under
@@ -52673,7 +52818,7 @@ const TutorialSystem = {
         if (stg && this._canSkipStage()) {
             const sk = this._skipStageRect();
             if (tx >= sk.x && tx <= sk.x + sk.w && ty >= sk.y && ty <= sk.y + sk.h) {
-                this._advanceStage();
+                this._advanceStage(true);
                 return true;
             }
         }
@@ -52697,12 +52842,17 @@ const TutorialSystem = {
     // ============================================================
     // STAGE ADVANCEMENT
     // ============================================================
-    _advanceStage() {
+    _announceStage() {
         const stg = this.currentStage;
-        if(stg && stg.isLast) { this._complete(); return; }
-        // Feedback de etapa concluida (P2): som de conquista e aviso curto
-        if(window.SND && SND.playAchievement) SND.playAchievement();
-        if(typeof showToast === 'function') showToast(window.I18n ? I18n.t('tutorial.stageDone') : 'Objetivo concluído!', 'success', 1000);
+        if (stg) announce([_L(stg.titleKey, stg.title), ...this._stageLines(stg)].filter(Boolean).join('. '));
+    },
+
+    _advanceStage(skipped = false) {
+        const stg = this.currentStage;
+        if (!skipped && stg.id !== 'dash' && window.SND && SND.playLesson) SND.playLesson(this.stage);
+        if(stg.isLast) { this._complete(); return; }
+        if (stg.id === 'dash' && skipped) this._practiceBell = null;
+        if (stg.id === 'combat' || stg.id === 'combo') this._removeTrainingDummy();
         this.stage++;
         this.stageTimer = 0;
         this._updateStageUI();
@@ -52711,11 +52861,13 @@ const TutorialSystem = {
             ? bullets.filter(function(b) { return b.isP; }).length : 0;
         const next = this.currentStage;
         if(next) {
-            // Leitor de tela: título e linhas da nova etapa (o canvas não é lido)
-            const nextLines = next.linesKeys || [];
-            announce([_L(next.titleKey, next.title)].concat(nextLines.map(function(k, i) {
-                return _L(k, (next.lines || [])[i] || '');
-            })).filter(function(s) { return s && String(s).trim(); }).join('. '));
+            if(next.id === 'dash') this._placeBell();
+            if(next.id === 'heat') {
+                player.attackHeat = 0; player.overheated = false;
+                this._heatReached = false;
+            }
+            if(next.id === 'combo') player.chainStep = 0;
+            this._announceStage();
             if(next.onEnter) next.onEnter(this);
             if(next.id === 'skill') this._lastSkillCooldown = -1;
             if(next.id === 'equipment' && typeof player !== 'undefined' && player) {
@@ -52734,10 +52886,7 @@ BONUS_FINAL_STAGE: 50,
 get totalBonus() { return this.BONUS_COMPLETE + (this.mode === 'full' ? this.BONUS_FINAL_STAGE : 0); },
 
     _complete() {
-        this.active = false;
-        this.suppressEnemySpawns = false;
-        this._removeTrainingDummy();
-        this._showControls(true);
+        this._leaveTraining();
         try { StorageManager.set('tutorial', { completed: true, completedAt: Date.now(), skipped: false }); } catch(e) {}
         const bonus = this.BONUS_COMPLETE;
         // Exibição (P2): a conta mostrada é o total pago. Na versão completa o
@@ -52757,39 +52906,50 @@ get totalBonus() { return this.BONUS_COMPLETE + (this.mode === 'full' ? this.BON
     // ============================================================
     // SPAWN HELPERS
     // ============================================================
+    _clearPath(x, y) {
+        const dx = x - player.x, dy = y - player.y;
+        const n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 8));
+        for (let i = 1; i <= n; i++) {
+            if (!_entityClear(map, player.x + dx * i / n, player.y + dy * i / n, player.radius)) return false;
+        }
+        return true;
+    },
+
+    _practiceSpot(distance, angle) {
+        // A primeira opção acompanha o último movimento, como a esquiva sem direção.
+        for (const d of [distance, 36, 22]) for (const i of [0,1,-1,2,-2,3,-3,4]) {
+            const a = angle + i * Math.PI / 4;
+            const x = player.x + Math.cos(a) * d, y = player.y + Math.sin(a) * d;
+            if (this._clearPath(x, y)) return { x, y };
+        }
+        return { x: player.x, y: player.y };
+    },
+
+    _placeBell() {
+        this._practiceBell = this._practiceSpot(76, player._lastMoveAngle || 0);
+    },
+
     _spawnTrainingDummy() {
-        // A etapa 'combo' reusa o boneco da 'combat': se ele morreu, um novo é criado
-        // (senão a condição do combo nunca teria alvo e a etapa travaria).
+        // O combo começa com um alvo novo e a sequência zerada.
         if(this._trainingDummy && this._trainingDummy.alive) return;
         this._trainingDummy = null;
         if(typeof player === 'undefined' || !player) return;
         try {
             // Spawn close to player so it's always visible
             // Check that position is clear of walls
-            var sx = player.x + 80, sy = player.y;
-            if(typeof map !== 'undefined' && map && typeof map.isWall === 'function') {
-                // Try several positions around the player if the default is blocked
-                var attempts = [[80,0], [0,80], [-80,0], [0,-80], [80,80], [-80,80], [80,-80], [-80,-80]];
-                for(var i = 0; i < attempts.length; i++) {
-                    var tx = player.x + attempts[i][0], ty = player.y + attempts[i][1];
-                    if(!map.isWall(tx, ty)) { sx = tx; sy = ty; break; }
-                }
-            }
-            const dummy = new Enemy(sx, sy, false);
-            // Vida suficiente para o combo (3 golpes) caber na etapa; o dano do herói
-            // no piso 1 pode passar de 40 num só golpe e a etapa nunca contaria o combo.
-            dummy.hp = dummy.maxHp = 400;
-            // Enemy uses this.s for speed and this.scaledDamage for melee damage
+            const spot = this._practiceSpot(52, 0);
+            const dummy = new Enemy(spot.x, spot.y, false, 'melee');
+            dummy.hp = dummy.maxHp = this.currentStage.id === 'combo' ? 400 : 78;
             dummy.s = 0.3;
             dummy.scaledDamage = 0;
-            dummy.enemyType = 'melee'; // prevent ranged shooting
             dummy.color = '#00ddaa';
-            dummy.lr = 60; // visible even in dark areas
+            dummy.lr = 60;
+            if (this._practiceBell?.rung) ElementalSystem.applyFreeze(dummy, 90, player);
             dummy._isTutorialDummy = true;
             dummy._patrol = false;
             entities.push(dummy);
             this._trainingDummy = dummy;
-            if(typeof addLog !== 'undefined') addLog(window.I18n ? I18n.t('log.trainingDummy') : ' Boneco de treino apareceu!');
+
         } catch(e) {
             console.error('Tutorial: erro ao spawnar boneco:', e);
         }
@@ -52816,19 +52976,11 @@ get totalBonus() { return this.BONUS_COMPLETE + (this.mode === 'full' ? this.BON
         this._prevBagCount = (window.Inventory && Inventory.items) ? Inventory.items.length : 0;
         const weapon = this._trainingWeapon();
         if(!weapon) return;
-        var sx2 = player.x + 100, sy2 = player.y;
-        if(typeof map !== 'undefined' && map && typeof map.isWall === 'function') {
-            var attempts2 = [[100,0], [0,100], [-100,0], [0,-100], [100,100], [-100,100], [100,-100], [-100,-100]];
-            for(var i = 0; i < attempts2.length; i++) {
-                var tx2 = player.x + attempts2[i][0], ty2 = player.y + attempts2[i][1];
-                if(!map.isWall(tx2, ty2)) { sx2 = tx2; sy2 = ty2; break; }
-            }
-        }
-        const wp = new WeaponPickup(sx2, sy2, weapon);
+        const spot = this._practiceSpot(68, 0);
+        const wp = new WeaponPickup(spot.x, spot.y, weapon);
         wp.timer = 3600;
         weaponPickups.push(wp);
         this._weaponPickupRef = wp;
-        if(typeof addLog !== 'undefined') addLog(window.I18n ? I18n.t('log.trainingWeapon') : ' Arma de treino apareceu!');
     },
 
     _spawnWeaponDrop() {
@@ -52848,50 +53000,55 @@ get totalBonus() { return this.BONUS_COMPLETE + (this.mode === 'full' ? this.BON
         const { pY, pH } = this._panel;
         this._drawOverlay(ctx, stg, pY, pH);
         if(stg.highlightButton) this._drawButtonArrow(ctx, stg.highlightButton, pY, pH);
-        if(stg.highlightSkill) this._drawSkillArrow(ctx, pY, pH);
+        if(stg.highlightSkill && GameSettings.controlType !== 'gamepad') this._drawSkillArrow(ctx, pY, pH);
         if(stg.highlightTech) this._drawButtonArrow(ctx, 'tech-btn', pY, pH);
-        if(stg.highlightDodge) this._drawDodgeArrow(ctx, pY, pH);
+        if(stg.highlightDodge && GameSettings.controlType !== 'gamepad') this._drawDodgeArrow(ctx, pY, pH);
+        if(stg.id === 'heat') {
+            const heat = player.attackHeat / (CONFIG.HEAT_MAX + (player.heatMaxBonus || 0));
+            const label = !this._heatReached ? 'heatMeter' : Input.right.active ? 'cool' : 'chill';
+            this._drawProgressBar(ctx, heat, '#ff9858', _L('tutorial.' + label), pY, pH);
+        }
+        if(stg.id === 'combo') this._drawProgressBar(ctx, player.chainStep / 3, '#ffda77', _L('tutorial.comboMeter') + '  ' + player.chainStep + '/3', pY, pH);
         if(stg.id === 'movement') this._drawProgressBar(ctx, Math.min(1, this._movementAccum / 200), '#33ff99', window.I18n ? I18n.t('tutorial.moveLabel') : 'Movimento', pY, pH);
         if(this._trainingDummy && this._trainingDummy.alive) this._drawDummyLabel(ctx);
     },
 
     _drawOverlay(ctx, stg, pY, pH) {
-        const W = width;
+        const W = this._cardWidth();
         const sc = this._sc();
         ctx.save();
 
-        // Panel background
-        ctx.globalAlpha = 0.93;
-        ctx.fillStyle = '#080818';
-        _tutRoundRect(ctx, 10, pY, W - 20, pH, 12);
-        ctx.fill();
-
-        // Border
-        ctx.globalAlpha = 1;
-        ctx.strokeStyle = '#1e3399';
-        ctx.lineWidth = 2;
-        _tutRoundRect(ctx, 10, pY, W - 20, pH, 12);
-        ctx.stroke();
-
-        // Gold accent line at top
-        ctx.strokeStyle = '#ffcc00';
-        ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(15, pY + 2); ctx.lineTo(W - 15, pY + 2); ctx.stroke();
+        // Moldura de bronze e trilha de pequenos vitrais, um por etapa.
+        ctx.fillStyle = '#100e1af5';
+        _tutRoundRect(ctx, 9, pY, W - 18, pH, 12); ctx.fill();
+        ctx.strokeStyle = '#ac8050'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.strokeStyle = '#604468'; ctx.lineWidth = 1;
+        _tutRoundRect(ctx, 13, pY + 4, W - 26, pH - 8, 9); ctx.stroke();
+        const n = this.activeStages.length;
+        const span = (W - 48) / n;
+        for (let i = 0; i < n; i++) {
+            ctx.fillStyle = i < this.stage ? '#85e6d0' : i === this.stage ? '#ffda8d' : '#554061';
+            ctx.fillRect(24 + Math.round(i * span), pY - 1, Math.floor(span - 2), 3);
+        }
+        ctx.fillStyle = '#fff3c4';
+        const dx = Math.round(24 + (this.stage + 0.5) * span);
+        ctx.fillRect(dx - 3, pY - 2, 6, 5);
+        ctx.fillRect(dx - 1, pY - 4, 2, 9);
 
         // Etapa X de Y (linha própria, no alto do painel; o "Pular" divide esta faixa)
-        ctx.fillStyle = '#7f93c4';
+        ctx.fillStyle = '#c9abd7';
         ctx.font = Math.round(13 * sc) + 'px ' + COLORS.CANVAS_FONT;
         ctx.textAlign = 'left';
         ctx.fillText((window.I18n ? I18n.t('tutorial.stageProgress') : 'Etapa ') + (this.stage + 1) + (window.I18n ? I18n.t('tutorial.stageOf') : ' de ') + this.activeStages.length, 20, pY + Math.round(24 * sc));
 
         // Skip button (top-right do painel, na mesma faixa da linha acima)
         const s = this._skipBtnRect();
-        ctx.fillStyle = 'rgba(70, 18, 18, 0.85)';
+        ctx.fillStyle = '#2b2034';
         _tutRoundRect(ctx, s.x, s.y, s.w, s.h, 5); ctx.fill();
-        ctx.strokeStyle = '#553333'; ctx.lineWidth = 1;
+        ctx.strokeStyle = '#64475f'; ctx.lineWidth = 1;
         _tutRoundRect(ctx, s.x, s.y, s.w, s.h, 5); ctx.stroke();
-        ctx.fillStyle = '#cc7777'; ctx.font = Math.round(13 * sc) + 'px ' + COLORS.CANVAS_FONT; ctx.textAlign = 'center';
-        ctx.fillText(window.I18n ? I18n.t('tutorial.skip') : ' Pular', s.x + s.w / 2, s.y + Math.round(16 * sc));
+        ctx.fillStyle = '#e2c5d1'; ctx.font = Math.round(13 * sc) + 'px ' + COLORS.CANVAS_FONT; ctx.textAlign = 'center';
+        ctx.fillText(window.I18n ? I18n.t('tutorial.skip') : ' Pular', s.x + s.w / 2, s.y + s.h / 2 + 5, s.w - 6);
 
         // "Pular etapa": saída de emergência das etapas com objetivo. O botão fica
         // sempre visível (apagado nos 3 primeiros segundos), em vez de só aparecer
@@ -52900,15 +53057,15 @@ get totalBonus() { return this.BONUS_COMPLETE + (this.mode === 'full' ? this.BON
             const sk = this._skipStageRect();
             const ready = this.stageTimer > 180;
             ctx.globalAlpha = ready ? 1 : 0.42;
-            ctx.fillStyle = ready ? 'rgba(24, 40, 90, 0.92)' : 'rgba(20, 24, 36, 0.7)';
+            ctx.fillStyle = ready ? '#352745' : 'rgba(20, 24, 36, 0.7)';
             _tutRoundRect(ctx, sk.x, sk.y, sk.w, sk.h, 6); ctx.fill();
-            ctx.strokeStyle = ready ? '#3a63c8' : '#2a3044'; ctx.lineWidth = 1;
+            ctx.strokeStyle = ready ? '#816086' : '#2a3044'; ctx.lineWidth = 1;
             _tutRoundRect(ctx, sk.x, sk.y, sk.w, sk.h, 6); ctx.stroke();
-            ctx.fillStyle = ready ? '#a8c4ff' : '#6d7893';
+            ctx.fillStyle = ready ? '#e1d2f6' : '#d7c3d9';
             ctx.font = 'bold ' + Math.round(13 * sc) + 'px ' + COLORS.CANVAS_FONT;
             ctx.textAlign = 'center';
             let label = window.I18n ? I18n.t('tutorial.skipStage') : 'Pular etapa';
-            ctx.fillText(label, sk.x + sk.w / 2, sk.y + Math.round(15 * sc) + 4);
+            ctx.fillText(label, sk.x + sk.w / 2, sk.y + sk.h / 2 + 5, sk.w - 8);
             ctx.globalAlpha = 1;
         }
 
@@ -52921,7 +53078,7 @@ get totalBonus() { return this.BONUS_COMPLETE + (this.mode === 'full' ? this.BON
         while (titleFont > 12 && ctx.measureText(titleTxt).width > titleMaxW) {
             titleFont--; ctx.font = 'bold ' + titleFont + 'px ' + COLORS.CANVAS_FONT;
         }
-        ctx.fillStyle = '#ffcc00';
+        ctx.fillStyle = '#ffda8d';
         ctx.textAlign = 'left';
         let titleOut = titleTxt;
         if (ctx.measureText(titleOut).width > titleMaxW) {
@@ -52931,7 +53088,7 @@ get totalBonus() { return this.BONUS_COMPLETE + (this.mode === 'full' ? this.BON
         ctx.fillText(titleOut, 20, pY + Math.round(46 * sc * this._fontK()));
 
         // Thin separator
-        ctx.strokeStyle = 'rgba(50, 65, 130, 0.6)';
+        ctx.strokeStyle = '#53394a';
         ctx.lineWidth = 1;
         const sepY = pY + Math.round(54 * sc * this._fontK());
         ctx.beginPath(); ctx.moveTo(14, sepY); ctx.lineTo(W - 14, sepY); ctx.stroke();
@@ -52948,7 +53105,7 @@ get totalBonus() { return this.BONUS_COMPLETE + (this.mode === 'full' ? this.BON
             ctx.font = row.font;
             ctx.fillStyle = row.isObj
                 ? 'rgba(255, 238, 102, ' + (0.8 + Math.sin(phase * 3) * 0.2).toFixed(2) + ')'
-                : '#c8cedf';
+                : '#e9e1ed';
             ctx.textAlign = 'left';
             ctx.fillText(row.text, 20, lY);
             lY += self._lineH(row, sc);
@@ -52959,23 +53116,23 @@ get totalBonus() { return this.BONUS_COMPLETE + (this.mode === 'full' ? this.BON
             const c = this._continueBtnRect();
             const ready = this.stageTimer > 12;
             ctx.globalAlpha = ready ? (0.85 + Math.sin(this._arrowPhase * 2) * 0.15) : 0.4;
-            ctx.fillStyle = ready ? '#1a3399' : '#111525';
+            ctx.fillStyle = ready ? '#38264c' : '#111525';
             _tutRoundRect(ctx, c.x, c.y, c.w, c.h, 10); ctx.fill();
-            ctx.strokeStyle = ready ? '#5588ff' : '#222244'; ctx.lineWidth = 2;
+            ctx.strokeStyle = ready ? '#cb9656' : '#222244'; ctx.lineWidth = 2;
             _tutRoundRect(ctx, c.x, c.y, c.w, c.h, 10); ctx.stroke();
             ctx.globalAlpha = 1;
-            ctx.fillStyle = ready ? '#cce0ff' : '#7a8ca3';
+            ctx.fillStyle = ready ? '#ffe6a9' : '#7a8ca3';
             ctx.font = 'bold ' + Math.round(16 * sc) + 'px ' + COLORS.CANVAS_FONT;
             ctx.textAlign = 'center';
             const btnTxt = ready ? (window.I18n ? I18n.t('tutorial.tapAnywhere') : '  Toque em qualquer lugar') : '...';
-            ctx.fillText(btnTxt, W / 2, c.y + Math.round(28 * sc));
+            ctx.fillText(btnTxt, W / 2, c.y + c.h / 2 + 6, c.w - 10);
         }
 
         ctx.restore();
     },
 
     _drawProgressBar(ctx, progress, color, label, pY, pH) {
-        const W = width;
+        const W = this._cardWidth();
         const sc = this._sc();
         const barY = pY + pH + Math.round(4 * sc); // just below the panel
         const bH = Math.round(22 * sc);
@@ -52996,6 +53153,8 @@ get totalBonus() { return this.BONUS_COMPLETE + (this.mode === 'full' ? this.BON
             _tutRoundRect(ctx, 10, barY, W - 20, bH, 6); ctx.stroke();
         }
         ctx.fillStyle = '#ffffff'; ctx.font = 'bold ' + Math.round(13 * sc) + 'px ' + COLORS.CANVAS_FONT; ctx.textAlign = 'center';
+        ctx.strokeStyle = '#110e1c'; ctx.lineWidth = 3;
+        ctx.strokeText(label, W / 2, barY + Math.round(17 * sc));
         ctx.fillText(label, W / 2, barY + Math.round(17 * sc));
         ctx.restore();
     },
@@ -53010,8 +53169,9 @@ get totalBonus() { return this.BONUS_COMPLETE + (this.mode === 'full' ? this.BON
         const btn = document.getElementById(btnId);
         if(!btn) return;
         const r = btn.getBoundingClientRect();
-        const cx = r.left + r.width / 2;
-        const cy = r.top + r.height / 2;
+        const k = _hudLayout.k || 1;
+        const cx = (r.left + r.width / 2) * k;
+        const cy = (r.top + r.height / 2) * k;
         const pulse = this._pulse() * 7;
         ctx.save();
 
@@ -53155,43 +53315,17 @@ get totalBonus() { return this.BONUS_COMPLETE + (this.mode === 'full' ? this.BON
         const dummy = this._trainingDummy;
         if(!dummy || !dummy.alive || typeof camX === 'undefined') return;
         const sx = dummy.x - camX;
-        const sy = dummy.y - camY - 30;
-        const pulse = this._pulse() * 3;
+        const sy = dummy.y - camY;
+        const pulse = this._pulse() * 2;
         ctx.save();
-
-        // Pulsing gold ring around the dummy
-        ctx.globalAlpha = 0.5 + this._pulse() * 0.3;
-        ctx.strokeStyle = '#ffcc00';
-        ctx.lineWidth = 3;
+        ctx.translate(Math.round(sx), Math.round(sy));
+        ctx.fillStyle = dummy.frozen > 0 ? '#89faff' : '#ffcf68';
+        const ay = -48 - Math.round(pulse);
         ctx.beginPath();
-        ctx.arc(sx, sy + 12, 26 + pulse, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.globalAlpha = 1;
-
-        // Bouncing arrow pointing down at the dummy
-        const ay = sy - 46 - pulse;
-        ctx.fillStyle = '#ffcc00';
-        ctx.beginPath();
-        ctx.moveTo(sx, ay + 12);
-        ctx.lineTo(sx - 9, ay);
-        ctx.lineTo(sx + 9, ay);
-        ctx.closePath();
-        ctx.fill();
-
-        // Label with soft glow
-        ctx.font = 'bold 14px ' + COLORS.CANVAS_FONT;
-        ctx.textAlign = 'center';
-        const _dumLbl = I18n.t('tutorial.targetDummy');
-        ctx.fillStyle = 'rgba(0,0,0,0.85)';
-        ctx.fillText(_dumLbl, sx + 1, sy); ctx.fillText(_dumLbl, sx - 1, sy);
-        ctx.fillText(_dumLbl, sx, sy + 1); ctx.fillText(_dumLbl, sx, sy - 1);
-        ctx.fillStyle = '#00ddaa';
-        ctx.fillText(_dumLbl, sx, sy);
-
-        // HP bar
-        const bW = 60, bH = 5, bX = sx - bW / 2;
-        ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(bX - 1, sy + 3, bW + 2, bH + 2);
-        ctx.fillStyle = '#00ddaa'; ctx.fillRect(bX, sy + 4, bW * Math.max(0, dummy.hp / dummy.maxHp), bH);
+        ctx.moveTo(0, ay + 6); ctx.lineTo(-6, ay); ctx.lineTo(6, ay);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#120c19'; ctx.fillRect(-20, -39, 40, 6);
+        ctx.fillStyle = '#79e7d7'; ctx.fillRect(-19, -38, Math.round(38 * Math.max(0, dummy.hp / dummy.maxHp)), 4);
         ctx.restore();
     }
 };
@@ -53214,7 +53348,7 @@ TutorialSystem.init();
 
 // Menu "Como Jogar"  mostra seletor de classe depois lana tutorial
 window._showTutorialMenu = function() {
-    // Show class selector with tutorial flag
+    TutorialSystem._pendingClass = null;
     const prompt = document.getElementById('tutorial-prompt');
     if(!prompt) return;
     // Customize prompt for manual launch (not first-time)
@@ -53274,7 +53408,10 @@ window._showTutorialMenu = function() {
             setTimeout(function() { if(quickBtn) quickBtn.textContent = orig; }, 1500);
             return;
         }
-        try { StorageManager.set('tutorial', { completed:false, skipped:false }); } catch(e) {}
+        if (window.SaveSystem && SaveSystem.hasSave() && !window.confirm(_L('tutorial.replaceSave'))) return;
+        const cls = TutorialSystem._pendingClass;
+        window._closeTutorialMenu();
+        TutorialSystem._pendingClass = cls;
         TutorialSystem.startTutorial(mode === 'full' ? 'full' : 'quick');
     }
     if(quickBtn) quickBtn.onclick = () => _launchFromMenu('quick');
@@ -54270,8 +54407,11 @@ Input.init();
        current MUST stay in sync with the SW CACHE_VERSION suffix (sw.js).
     */
     window.UPDATE_LOG = {
-        current: 'v133',
+        current: 'v134',
         entries: [
+            { v: 'v134', date: '2026-12-13', titleKey: 'update.entry.v134.title', title: 'v134 — O primeiro toque',
+              linesKeys: ['update.entry.v134.l1', 'update.entry.v134.l2', 'update.entry.v134.l3'],
+              lines: ['Treine a esquiva no sino da torre e aprenda a controlar o calor da arma.', 'Uma nova melodia acompanha o treino.', 'A voz da menina liga o treino à história do sineiro.'] },
             { v: 'v133', date: '2026-12-13', titleKey: 'update.entry.v133.title', title: 'v133 — As ordens do rei',
               linesKeys: ['update.entry.v133.l1', 'update.entry.v133.l2', 'update.entry.v133.l3'],
               lines: ['Nas Casernas, um mensageiro de elmo de bronze carrega quatro cartas.', 'Use a esquiva na faixa dourada para virar a investida contra os inimigos e ganhar 15 de Chama.', 'Intercepte uma carta em cada câmara do piso 3 para mudar o encontro com o Arauto.'] },

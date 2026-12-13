@@ -1047,6 +1047,110 @@ return { gameState, vivo: !!player.alive, hp: Math.round(player.hp), inimigosIni
     }
   },
   {
+    nome: 'memorias_das_cenas',
+    codigo: `(() => {
+const N = NarrativeSystem;
+const anteriores = N.discovered, descobrir = N.discover;
+const falhas = [];
+try {
+  N.discovered = {};
+  N.discover = id => { N.discovered[id] = true; return id; };
+  for (const scene of FLOOR_SCENES) {
+    const npc = scene.npc === 'trio' ? 'dorian' : scene.npc;
+    const id = N.unlockFromSource('npc', {floor: scene.floor, npc});
+    const item = CONFIG.LORE_FRAGMENTS.find(f => f.id === id);
+    if (!item || item.source.floor !== scene.floor || item.source.npc !== npc) falhas.push(scene.id);
+    if (scene.floor === 1 && (id !== 'lore_003' || N.unlockFromSource('npc', {floor:1, npc}))) {
+      falhas.push('Seraphina antecipou uma lembrança');
+    }
+  }
+  const ecos = MemoryEchoSystem;
+  for (let floor = 1; floor <= 10; floor++) {
+    N.discovered = {};
+    const fragId = ecos.FLOOR_FRAGS[floor];
+    const alvo = ecos._fragmentFor({floor, fragId});
+    if (!alvo || alvo.id !== fragId || (alvo.source.type === 'npc' ? alvo.source.floor : alvo.floor) > floor) {
+      falhas.push('Eco antecipado ou ausente no piso ' + floor);
+    }
+  }
+  // A Seraphina do piso 7 não pode aparecer no 3. A primeira alternativa do
+  // diário (lore_013) também deve esperar pelo encontro com Vael no piso 4.
+  const alternativo = ecos._fragmentFor({floor:3, fragId:'lore_037'});
+  if (!alternativo || alternativo.floor !== 3 || alternativo.id === 'lore_013') falhas.push('Eco antecipou NPC nas Casernas');
+  N.discovered = Object.fromEntries(CONFIG.LORE_FRAGMENTS.filter(f => f.id !== 'lore_036').map(f => [f.id, true]));
+  if (ecos._fragmentFor({floor:6, fragId:ecos.FLOOR_FRAGS[6]})) falhas.push('Eco do Templo antecipou Dorian');
+} finally {
+  N.discovered = anteriores; N.discover = descobrir;
+}
+return {falhas};
+})()`,
+    verificar(r) { return r.falhas; }
+  },
+  {
+    nome: 'primeiro_toque',
+    codigo: `(async () => {
+${PREPARO}
+${ACHAR_CANTO}
+${LIMPAR_MUNDO}
+const T = TutorialSystem, falhas = [];
+const check = (v, msg) => { if (!v) falhas.push(msg); };
+const mix = await MusicEngine.renderTrack('tutorial', 1, 5);
+check(!mix.nan && mix.peakDb < 0 && mix.rmsDb > -80, 'faixa silenciosa ou saturada');
+const kills = dungeonKills, xp = player.xp, money = player.currency;
+const bells = _storyRoom.bells, budget = _storyRoom.spawned;
+try {
+  T._resetState();
+  T.active = T.suppressEnemySpawns = true;
+  T.mode = 'full';
+  player.x = px; player.y = py; player._lastMoveAngle = 0;
+  T.stage = 1;
+  T._advanceStage();
+  const bell = T._practiceBell;
+  check(bell && T.currentStage.id === 'dash', 'faltou sino');
+  const ang = Math.atan2(bell.y - py, bell.x - px);
+  EchoBells.onDash(player, px, py);
+  check(!T._dodged, 'contou sem esquiva');
+  player.x += 100 * Math.cos(ang); player.y += 100 * Math.sin(ang);
+  EchoBells.onDash(player, px, py);
+  T.update();
+  const dummy = T._trainingDummy;
+  check(T.currentStage.id === 'combat' && dummy.frozen > 0, 'o sino não congelou o alvo');
+  check(_storyRoom.bells === bells, 'gastou sino da campanha');
+  dummy.takeDamage(9999, map, player);
+  _updateEntitySimulation();
+  T.update();
+  check(kills === dungeonKills && player.xp === xp && money === player.currency, 'recompensa ou abate de treino');
+  check(T.currentStage.id === 'heat', 'faltou controle de calor');
+  Input.right.active = true;
+  Input.right.dx = 1; Input.right.dy = 0;
+  player.attackHeat = 10; T.update();
+  player.attackHeat = 0; T.update();
+  check(T.currentStage.id === 'heat', 'avançou sem soltar o ataque');
+  Input.right.active = false; T.update();
+  check(T.currentStage.id === 'combo' && player.chainStep === 0, 'combo antigo');
+  player.chainStep = 3; T.update();
+  check(!Inventory.inCombat(), 'alvo sobrevivente bloqueia a loja');
+  T._advanceStage(true); T._advanceStage(true);
+  check(T.currentStage.id === 'shop', 'ordem do tutorial completo');
+  const foe = new Enemy(px + 80, py, false, 'melee');
+  entities.push(foe); window.toggleShop();
+  check(!T._shopOpened, 'clique bloqueado concluiu loja');
+  entities.pop();
+  T._cancelTraining();
+  check(!T.active && !document.body.classList.contains('training') && _storyRoom.spawned === budget,
+    'cancelamento deixou controles bloqueados ou gerou inimigos');
+  T.mode = 'quick'; T.active = true; T.stage = 0;
+  const count = entities.length;
+  T._skipInGame();
+  check(entities.length === count, 'pular gerou inimigos extras');
+} finally {
+  if (T.active) T._cancelTraining();
+}
+return {falhas};
+})()`,
+    verificar(r) { return r.falhas; }
+  },
+  {
     // Regressão do softlock: a arma do tutorial precisa sair ACIMA do tier atual
     // (o sorteio normal pode cair no mesmo tier, o Inventory guarda em vez de
     // equipar e a etapa "Equipamento", que é blocker, nunca avançava).
