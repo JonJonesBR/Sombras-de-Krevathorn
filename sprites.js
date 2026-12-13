@@ -7611,11 +7611,11 @@ const PatrolArt = (() => {
         return g;
     }
     // Contorno de um pixel, luz nas quinas do metal e nas dobras superiores.
-    // Compõe só no primeiro uso. O carimbo continua medindo 64 × 48.
+    // Compõe só no primeiro uso. A patrulha usa 24 linhas e o mensageiro, 25.
     const glint = { g:'y', y:'Y', l:'h', h:'w', m:'l', b:'m', c:'C', C:'T', v:'r', p:'v' };
     function detail(rows) {
-        const out = Array.from({length:48}, () => Array(64));
-        for (let y = 0; y < 24; y++) {
+        const out = Array.from({length:rows.length*2}, () => Array(64));
+        for (let y = 0; y < rows.length; y++) {
             const row = rows[y], above = rows[y-1], below = rows[y+1];
             const hi = out[y*2], lo = out[y*2+1];
             for (let x = 0; x < 32; x++) {
@@ -7660,7 +7660,7 @@ const PatrolArt = (() => {
         PixelFX.draw(ctx, sprite(e, pose), x, y);
         ctx.globalAlpha = alpha;
     }
-    return { draw, drawDeath };
+    return { draw, drawDeath, detail };
 })();
 
 // Valsa das lanternas. Meia armação de latão, do aro ao pingente.
@@ -7981,6 +7981,179 @@ const MaestroArt = (() => {
     return { draw };
 })();
 
+// Mensageiro Real. Os chifres baixam em dois tempos. Cada estado usa
+// uma composição pronta de 64 × 50, ancorada 6 px acima do centro.
+const ChargerArt = (() => {
+    const colors = {
+        o:'#120f1d', k:'#231b2d', s:'#372c3c', b:'#464258', m:'#736879',
+        l:'#aaa3a0', h:'#e0d4bc', w:'#fff1cd', d:'#43212a', a:'#72402b',
+        g:'#b0642a', y:'#e59838', Y:'#ffd771', v:'#ab3215', r:'#ff7922',
+        p:'#792833', c:'#cb2332', C:'#ff5650', T:'#ff876c', F:'#ff421d',
+        W:'#fff9a8', j:'#fff6cc', t:'#b88c5e', A:'#d9c4a8', B:'#f9edc8', D:'#897587'
+    };
+    const lit = { ...colors, B:'#fff096', A:'#f9bb44', D:'#ac6d34', y:'#ffbf26', Y:'#fff682', F:'#ffac00', W:'#fffef1' };
+    const helmet = [
+        '.....ooYYoo....',
+        '...oohlyYggoo..',
+        '..ohlmbyygbbso.',
+        '.olmbbayYgakbo.',
+        'ogygmbyhYgbbygo',
+        'ogyYYggYgyyygoo',
+        '.ogooobyoookgo.',
+        '.oaFWFoygFWFoo.',
+        '.ogooogygoogoo.',
+        '..ogaogbgoago..',
+        '...osobmboso...',
+        '....osoooso....'
+    ];
+    const horn = [
+        'o........',
+        'oh.......',
+        'owl......',
+        'ohhlo....',
+        '.ohlmoo..',
+        '.olmhhoo.',
+        '..obmlggo',
+        '...ooygao',
+        '.....oogo'
+    ];
+    const lowered = [
+        '...........B',
+        '..........BA',
+        '.oo......oBA',
+        'oygooo..oBAo',
+        'ogygBBBBAADo',
+        '.aggoAADDDo.',
+        '..ooobbooo..'
+    ];
+    const nearHorn = [
+        '...........B',
+        '........ooAA',
+        '....oooBBADo',
+        '..ooBBBAADo.',
+        '.oBAADDo....',
+        '.oADoooo....',
+        '..oDAAgggo..',
+        '...oogYgao..',
+        '.....oooo...'
+    ];
+    const scarf = [
+        '.......ovvrryyo.',
+        '....ovvryYYyyggo',
+        '..ovrryYYrrrvaao',
+        '.oryYYrvvdddooo.',
+        'oyrrvdooo.......',
+        '.ovaao..........',
+        '..oo............'
+    ];
+    const coat = [
+        '.ooggyyyyyygoo..',
+        'ogyrryyYYyrrgro.',
+        'ogaaagryrrvaago.',
+        '.olmboggggymso..',
+        '.obmbyoaaosggo..',
+        '..obgooyygbsso..',
+        '..ogobybbggso...',
+        '..oaboagyYgbo...',
+        '.ogbagoyygbago..',
+        '.oabgoddddgooo..',
+        '..ooo......oo...'
+    ];
+    const pack = [
+        '..ooooooo.',
+        '.ogggygao.',
+        '.ojhhhhhho',
+        '.ohmtjlmho',
+        'ogjhjCjjho',
+        'oyaaccaaao',
+        'ogaaappago',
+        'oaggygygao',
+        'oaaagaaado',
+        '.oooooooo.'
+    ];
+    const fist = ['.ogYgo.','ohlmbso','oyyggao','.obmso.','.osso..'];
+    const boot = ['.oggo.','.obmso','.oygso','olmbbo','oooooo'];
+    const poses = ['idle','breath','stepL','stepR','set','gold','dashL','dashR','retreat','stun','death'];
+    const keys = ['charger|R|','charger|L|'].map(id => poses.map(pose => id + pose));
+    function compose(pose, left) {
+        const rows = Array.from({length:25}, () => Array(32).fill('.'));
+        function stamp(art, x, y, flip = false, sideways = false) {
+            for (let j = 0; j < art.length; j++) {
+                for (let i = 0; i < art[j].length; i++) {
+                    const ch = art[j][i];
+                    if (ch === '.') continue;
+                    const xx = x + (sideways ? j : flip ? art[j].length - 1 - i : i);
+                    const yy = y + (sideways ? art[j].length - 1 - i : j);
+                    if (xx >= 0 && xx < 32 && yy >= 0 && yy < 25) rows[yy][left ? 31-xx : xx] = sideways && (ch === 'W' || ch === 'F') ? 'o' : ch;
+                }
+            }
+        }
+        if (pose === 'death') {
+            stamp(coat, 2, 15);
+            stamp(horn, 20, 14, true);
+            stamp(helmet, 13, 10, false, true);
+            stamp(pack, 3, 14);
+            stamp(['ojhhto','ohlplo','olcCto','.otao.'], 23, 20);
+            return rows;
+        }
+        const run = pose === 'dashL' || pose === 'dashR';
+        const wind = pose === 'set' || pose === 'gold';
+        const stunned = pose === 'stun';
+        const step = pose === 'stepL' ? -1 : pose === 'stepR' ? 1 : 0;
+        const dx = run ? 2 : pose === 'retreat' ? -2 : wind ? -1 : 0;
+        const dy = stunned ? 4 : wind ? 2 : run || step || pose === 'breath' ? 1 : 0;
+        const hx = run ? 11 : wind ? 10 : 9 + dx;
+        const hy = stunned ? 9 : run ? 7 : wind ? (pose === 'gold' ? 7 : 5) : 2 + dy;
+        stamp(scarf, run ? 0 : 1+step, run ? 6 : 7+dy);
+        if (run) {
+            const stride = pose === 'dashL';
+            stamp(boot, stride ? 5 : 11, stride ? 18 : 20);
+            stamp(boot, stride ? 19 : 15, stride ? 20 : 17, true);
+        } else {
+            stamp(boot, 9-step+dx, 20 - Math.max(0,step));
+            stamp(boot, 17-step+dx, 20 + Math.min(0,step), true);
+        }
+        stamp(coat, 8+dx, 11+dy);
+        stamp(fist, 20+dx, 14+dy+step, true);
+        stamp(fist, 6+dx, 14+dy-step);
+        if (wind || run) stamp(lowered, 20, hy+1);
+        else stamp(horn, hx+11, hy-2, true);
+        stamp(helmet, hx, hy);
+        if (run || wind) stamp(nearHorn, hx-6, hy-3);
+        else stamp(horn, hx-6, hy-2);
+        stamp(pack, run ? 4 : 4+dx, run ? 11 : Math.min(15,13+dy));
+        if (!wind && !run && !stunned) stamp(['.ryYYYrr.','..rrryy..'], hx+2, hy+10);
+        if (stunned) {
+            stamp(['ooo....ooo','sms....sms'], hx+3, hy+6);
+            stamp(['.Y.','YwY','.Y.'], 10, 3);
+            stamp(['.Y.','YwY','.Y.'], 20, 5);
+        }
+        return rows;
+    }
+    function draw(ctx, px, py, e, death = false) {
+        const rm = !!(window.GameSettings && GameSettings.reducedMotion);
+        const state = e._chargeState;
+        let pose = 0;
+        if (death) pose = 10;
+        else if (state === 'stun') pose = 9;
+        else if (state === 'windup') pose = e._chargeT > RoyalOrders.gold ? 4 : 5;
+        else if (state === 'dash') pose = !rm && ((e._chargeT >> 2) & 1) ? 7 : 6;
+        else if (state === 'retreat') pose = 8;
+        else if (!rm) {
+            const step = (e.walkTimer >> 3) & 3;
+            if (step & 1) pose = step === 1 ? 2 : 3;
+            else if ((gameTime >> 5) & 1) pose = 1;
+        }
+        const left = Math.cos(e.angle) < 0;
+        const key = keys[left ? 1 : 0][pose];
+        const art = PixelFX.get(key) || PixelFX.bake(key, PatrolArt.detail(compose(poses[pose], left)),
+            pose >= 5 && pose <= 7 ? lit : colors, 1);
+        PixelFX.draw(ctx, art, px, py-6);
+        if (!death && e.ft > 0) _drawWhiteFlash(ctx, art, px, py-6);
+    }
+    return { draw };
+})();
+
 const SpriteRenderer = {
     drawCharacter(ctx, x, y, type, frame, angle=0, isHit=false) {
         const f = (typeof frame === 'object') ? frame : { time: frame || 0, state: 'idle' };
@@ -8006,6 +8179,7 @@ if (typeof window !== 'undefined') {
     window.SpriteRenderer = SpriteRenderer;
     window.WardenArt = WardenArt;
     window.PatrolArt = PatrolArt;
+    window.ChargerArt = ChargerArt;
     window.WaltzArt = WaltzArt;
     window.MaestroArt = MaestroArt;
     window.NpcSprites = NpcSprites;

@@ -308,6 +308,103 @@ return { erro, heroiPerdeu, alvoPerdeu };
     }
   },
   {
+    nome: 'ordens_do_rei',
+    codigo: `(async () => {
+${PREPARO}
+TutorialSystem.active = false;
+NarrativeSystem.triggerFloorBossIntro = () => false;
+dungeonLevel = DifficultySystem.dungeonLevel = 3;
+dungeonKillTarget = 24;
+const falhas = [], arena = {isWall:()=>false};
+for (let i=0; i<4; i++) {
+  _buildStoryRoom(i,{walk:false});
+  const e = entities.find(e=>e.enemyType==='charger');
+  if (!e || _storyRoom.spawned !== entities.filter(a=>a.isEnemy).length || _storyRoom.spawned > _storyRoom.budget)
+    return {erro:'lote incorreto na câmara '+i};
+  if (_storyRoom.orders !== (1<<i)-1) falhas.push('cartas perdidas na troca');
+  const x=player.x, y=player.y;
+  e.x=x-132; e.y=y; e._chargeCd=0;
+  const alvo=new Enemy(x+64,y,false,'melee');
+  let hits=0; alvo.takeDamage=(v,m,p)=>{if(v>0 && p===player) hits++};
+  entities=[player,e,alvo];
+  const ticks=(n,m=arena)=>{for(let j=0;j<n;j++) e.update(player,m)};
+  player.veilSurge=player.overdriveTimer=0; player._surgeMult=1;
+  ticks(CONFIG.CHARGER_WINDUP_FRAMES-RoyalOrders.gold);
+  VeilPatrol.onDash(player,x,y-50,arena);
+  if (e._turned) falhas.push('virou no vermelho');
+  ticks(1);
+  const muro={isWall:xx=>xx>=x-48};
+  VeilPatrol.onDash(player,x,y-50,muro);
+  if (e._turned || e._rayLength!==72) falhas.push('faixa atravessou a parede');
+  VeilPatrol.onDash(player,x,y,arena);
+  if (e._turned) falhas.push('sem deslocamento');
+  if (!i) {
+    _secretRoom={};
+    if (RoyalOrders.active()) falhas.push('cartas na sala secreta');
+    _secretRoom=null;
+  }
+  player.dodgeCooldown=0;
+  player._lastMoveAngle=Math.PI/2;
+  const anterior=map;
+  try {map=arena; player.dodge();} finally {map=anterior;}
+  if (!e._turned || player.veilSurge!==15 || _storyRoom.orders!==(2<<i)-1)
+      falhas.push('não interceptou '+[i,e._chargeState,e._chargeT,player.veilSurge,_storyRoom.orders]);
+  player.x=x;player.y=y;
+  VeilPatrol.onDash(player,x,y-50,arena);
+  if (player.veilSurge!==15) falhas.push('recompensa duplicada');
+  const hp=player.hp;
+  player.invincibleTimer=player._dodgeIframeT=0;
+  ticks(RoyalOrders.gold+CONFIG.CHARGER_DASH_FRAMES);
+  if (hp!==player.hp || hits!==1 || e._chargeHit) falhas.push('impactos errados '+hits);
+  if (!i) {
+    SaveSystem.save();
+    const save=SaveSystem.load();
+    if (save?.storyRoom?.orders!==1) return {erro:'carta ausente do save'};
+    _buildStoryRoom(0,{...save.storyRoom,walk:false});
+    if (_storyRoom.orders!==1 || _storyRoom.letterAt!==undefined) falhas.push('restauração');
+    save.storyRoom.orders=16;
+    try { SaveSystem.prepare(save); falhas.push('máscara inválida aceita'); }
+    catch (err) { if (err.message !== 'invalid-fields') throw err; }
+    delete save.storyRoom.orders;
+    if (!SaveSystem.prepare(save)) falhas.push('save antigo recusado');
+  }
+}
+_buildStoryRoom(4,{walk:false});
+const fala=()=>NarrativeSystem._buildFloorBossSpec('death_herald',false).beats[1].text;
+if (fala()!==_L('orders.story')) falhas.push('faltou a resposta do Arauto');
+_storyRoom.orders=14;
+if (fala()===_L('orders.story')) falhas.push('fala sem todas as cartas');
+const lento=new ChargerEnemy(player.x-90,player.y);
+entities=[player,lento];
+const faro=new Pet('faro',player.x,player.y,true);
+lento._chargeCd=0;
+if (!faro._performAbility(arena,1)) falhas.push('Faro não latiu');
+lento.update(player,arena);
+const curto=lento._rayLength;
+if (!(curto>0 && curto<240)) falhas.push('latido não reduziu a faixa');
+for(let i=0;i<CONFIG.CHARGER_WINDUP_FRAMES;i++) lento.update(player,arena);
+lento._slowT=0;
+lento._turned=true; lento._victims=[];
+const origem=lento.x;
+for(let i=0;i<CONFIG.CHARGER_DASH_FRAMES;i++) lento.update(player,arena);
+if (!(Math.abs(lento.x-origem-curto)<1e-6)) falhas.push('ultrapassou o aviso de lentidão');
+const e=new ChargerEnemy(player.x-120,player.y);
+e._chargeCd=0;
+entities=[player,e];
+const parede={isWall:xx=>xx>=player.x+49};
+e.update(player,parede);
+const fim=e.x+e._rayLength;
+let golpes=0;
+const dano=player.takeDamage;
+player.takeDamage=()=>golpes++;
+for(let i=0;i<CONFIG.CHARGER_WINDUP_FRAMES+CONFIG.CHARGER_DASH_FRAMES;i++) e.update(player,parede);
+player.takeDamage=dano;
+if(e.x!==fim || e._chargeState!=='stun' || golpes!==1) falhas.push('erro na investida normal '+[e.x,fim,golpes]);
+return {falhas};
+})()`,
+    verificar(r) { return r.falhas || [r.erro || 'sem resultado']; }
+  },
+  {
     nome: 'ultima_valsa',
     codigo: `(async () => {
 ${PREPARO}

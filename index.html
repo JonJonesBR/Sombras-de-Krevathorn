@@ -3155,7 +3155,7 @@ const SaveSystem = {
             })(),
             // Câmara atual da História (o continue retoma nela, com os inimigos dela). Campo
             // opcional: ausente em saves antigos e fora da História (Abismo e desafio diário).
-            storyRoom: (typeof _storyRoom !== 'undefined' && _storyRoom) ? { i: _storyRoom.i, cleared: !!_storyRoom.cleared, bells: _storyRoom.bells || 0, waltzDone: !!_storyRoom.waltzDone } : null,
+            storyRoom: (typeof _storyRoom !== 'undefined' && _storyRoom) ? { i: _storyRoom.i, cleared: !!_storyRoom.cleared, bells: _storyRoom.bells || 0, orders: _storyRoom.orders || 0, waltzDone: !!_storyRoom.waltzDone } : null,
             // Tempo da run em frames (gameTime): o continue o restaura, para tempo e estrelas não zerarem
             runTicks: (typeof gameTime === 'number' && Number.isFinite(gameTime)) ? Math.max(0, Math.floor(gameTime)) : 0,
             continuesLeft: (typeof continuesLeft !== 'undefined') ? continuesLeft : 3,
@@ -3273,7 +3273,7 @@ const SaveSystem = {
             data.floorBossDefeated = true;
             data.dungeonKills = Math.max(Number.isSafeInteger(data.dungeonKills) ? data.dungeonKills : 0, killTarget);
             if (typeof _storyRules === 'function' && _storyRules() && typeof _storyRoom !== 'undefined' && _storyRoom && Number.isSafeInteger(_storyRoom.i) && _storyRoom.i >= 0) {
-                data.storyRoom = { i: _storyRoom.i, cleared: !!_storyRoom.cleared, bells: _storyRoom.bells || 0, waltzDone: !!_storyRoom.waltzDone };
+                data.storyRoom = { i: _storyRoom.i, cleared: !!_storyRoom.cleared, bells: _storyRoom.bells || 0, orders: _storyRoom.orders || 0, waltzDone: !!_storyRoom.waltzDone };
             }
             if (!this._validate(data)) return false;
             try {
@@ -3498,6 +3498,7 @@ const SaveSystem = {
             if (!Number.isSafeInteger(sr.i) || sr.i < 0 || sr.i > 1000) return false;
             if (typeof sr.cleared !== 'boolean') return false;
             if (sr.waltzDone !== undefined && typeof sr.waltzDone !== 'boolean') return false;
+            if (sr.orders !== undefined && (!Number.isInteger(sr.orders) || sr.orders < 0 || sr.orders > 15)) return false;
             if (sr.bells !== undefined && (!Number.isInteger(sr.bells) || sr.bells < 0 || sr.bells > 15)) return false;
         }
         // F0: flags de run e estado de cena. Opcionais (null em save antigo). O estado
@@ -4625,6 +4626,21 @@ const I18n = {
         'update.entry.v119.l2': 'Tochas com fogo animado nas laterais dos painéis; com "Menos movimento" ativado ou gráficos em Baixa, ficam paradas.',
         'update.entry.v119.l3': 'Botão de fechar mais fácil de ver em todos os painéis.',
         'update.entry.v119.l4': 'O menu de tutorial agora tem um botão X para voltar ao menu principal.',
+        'update.entry.v133.title': 'v133 - As ordens do rei',
+        'update.entry.v133.l1': 'Nas Casernas, um mensageiro de elmo de bronze carrega quatro cartas.',
+        'update.entry.v133.l2': 'Use a esquiva na faixa dourada para virar a investida contra os inimigos e ganhar 15 de Chama.',
+        'update.entry.v133.l3': 'Intercepte uma carta em cada câmara do piso 3 para mudar o encontro com o Arauto.',
+        'orders.hint': 'Esquive na faixa dourada',
+        'orders.goal': 'Vire a investida contra a guarda',
+        'orders.voice': 'Carta do rei',
+        'orders.effect': 'Investida aliada',
+        'orders.reward': 'Selo rompido',
+        'orders.turn': 'Virou!',
+        'orders.line1': '“Silenciem o sino da torre.\nNinguém deve saber que Eiran adoeceu.”',
+        'orders.line2': '“O sineiro desobedeceu.\nTragam o homem. Deixem a corda.”',
+        'orders.line3': '“A filha dele desceu às Casernas.\nRevistem os beliches. Ela está descalça.”',
+        'orders.line4': 'No verso da ordem, em letra miúda,\n“Pai, puxe a corda. Eu amarrei na porta.”',
+        'orders.story': '“Essa é a letra dela… Quando puxei a corda, ouvi a porta da cela se abrir. Pela primeira vez em tantos anos, o sino ficou mudo.”',
         'update.entry.v132.title': 'v132 - A última valsa',
         'update.entry.v132.l1': 'O Mestre de Cerimônias rege a luta do piso 2 com novos trajes e gestos.',
         'update.entry.v132.l2': 'Fique na luz ao fim do terceiro tempo para cancelar a rajada e ganhar 20 de Chama.',
@@ -5123,7 +5139,7 @@ const I18n = {
             'best.shielder.name': 'Porta-Estandarte',
             'best.shielder.desc': 'Protege aliados próximos com um escudo. Quebre a formação para chegar até ele.',
             'best.charger.name': 'Carregador',
-            'best.charger.desc': 'Telegrafa uma investida em linha reta. Se bater na parede, fica atordoado: saia da linha e ataque.',
+            'best.charger.desc': 'Esquive na faixa dourada para virar a investida contra a guarda. Se bater na parede, o mensageiro fica atordoado.',
             'best.healer.name': 'Cultista Curandeiro',
             'best.healer.desc': 'Cura os inimigos ao redor. Priorize-o antes dos tanques.',
             'best.summoner.name': 'Convocador',
@@ -7173,6 +7189,21 @@ const I18n = {
         'update.entry.v119.l2': 'Torches with animated fire on the sides of the panels; with "Less motion" on or graphics on Low, they stay still.',
         'update.entry.v119.l3': 'Close button easier to see on all panels.',
         'update.entry.v119.l4': 'The tutorial menu now has an X button to go back to the main menu.',
+        'update.entry.v133.title': 'v133 - The King’s Orders',
+        'update.entry.v133.l1': 'A bronze-helmed courier carries four letters through the Barracks.',
+        'update.entry.v133.l2': 'Dash in the golden lane to turn the charge against your enemies and gain 15 Flame.',
+        'update.entry.v133.l3': 'Intercept a letter in each chamber on floor 3 to change your meeting with the Herald.',
+        'orders.hint': 'Dash in the golden lane',
+        'orders.goal': 'Turn the charge against the guards',
+        'orders.voice': 'Royal letter',
+        'orders.effect': 'Allied charge',
+        'orders.reward': 'Seal broken',
+        'orders.turn': 'Turned!',
+        'orders.line1': '“Silence the tower bell.\nNo one must know Eiran has fallen ill.”',
+        'orders.line2': '“The bell ringer disobeyed.\nBring the man. Leave the rope.”',
+        'orders.line3': '“His daughter is in the Barracks.\nSearch the bunks. She’s barefoot.”',
+        'orders.line4': 'On the back, in tiny handwriting,\n“Pull the rope, Dad. I tied it to the door.”',
+        'orders.story': '“That’s her handwriting… When I pulled the rope, I heard my cell door swing open. For the first time in years, the bell was silent.”',
         'update.entry.v132.title': 'v132 - The Last Waltz',
         'update.entry.v132.l1': 'The Master of Ceremonies conducts the fight on floor 2 in new regalia with animated gestures.',
         'update.entry.v132.l2': 'Stand in the light at the end of the third beat to stop the volley and gain 20 Flame.',
@@ -7671,7 +7702,7 @@ const I18n = {
             'best.shielder.name': 'Standard Bearer',
             'best.shielder.desc': 'Shields nearby allies. Break the formation to reach it.',
             'best.charger.name': 'Charger',
-            'best.charger.desc': 'Telegraphs a straight-line charge. If it hits a wall it is stunned: step out of its line and strike.',
+            'best.charger.desc': 'Dash in the golden lane to turn the charge against the guards. The courier is stunned on hitting a wall.',
             'best.healer.name': 'Healer Cultist',
             'best.healer.desc': 'Heals nearby enemies. Prioritize it over the tanks.',
             'best.summoner.name': 'Summoner',
@@ -9721,6 +9752,21 @@ const I18n = {
         'update.entry.v119.l2': 'Antorchas con fuego animado a los lados de los paneles; con "Menos movimiento" activado o gráficos en Baja, quedan quietas.',
         'update.entry.v119.l3': 'Botón de cerrar más fácil de ver en todos los paneles.',
         'update.entry.v119.l4': 'El menú de tutorial ahora tiene un botón X para volver al menú principal.',
+        'update.entry.v133.title': 'v133 - Las órdenes del rey',
+        'update.entry.v133.l1': 'Un mensajero con yelmo de bronce lleva cuatro cartas por los Cuarteles.',
+        'update.entry.v133.l2': 'Esquiva en la franja dorada para volver la embestida contra los enemigos y ganar 15 de Llama.',
+        'update.entry.v133.l3': 'Intercepta una carta en cada cámara del piso 3 para cambiar tu encuentro con el Heraldo.',
+        'orders.hint': 'Esquiva en la franja dorada',
+        'orders.goal': 'Vuelve el ataque contra la guardia',
+        'orders.voice': 'Carta del rey',
+        'orders.effect': 'Carga aliada',
+        'orders.reward': 'Sello roto',
+        'orders.turn': '¡Cambio!',
+        'orders.line1': '«Silencien la campana de la torre.\nNadie debe saber que Eiran enfermó».',
+        'orders.line2': '«El campanero desobedeció.\nTraigan al hombre. Dejen la cuerda».',
+        'orders.line3': '«Su hija bajó a los Cuarteles.\nRevisen las literas. Va descalza».',
+        'orders.line4': 'Al dorso, con letra diminuta,\n«Papá, tira de la cuerda. La até a la puerta».',
+        'orders.story': '«Es su letra… Cuando tiré de la cuerda, oí abrirse la puerta de mi celda. Por primera vez en años, la campana guardó silencio».',
         'update.entry.v132.title': 'v132 - El último vals',
         'update.entry.v132.l1': 'El maestro de ceremonias dirige el combate del piso 2 con nuevos atuendos y gestos.',
         'update.entry.v132.l2': 'Quédate en la luz al final del tercer tiempo para cancelar la ráfaga y ganar 20 de Llama.',
@@ -10218,7 +10264,7 @@ const I18n = {
             'best.shielder.name': 'Portaestandarte',
             'best.shielder.desc': 'Protege a los aliados cercanos con un escudo. Rompe la formación para alcanzarlo.',
             'best.charger.name': 'Embestidor',
-            'best.charger.desc': 'Avisa una embestida en línea recta. Si choca con una pared queda aturdido: sal de su línea y ataca.',
+            'best.charger.desc': 'Esquiva en la franja dorada para volver la embestida contra la guardia. Si choca con una pared, el mensajero queda aturdido.',
             'best.healer.name': 'Cultista Sanador',
             'best.healer.desc': 'Cura a los enemigos cercanos. Priorízalo antes que a los tanques.',
             'best.summoner.name': 'Invocador',
@@ -12252,7 +12298,7 @@ var CONFIG = {
     CHARGER_XP: 16,
     CHARGER_SPAWN_CHANCE: 0.07,         // peso baixo na roleta do andar
     CHARGER_SPAWN_DUNGEON: 3,           // a partir do piso 3
-    CHARGER_TRIGGER_RANGE: 280,         // começa a telegrafar dentro dessa distância
+    CHARGER_TRIGGER_RANGE: 224,         // começa a telegrafar dentro dessa distância
     CHARGER_WINDUP_FRAMES: 45,          // telegraph parado, com a linha de direção travada
     CHARGER_DASH_SPEED: 8,
     CHARGER_DASH_FRAMES: 30,            // ~0.5 s a 60 fps (240 px de alcance)
@@ -15468,7 +15514,7 @@ function _updateEntitySimulation() {
         const nearDist2 = 600 * 600, farDist2 = 1000 * 1000;
         for (let i = 0; i < entities.length; i++) {
             const e = entities[i];
-            if (e !== player) {
+            if (e !== player && e.alive) {
                 const edx = e.x - camCX, edy = e.y - camCY;
                 const dist2 = edx * edx + edy * edy;
                 // Near enemies: every frame, Medium: every 2, Far: every 4
@@ -15526,6 +15572,7 @@ function _updateEntitySimulation() {
             if (_enemyStriking(e)) continue;
             _containFromPlayer(e, player, map);
             if (e._patrol && e._telegraph) VeilPatrol.trace(e, map);
+            if (e._chargeState === 'windup') e.trace(map);
         }
     }
 
@@ -17031,9 +17078,12 @@ const EchoBells = {
         const age = gameTime - bell.rungAt;
         if (bell.rung ? age >= 330 : (player.x - bell.x) ** 2 + (player.y - bell.y) ** 2 > 175 ** 2) return 0;
         if (_anyPanelOpen()) return 0;
+        return this.drawCard(c, eventH, 'bell', bell.rung, bell.count, bell.count, age);
+    },
+    drawCard(c, eventH, key, revealed, count, page, age) {
         const k = _hudLayout.k || 1;
-        const half = bell.rung ? 157 : 132;
-        const H = bell.rung ? 73 : 46;
+        const half = revealed ? 157 : 132;
+        const H = revealed ? 73 : 46;
         // Em paisagem, aproveite o espaço entre a barra de vida e o mapa.
         // A faixa abaixo deles ficaria por cima do herói em telas baixas.
         const gap = _hudLayout.gapRight - _hudLayout.gapLeft - 16;
@@ -17048,7 +17098,7 @@ const EchoBells = {
         // A escala do HUD já foi aplicada acima. Mantenha só a preferência de fonte.
         const fontUnit = 1 / _canvasFontBase();
         if (wide) this.wideBottom = y + H * scale + 5 * k;
-        if (bell.rung && age > 300 && !GameSettings.reducedMotion) c.globalAlpha = (330 - age) / 30;
+        if (revealed && age > 300 && !GameSettings.reducedMotion) c.globalAlpha = (330 - age) / 30;
         c.fillStyle = 'rgba(13,13,33,.94)';
         c.strokeStyle = '#b89052';
         c.lineWidth = 1;
@@ -17060,25 +17110,25 @@ const EchoBells = {
         c.textBaseline = 'middle';
         c.font = 'bold ' + (13 * fontUnit) + 'px ' + COLORS.CANVAS_FONT;
         c.fillStyle = '#ffe197';
-        if (bell.rung) {
-            const done = bell.count === 4;
-            const label = _L('bell.voice') + '  ' + bell.count + '/4';
+        if (revealed) {
+            const done = count === 4;
+            const label = _L(key + '.voice') + '  ' + count + '/4';
             c.fillText(label, -74, 15, 138);
             c.fillStyle = '#b89052';
             c.fillRect(-1, 12, 2, 7);
             c.fillRect(-3, 14, 6, 3);
             c.fillStyle = '#8effeb';
-            c.fillText(done ? _L('bell.reward') : _L('bell.effect'), 76, 15, 131);
+            c.fillText(done ? _L(key + '.reward') : _L(key + '.effect'), 76, 15, 131);
             c.fillStyle = '#fff3dc';
             c.font = (14 * fontUnit) + 'px ' + COLORS.CANVAS_FONT;
-            const lines = _L('bell.line' + bell.count).split('\n');
+            const lines = _L(key + '.line' + page).split('\n');
             c.fillText(lines[0], 0, 37, 292);
             c.fillText(lines[1], 0, 56, 292);
         } else {
-            c.fillText(_L('bell.hint'), 0, 14, 246);
+            c.fillText(_L(key + '.hint'), 0, 14, 246);
             c.fillStyle = '#8effeb';
             c.font = 'bold ' + (12 * fontUnit) + 'px ' + COLORS.CANVAS_FONT;
-            c.fillText(_L('bell.goal'), 0, 32, 240);
+            c.fillText(_L(key + '.goal'), 0, 32, 240);
         }
         c.restore();
         return wide ? Math.max(0, y + H * scale - _hudClearTopLogical() - eventH) : H * scale + (eventH ? 5 * k : 0);
@@ -17130,7 +17180,13 @@ function _spawnStoryRoomEnemies() {
     // Conta o que de fato nasceu: um anel de besouros são vários inimigos, não um
     let born = 0;
     while (born < slots) {
-        const n = _spawnSingleLegacy(map.getFarSpawn(CONFIG.ENEMY_SPAWN_MIN_DIST), slots - born);
+        const pos = map.getFarSpawn(CONFIG.ENEMY_SPAWN_MIN_DIST);
+        // O mensageiro ocupa uma vaga do lote inicial das Casernas.
+        let n;
+        if (_storyRoom.spawned === 0 && RoyalOrders.active()) {
+            entities.push(new ChargerEnemy(pos.x, pos.y));
+            n = 1;
+        } else n = _spawnSingleLegacy(pos, slots - born);
         born += n;
         _storyRoom.spawned += n;
     }
@@ -17271,6 +17327,7 @@ function _buildStoryRoom(index, opts) {
     dungeonPortal = null; bossActive = false; _bloodAltar = null;
     const bells = opts.bells ?? (_storyRoom && _storyRoom.bells) ?? 0;
     _storyRoom = { i: index, total: total, cleared: false, budget: 0, spawned: 0, boss: boss,
+        orders: dungeonLevel === 3 ? (opts.orders ?? _storyRoom?.orders ?? 0) & 15 : 0,
         waltzDone: !!opts.waltzDone, bells: dungeonLevel === 1 ? bells & 15 : 0 };
     _storyBossLootPos = null; // recompensa do chefe é por câmara: a nova nasce sem ponto guardado
     if (boss) {
@@ -18007,6 +18064,8 @@ function _drawWorldLayer() {
     for (let _bi = 0; _bi < entities.length; _bi++) {
         const _be = entities[_bi];
         if (_be._patrol && _be._telegraph && _be.alive && !(_be.frozen > 0)) VeilPatrol.drawAim(wctx, _be, camX, camY);
+        if (_be._chargeState === 'windup' && _be.alive && !(_be.frozen > 0))
+            _be._drawChargeWindup(wctx, _be.x - camX, _be.y - camY);
         if (_be._seal && _be.alive) GateSeal.draw(wctx, _be, camX, camY);
         if (_be._waltz && _be.alive) LastWaltz.draw(wctx, _be, camX, camY);
         if (!_be.isBoss || !_be.alive || !_be.arenaHazards || !_be.arenaHazards.length) continue;
@@ -18396,6 +18455,7 @@ function _drawInWorldHUD() {
     }
     // Os avisos de texto ficam logo abaixo de tudo isso (faixa de evento incluída)
     eventH += EchoBells.drawPrompt(ctx, eventH);
+    if (dungeonLevel === 3) eventH += RoyalOrders.prompt(ctx, eventH);
     if (dungeonPortal) eventH += LanternWaltz.prompt(ctx, eventH, EchoBells.wideBottom);
     // As setas são desenhadas depois das falas e da contagem regressiva.
     _hudLayout.routeHeight = eventH;
@@ -25337,7 +25397,8 @@ const NarrativeSystem = {
         const heardBells = !isReplay && key === 'shadow_warden' && _storyRules() && dungeonLevel === 1 &&
             _storyRoom?.boss && _storyRoom.bells === 15;
         const conducting = !isReplay && key === 'dark_lord' && _storyRules() && dungeonLevel === 2 && _storyRoom?.boss;
-        const beat2Text = heardBells ? tr('gate.oath', '') : conducting ? tr('maestro.story', '') : tr('boss.' + key + '.cutscene2', tr('boss.' + key + '.intro', ''));
+        const letters = !isReplay && RoyalOrders.complete(key);
+        const beat2Text = letters ? tr('orders.story', '') : heardBells ? tr('gate.oath', '') : conducting ? tr('maestro.story', '') : tr('boss.' + key + '.cutscene2', tr('boss.' + key + '.intro', ''));
         const beats = [
             {
                 speaker: tr('cinema.boss.chronicler', 'Crônica do Véu'),
@@ -25379,7 +25440,8 @@ const NarrativeSystem = {
         if (!key || !this.FLOOR_BOSS_INTROS[key]) return false;
         if (typeof CinemaEngine === 'undefined') return false;
         const sceneId = 'boss_' + key;
-        if (this.isSceneUnlocked(sceneId)) return false;
+        // As cartas mudam a cena mesmo para quem já viu a versão comum.
+        if (this.isSceneUnlocked(sceneId) && !RoyalOrders.complete(key)) return false;
         if (this.bossCutsceneOpen || CinemaEngine.active) return false;
         if (typeof TutorialSystem !== 'undefined' && TutorialSystem.active) return false;
         if (this._floorBossTimer) { clearTimeout(this._floorBossTimer); this._floorBossTimer = null; }
@@ -31798,6 +31860,70 @@ const MapTileArt = (() => {
         return PixelFX.get(key) || PixelFX.bake(key, FLAME[kind][frame], p3, P);
     };
     // Mesas de veludo nos pontos sólidos do salão. A prataria no chão é passável.
+    // Casernas. A madeira vista de cima é clara. As faces da frente
+    // recebem sombras frias sob o beliche e as travessas do caixote.
+    const barracks = name => {
+        const key = 'theme|barracks|' + name;
+        const cached = PixelFX.get(key);
+        if (cached) return cached;
+        const rows = name === 'bed' ? [
+            '........................',
+            '...ooo............ooo...',
+            '..oYygooooooooooooyybo..',
+            '..oyagygyyyggygbygagbo..',
+            '..ogaolHHHllRRrrrrogbo..',
+            '..oyolHHHhlrRrrrrrbobo..',
+            '..ogohhlllmRrrrRrrbbgo..',
+            '.oYyoHHllmrRrbbrrrbgyyo.',
+            '.oygommmmpbrbbbbrrdgybo.',
+            '.ogabaaaaarbbrbbbdbgbao.',
+            '.oYgyyggyybbdbdbggygybo.',
+            '.ogaoaaaabdddydogyogabo.',
+            '.ogaooodddddgYooogooabo.',
+            '.oyaoopmmppdbgyyygooabo.',
+            '.ogaomlllmprbgoddgooabo.',
+            '.ogaolllmprbbgdddgooabo.',
+            '.oyoommmprbbbyyyygooobo.',
+            '.ogyaaaabbbbgoddgadygbo.',
+            '.oygggggggggyggggggyabo.',
+            '.ogaoooooooogyyygoooabo.',
+            '.ogbosssssssgossgosogbos',
+            '..ooossssssogossgosssoos',
+            '....sssssssossssoosssss.',
+            '........................'
+        ] : [
+            '........................',
+            '........................',
+            '...ooooooooooooo........',
+            '..oLyyyyggyygggmo.......',
+            '..omgyyyyyyggggmo.......',
+            '.oLggygbbbbggggbmo......',
+            '.oLgyygyggbgggbbmo..lo..',
+            'oLyyyggyggggggyyLoolhmo.',
+            'oLmmmmmmmmmmbbbmmooggbo.',
+            'omYyagggggggagyymolhlao.',
+            'omagybggagbbgybbohHllmo.',
+            'omaggybgbabbygbollhlmmo.',
+            'omagggybbgggbgolHlllmmpo',
+            'omagbgbyygbbbgolhllmmpmo',
+            'omabgbgyygybbgolmllmmpmo',
+            'omagggybbgygbgoomlmpppo.',
+            'omaggybbagbybboloolmmoo.',
+            'omagybgabagbyohhlmooooss',
+            'omyybbgabbbaohlhlmmoosss',
+            'oLmmmbbbbbbbollhmmpposss',
+            '.oooooooooooomlmppposss.',
+            '..sssssssssssoooooosss..',
+            '....ssssssssssssssss....',
+            '........................'
+        ];
+        return PixelFX.bake(key, rows, {
+            o:'#180f20', s:'#09071c8c', a:'#47212a', b:'#69332d', g:'#955131',
+            y:'#bd8044', Y:'#ddaa66', d:'#351328', r:'#90213c', R:'#bc4050',
+            p:'#443449', m:'#736279', l:'#af957c', h:'#d6bb91', H:'#efe0bc', L:'#9eacba'
+        }, 2);
+    };
+
     const feastTable = () => {
         const key = 'theme|feastTable';
         return PixelFX.get(key) || PixelFX.bake(key, [
@@ -32013,13 +32139,6 @@ const MapTileArt = (() => {
             if (x % 4 === 0) return 'a';
             return x >= 9 ? 's' : (x <= 6 ? 'l' : 'b');
         }
-        if (ob === 'bunk') {
-            if (x < 2 || x > 13 || y < 3 || y > 13) return '.';
-            if (x === 2 || x === 13 || y === 3 || y === 13) return 'o';
-            if (y >= 5 && y <= 7 && x >= 3 && x <= 5) return 'l';
-            if (y >= 5 && y <= 11 && x >= 7 && x <= 12) return (y >= 10 ? 's' : 'a');
-            return y % 4 === 0 ? 'o' : 'b';
-        }
         if (ob === 'shelf') {
             if (x < 3 || x > 12 || y < 2 || y > 13) return '.';
             if (x === 3 || x === 12 || y === 2 || y === 13 || y === 5 || y === 9) return 'o';
@@ -32044,6 +32163,7 @@ const MapTileArt = (() => {
         return sh ? 's' : (lt ? 'l' : 'b');
     };
     const obstacle = (spec, th) => {
+        if (spec.ob === 'bunk') return barracks('bed');
         const mat = BiomeSystem._mixHex(spec.mat, th.tint, 0.15);
         const key = 'theme|obst|' + spec.ob + '|' + mat;
         if (PixelFX.get(key)) return PixelFX.get(key);
@@ -32174,7 +32294,7 @@ const MapTileArt = (() => {
         }
         return PixelFX.bake(key, rows, colors, P);
     };
-    return { wall, floor, rock, feastTable, entrySeal, shaft, rose, variant: (x, y) => mh(x, y) & 7, wallCrack, floorDetail, px3, pxLine, pxArc, flameFrame, themeProp, THEME_DECALS, obstacle };
+    return { wall, floor, rock, barracks, feastTable, entrySeal, shaft, rose, variant: (x, y) => mh(x, y) & 7, wallCrack, floorDetail, px3, pxLine, pxArc, flameFrame, themeProp, THEME_DECALS, obstacle };
 })();
 
 class Map {
@@ -33016,7 +33136,7 @@ class Map {
             const bctx = this.bufferCtx;
             
             const litTiles = [], windows = [], roses = [];
-            const halls = this._themed && BiomeSystem.getFloorTheme()?.piso === 2;
+            const themeFloor = this._themed && BiomeSystem.getFloorTheme()?.piso;
             const stone = biomeKind === 'stone'; // Masmorra e Cripta
             for(let x=0; x<this.width; x++) for(let y=0; y<this.height; y++) {
                 let px=x*ts, py=y*ts;
@@ -33104,7 +33224,9 @@ class Map {
                             PixelFX.drawEllipse(bctx, px + ts / 2, py + ts - 6, 17, 6, 'rgba(0,0,0,0.32)');
                             PixelFX.draw(bctx, MapTileArt.obstacle(ob, thOb), px + ts/2, py + ts/2);
                         } else {
-                            PixelFX.draw(bctx, halls ? MapTileArt.feastTable() : MapTileArt.rock(wallColor, floorColor), px + ts/2, py + ts/2);
+                            const prop = themeFloor === 2 ? MapTileArt.feastTable() :
+                                themeFloor === 3 ? MapTileArt.barracks('supplies') : MapTileArt.rock(wallColor, floorColor);
+                            PixelFX.draw(bctx, prop, px + ts/2, py + ts/2);
                         }
                     }
 
@@ -33894,7 +34016,13 @@ const VeilPatrol = {
         let count = 0;
         for (let i = 0; i < entities.length; i++) {
             const e = entities[i];
-            if (!e._patrol || !e.alive || e.frozen > 0) continue;
+            if (!e.alive || e.frozen > 0) continue;
+            if (e._chargeState === 'windup' && !e._turned && e._chargeT <= RoyalOrders.gold) {
+                e.trace(m);
+                if (e._rayLength && this.cutsRay(e, x, y, vx, vy, _contactReach(e, hero))) RoyalOrders.intercept(e, hero);
+                continue;
+            }
+            if (!e._patrol) continue;
             if (e._aimLocked) {
                 this.trace(e, m);
                 if (!e._rayLength || !this.cutsRay(e, x, y, vx, vy, hero.radius)) continue;
@@ -33976,7 +34104,7 @@ class Enemy extends Entity {
     }
     move(dx, dy, m) {
         // Lentidão temporária (barreira de gelo / aura da arma): escala o passo enquanto _slowT > 0
-        if (this._slowT > 0) { dx *= this._slowF; dy *= this._slowF; }
+        if (this._slowT > 0 && this._slowF > 0) { dx *= this._slowF; dy *= this._slowF; }
         const moved = super.move(dx, dy, m);
         if (moved) {
             this.angle = Math.atan2(dy, dx);
@@ -34031,7 +34159,7 @@ class Enemy extends Entity {
             if (this._patrolStun > 0) { this._patrolStun--; return; }
             if (this._telegraph) { VeilPatrol.track(this, p, m); return; }
         }
-        if (this._patrol && !p._patrolHint && !p._patrolVoices && !TutorialSystem.active && _storyRules() && !bossActive &&
+        if (this._patrol && dungeonLevel !== 3 && !p._patrolHint && !p._patrolVoices && !TutorialSystem.active && _storyRules() && !bossActive &&
             (p.x - this.x)**2 + (p.y - this.y)**2 < 260**2 && hasLineOfSight(m, this.x, this.y, p.x, p.y)) {
             p._patrolHint = true;
             ToastSystem.show(_L('patrol.hint'), 'info', 3200);
@@ -35361,54 +35489,67 @@ class ShieldEnemy extends Enemy {
 // CARREGADOR (v67): telegrafa uma investida reta com a direção travada, investe ~0.5 s,
 // causa dano de contato uma vez por investida e fica atordoado se bater na parede.
 // Usa o sprite do melee com aura de tinta própria (sem arte nova).
-// Elmo de chifres do Carregador (pixel art em escala 2.5/3 via PixelFX): distingue visualmente do melee comum
-const ChargerHornArt = (() => {
-    const PAL = { k: '#1e090c', W: '#fff9e6', w: '#f5e2b4', m: '#d8a64c', g: '#9c5c12', d: '#5e3208', e: '#ffe04a', h: '#ffffff' };
-    const FRONT = [
-        '.kk................kk.',
-        'kWwk..............kwWk',
-        'kWmmk............kmmWk',
-        '.kmggk..........kggmk.',
-        '.kmgdk..........kdgmk.',
-        '..kggdk..kkkk..kdggk..',
-        '..kdgmmkkgeegkkmmgdk..',
-        '...kgggkgehhegkgggk...',
-        '....kddkgmddmgkddk....',
-        '.....kk.kkkkkk.kk.....'
-    ];
-    const SIDE_R = [
-        '....kkk.........',
-        '...kWWwk........',
-        '..kWmmmk........',
-        '.kmmggmk...kk...',
-        '.kmgdgk...kwWk..',
-        '..kggddk.kmmWk..',
-        '..kdgmgkkggmk...',
-        '...kggggeegk....',
-        '....kddgmddk....',
-        '.....kkkkkk.....'
-    ];
-    const BACK = [
-        '.kk................kk.',
-        'kWwk..............kwWk',
-        'kWmmk............kmmWk',
-        '.kmggk..........kggmk.',
-        '.kmgdk..........kdgmk.',
-        '..kggdk..kkkk..kdggk..',
-        '..kdgmmkkgddgkkmmgdk..',
-        '...kgggkddddddkgggk...',
-        '....kddkddddddkddk....',
-        '.....kk.kkkkkk.kk.....'
-    ];
-    const flip = rows => rows.map(r => r.split('').reverse().join(''));
-    const sprite = dir => {
-        const key = 'chg_horn48|' + dir;
-        if (PixelFX.get(key)) return PixelFX.get(key);
-        const rows = dir === 'f' ? FRONT : (dir === 'b' ? BACK : (dir === 'l' ? flip(SIDE_R) : SIDE_R));
-        return PixelFX.bake(key, rows, PAL, 1);
-    };
-    return { sprite };
-})();
+// Uma carta por câmara das Casernas. Só a máscara das cartas segue no save.
+const RoyalOrders = {
+    gold: 24,
+    complete(key) {
+        return key === 'death_herald' && dungeonLevel === 3 && _storyRules() && _storyRoom?.boss && _storyRoom.orders === 15;
+    },
+    active() {
+        return dungeonLevel === 3 && _storyRoom && !_storyRoom.boss && _storyRoom.i < 4 &&
+            _storyRules() && !_secretRoom && !TutorialSystem.active;
+    },
+    hint() {
+        if (!this.active() || _storyRoom.orders || _storyRoom.courierHint) return;
+        _storyRoom.courierHint = gameTime + 180;
+    },
+    intercept(e, hero) {
+        e._turned = true;
+        e._victims = [];
+        if (hero.overdriveTimer > 0) hero.overdriveTimer = Math.min(CONFIG.OVERDRIVE_FRAMES, hero.overdriveTimer + 60);
+        else hero.addSurge(15);
+        ScreenEffects._addRing(e.x, e.y, '#73ffdf', 44, 18, 2, 0);
+        DamageNumbers.add(hero.x, hero.y - 26, _L('orders.turn'), 'crit');
+        SND.play(659, 'triangle', 0.25, 0.12);
+        SND.play(988, 'sine', 0.42, 0.08);
+        if (!this.active()) return;
+        const bit = 1 << _storyRoom.i;
+        if (_storyRoom.orders & bit) return;
+        _storyRoom.orders |= bit;
+        _storyRoom.letterAt = gameTime;
+    },
+    prompt(c, eventH) {
+        if (!this.active() || !player || gameState !== 'PLAYING' || _transitioning) return 0;
+        const age = gameTime - _storyRoom.letterAt;
+        const letter = age >= 0 && age < 330;
+        if (!letter && (_storyRoom.orders || !(_storyRoom.courierHint > gameTime))) return 0;
+        if (_anyPanelOpen()) return 0;
+        const mask = _storyRoom.orders;
+        const count = (mask & 1) + (mask >> 1 & 1) + (mask >> 2 & 1) + (mask >> 3 & 1);
+        return EchoBells.drawCard(c, eventH, 'orders', letter, count, _storyRoom.i + 1, age);
+    },
+    // Faixa recortada no último passo livre. Três texturas pequenas, uma por fase.
+    strip(state) {
+        const key = 'courier|' + state;
+        const cached = PixelFX.get(key);
+        if (cached) return cached;
+        const rows = [];
+        for (let y = 0; y < 25; y++) {
+            const d = Math.abs(y - 12);
+            let row = '';
+            for (let x = 0; x < 16; x++) {
+                const a = x + d;
+                row += d === 12 ? 'o' : d === 11 ? 'm' : d === 10 && x < 5 ? 'w' :
+                    d <= 5 && a >= 11 && a <= 12 ? 'm' : d <= 5 && a === 13 ? 'w' :
+                    d === 0 && x < 4 ? 'm' : 'b';
+            }
+            rows.push(row.repeat(12));
+        }
+        return PixelFX.bake(key, rows, {o:'#190e20cc', w:'#fffbdc',
+            m:state===2 ? '#57ffda' : state===1 ? '#ffd044' : '#ff4c62',
+            b:state===2 ? '#127b7370' : state===1 ? '#bc640e70' : '#a0163560'}, 2);
+    },
+};
 
 class ChargerEnemy extends Enemy {
     constructor(x, y) {
@@ -35422,14 +35563,15 @@ class ChargerEnemy extends Enemy {
         this.enemyType = 'charger';
         this._chargeState = 'idle'; // idle | windup | dash | stun | retreat
         this._chargeT = 0;
+        this._turned = false;
         this._chargeCd = 60;        // primeira investida não sai logo no spawn
-        this._chargeDx = 1;
-        this._chargeDy = 0;
+        this._aimX = 1;
+        this._aimY = 0;
         this._chargeHit = false;
     }
     update(p, m) {
         if(this.frozen > 0) return;
-        if(this._chargeState !== 'dash') this._separateFromOthers(m);
+        if(this._chargeState !== 'dash' && this._chargeState !== 'windup') this._separateFromOthers(m);
         const dx = p.x - this.x, dy = p.y - this.y;
         const dSq = dx * dx + dy * dy;
         const d = Math.sqrt(dSq);
@@ -35438,43 +35580,47 @@ class ChargerEnemy extends Enemy {
         if(st === 'idle') {
             if(this._chargeCd > 0) this._chargeCd--;
             if(this._chargeCd <= 0 && d > 0 && d < CONFIG.CHARGER_TRIGGER_RANGE && hasLineOfSight(m, this.x, this.y, p.x, p.y)) {
-                this._chargeDx = dx / d; this._chargeDy = dy / d; // direção travada no início do telegraph
+                this._aimX = dx / d; this._aimY = dy / d; // direção travada no início do telegraph
+                this._turned = false;
+                this._victims = null;
+                this._rayMap = null;
+                this.trace(m);
                 this._chargeState = 'windup';
+                if (this._rayLength) RoyalOrders.hint();
                 _fxWarnSfx(this.x, this.y);
                 this._chargeT = CONFIG.CHARGER_WINDUP_FRAMES;
-                this.angle = Math.atan2(this._chargeDy, this._chargeDx);
+                this.angle = Math.atan2(this._aimY, this._aimX);
                 return;
             }
             if(d > _standoffDist(this, p) && d < CONFIG.ENEMY_CHASE_RANGE) this.move((dx/d) * this.s * speedMult, (dy/d) * this.s * speedMult, m);
             const reach = _contactReach(this, p);
             if(dSq < reach * reach) p.takeDamage(this.scaledDamage, m);
         } else if(st === 'windup') {
-            this.angle = Math.atan2(this._chargeDy, this._chargeDx);
+            this.angle = Math.atan2(this._aimY, this._aimX);
+            if (this._chargeT === RoyalOrders.gold + 1 && this._rayLength) _fxWarnSfx(this.x, this.y);
             if(--this._chargeT <= 0) {
                 this._chargeState = 'dash';
                 this._chargeT = CONFIG.CHARGER_DASH_FRAMES;
+                // Se a lentidão expirar durante a corrida, não ultrapasse a faixa anunciada.
+                this._launchStep = this._rayStep;
                 this._chargeHit = false;
-                spawnParticles(this.x, this.y, CONFIG.CHARGER_COLOR, 12, 5);
+                spawnParticles(this.x, this.y, this._turned ? '#63ffe6' : CONFIG.CHARGER_COLOR, 12, 5);
             }
         } else if(st === 'dash') {
-            const step = CONFIG.CHARGER_DASH_SPEED;
-            // Parede à frente (sonda antes de mover): o move() desliza nas quinas e não reporta o bate
-            const aheadD = this.radius * 0.85 + step;
-            const wallAhead = !!m && m.isWall(this.x + this._chargeDx * aheadD, this.y + this._chargeDy * aheadD);
-            const x0 = this.x, y0 = this.y;
-            if(!wallAhead) this.move(this._chargeDx * step, this._chargeDy * step, m);
-            // Rede de segurança: deslocamento projetado na direção travada bem abaixo do pretendido
-            const along = (this.x - x0) * this._chargeDx + (this.y - y0) * this._chargeDy;
-            if(wallAhead || along < step * 0.5) {
+            const step = Math.min(this._launchStep, this._stepSize());
+            const nx = this.x + this._aimX * step, ny = this.y + this._aimY * step;
+            if (!_entityClear(m, nx, ny, this.radius * 0.85)) {
                 this._chargeState = 'stun';
                 this._chargeT = CONFIG.CHARGER_STUN_FRAMES;
                 spawnParticles(this.x, this.y, '#ffffff', 8, 3);
                 return;
             }
+            this.x = nx; this.y = ny;
+            if (this._turned) this._trample(p, m);
             const pdx = p.x - this.x, pdy = p.y - this.y;
             const reach = _contactReach(this, p); // alcance do golpe de contato (cobre a distância de contenção)
             const hitSq = reach * reach;
-            if(!this._chargeHit && pdx * pdx + pdy * pdy < hitSq) {
+            if(!this._turned && !this._chargeHit && pdx * pdx + pdy * pdy < hitSq && hasLineOfSight(m, this.x, this.y, p.x, p.y)) {
                 this._chargeHit = true; // dano de contato uma única vez por investida
                 p.takeDamage(this.scaledDamage * CONFIG.CHARGER_DASH_DAMAGE_MULT, m);
                 spawnParticles(p.x, p.y, CONFIG.CHARGER_COLOR, 8, 4);
@@ -35488,55 +35634,91 @@ class ChargerEnemy extends Enemy {
             if(--this._chargeT <= 0) { this._chargeState = 'idle'; this._chargeCd = CONFIG.CHARGER_COOLDOWN_FRAMES; }
         }
     }
-    // Trajeto telegrafado em pixel art (sem fillRect/triângulo rotacionado)
+    _stepSize() {
+        return CONFIG.CHARGER_DASH_SPEED * (window._dailyMods?.enemySpeed || 1) *
+            (this._slowT > 0 && this._slowF > 0 ? this._slowF : 1);
+    }
+    // Tanto a mira quanto o avanço usam passos inteiros, sem deslizar pelas quinas.
+    trace(m) {
+        const step = this._stepSize();
+        if (this._rayX === this.x && this._rayY === this.y && this._rayStep === step && this._rayMap === m) return;
+        this._rayX = this.x; this._rayY = this.y; this._rayStep = step; this._rayMap = m;
+        let x = this.x, y = this.y;
+        this._rayLength = 0;
+        for (let i = 0; i < CONFIG.CHARGER_DASH_FRAMES; i++) {
+            x += this._aimX * step; y += this._aimY * step;
+            if (!_entityClear(m, x, y, this.radius * 0.85)) break;
+            this._rayLength += step;
+        }
+    }
+    _trample(p, m) {
+        for (let i = 0; i < entities.length; i++) {
+            const e = entities[i];
+            if (e === this || e === p || !e.alive || !e.isEnemy || e.isBarrier || e.isP ||
+                e._state === 'hidden' || (e.enemyType === 'mimic' && !e.revealed)) continue;
+            const r = this.radius + e.radius + 6;
+            if ((e.x-this.x)**2 + (e.y-this.y)**2 >= r*r || this._victims.includes(e) ||
+                !hasLineOfSight(m, this.x, this.y, e.x, e.y)) continue;
+            this._victims.push(e);
+            e.takeDamage(Math.ceil(this.maxHp * 0.45), m, p, true, true);
+            ScreenEffects._addRing(e.x, e.y, '#73ffdf', 25, 12, 2, 0);
+        }
+    }
     _drawChargeWindup(ctx, px, py) {
-        const t = 1 - this._chargeT / CONFIG.CHARGER_WINDUP_FRAMES;
-        const len = CONFIG.CHARGER_DASH_SPEED * CONFIG.CHARGER_DASH_FRAMES;
-        _drawPixelLane(ctx, px, py, this._chargeDx, this._chargeDy, len, Math.round(this.radius * 0.6), t, CONFIG.CHARGER_COLOR);
+        const len = this._rayLength;
+        if (!len || px < -len-45 || py < -len-45 || px > width+len+45 || py > height+len+45) return;
+        const phase = this._turned ? 2 : this._chargeT <= RoyalOrders.gold ? 1 : 0;
+        const strip = RoyalOrders.strip(phase);
+        const half = _contactReach(this, player);
+        ctx.save();
+        ctx.translate(Math.round(px), Math.round(py));
+        ctx.rotate(Math.atan2(this._aimY, this._aimX));
+        ctx.imageSmoothingEnabled = false;
+        const offset = GameSettings.reducedMotion ? 0 : this._chargeT * 2 % 32;
+        ctx.drawImage(strip, offset, 0, Math.min(len, strip.width-offset), strip.height, 0, -half, len, half*2);
+        ctx.fillStyle = phase === 2 ? '#63ffe6' : phase ? '#ffdf67' : '#ff576d';
+        ctx.fillRect(len-2, -half, 2, 2*half);
+        const progress = len * (1 - this._chargeT / CONFIG.CHARGER_WINDUP_FRAMES);
+        ctx.fillStyle = '#fff6d8';
+        ctx.fillRect(0, -half+2, progress, 2);
+        ctx.fillRect(0, half-4, progress, 2);
+        ctx.restore();
     }
     draw(ctx, cx, cy) {
         if(!this.alive) return;
         const px = this.x - cx, py = this.y - cy;
         const st = this._chargeState;
-        if(st === 'windup') this._drawChargeWindup(ctx, px, py);
+        const turned = this._turned && (st === 'windup' || st === 'dash');
         // Aura âmbar pulsante + rastro em pixels durante a investida
         ctx.save();
         ctx.globalAlpha = st === 'dash' ? 0.34 : 0.18;
-        PixelFX.drawDisc(ctx, px, py, this.radius + 6, CONFIG.CHARGER_COLOR);
+        PixelFX.drawDisc(ctx, px, py, this.radius + 6, turned ? '#63ffe6' : CONFIG.CHARGER_COLOR);
         if (st === 'dash') {
             ctx.globalAlpha = 0.55;
-            ctx.fillStyle = '#ffd260';
+            ctx.fillStyle = turned ? '#63ffe6' : '#ffd260';
             for (let ti = 1; ti <= 3; ti++) {
-                const tx = PixelFX.snap(px - this._chargeDx * ti * 7 + (ti % 2 === 0 ? -this._chargeDy * 4 : this._chargeDy * 4), 2);
-                const ty = PixelFX.snap(py - this._chargeDy * ti * 7 + (ti % 2 === 0 ? this._chargeDx * 4 : -this._chargeDx * 4), 2);
+                const tx = PixelFX.snap(px - this._aimX * ti * 7 + (ti % 2 === 0 ? -this._aimY * 4 : this._aimY * 4), 2);
+                const ty = PixelFX.snap(py - this._aimY * ti * 7 + (ti % 2 === 0 ? this._aimX * 4 : -this._aimX * 4), 2);
                 ctx.fillRect(tx - 2, ty - 2, 4, 4);
             }
         }
         ctx.restore();
-        const pose = this.attackAnim > 0 || st === 'dash' ? 'attack' : (this.walkTimer > 0 ? 'walk' : 'idle');
-        SpriteRenderer.drawEnemy.call(this, ctx, px, py, 'melee', (this.attackAnim > 0 ? 12 - this.attackAnim : this.walkTimer), this.angle, 2.0, this.ft > 0, pose);
-        // Chifres de touro em pixel art sobre o elmo (orientados pela direção + flash branco no hit)
-        const dirIdx = SpriteManager.getDirIndex(this.angle);
-        const hDir = (dirIdx === 0 || dirIdx === 1 || dirIdx === 7) ? 'r' : ((dirIdx === 3 || dirIdx === 4 || dirIdx === 5) ? 'l' : (dirIdx === 6 ? 'b' : 'f'));
-        const hOffX = hDir === 'r' ? 5 : (hDir === 'l' ? -5 : 0);
-        const hOffY = st === 'dash' ? -20 : -22;
-        const hornSpr = ChargerHornArt.sprite(hDir);
-        PixelFX.draw(ctx, hornSpr, Math.round(px + hOffX), Math.round(py + hOffY));
-        if (this.ft > 0) _drawWhiteFlash(ctx, hornSpr, Math.round(px + hOffX), Math.round(py + hOffY));
+        if (typeof ChargerArt !== 'undefined') ChargerArt.draw(ctx, px, py, this);
+        else SpriteRenderer.drawEnemy.call(this, ctx, px, py, 'melee', this.walkTimer, this.angle, 2, this.ft > 0, 'walk');
         // Estrelas de tontura em pixel art quando atordoado na parede
         if (st === 'stun') {
             ctx.save();
             ctx.fillStyle = '#ffe04a';
             for (let si = 0; si < 2; si++) {
-                const sa = gameTime * 0.25 + si * Math.PI;
-                ctx.fillRect(PixelFX.snap(px + Math.cos(sa) * 10, 2) - 1, PixelFX.snap(py - 23 + Math.sin(sa) * 3, 2) - 1, 3, 3);
+                const sa = (GameSettings.reducedMotion ? 0 : gameTime * 0.25) + si * Math.PI;
+                ctx.fillRect(PixelFX.snap(px + Math.cos(sa) * 10, 2) - 1, PixelFX.snap(py - 29 + Math.sin(sa) * 3, 2) - 1, 3, 3);
             }
             ctx.restore();
         }
         _drawEntityOverlays(ctx, this, px, py, cx, cy);
         if(this.hp < this.maxHp) {
             const barW = 26, barH = 4;
-            const barX = px - barW / 2, barY = py - 37;
+            const barX = px - barW / 2, barY = py - 41;
             ctx.fillStyle = 'rgba(0,0,0,0.7)';
             ctx.fillRect(barX - 1, barY - 1, barW + 2, barH + 2);
             ctx.fillStyle = '#ff8800';
@@ -39405,6 +39587,8 @@ class Pet {
                 if (m && !hasLineOfSight(m, this.x, this.y, e.x, e.y)) continue;
                 const bonus = (e.enemyType === 'swarm' || e.isSwarm) ? 1.6 : 1;
                 e.takeDamage(Math.round(dmg * bonus), m, player, true, true);
+                // O latido preserva uma lentidão mais forte já aplicada pelo gelo.
+                if (!(e._slowT > 0 && e._slowF > 0 && e._slowF < 0.6)) e._slowF = 0.6;
                 e._slowT = Math.max(e._slowT || 0, this.data.slowFrames || 150);
                 if (e.elite && e._sniperT > 0) e._sniperT = 0;
                 if (e.elite && e._blinkT > 0) e._blinkT = 0;
@@ -44707,6 +44891,8 @@ const DeathAnimations = {
             anim.captain = { angle: entity.angle, ft: 0, _staggerT: 1 };
         } else if (entity._blueprint?.key === 'dark_lord' && typeof MaestroArt !== 'undefined') {
             anim.maestro = { angle: entity.angle, ft: 0, _staggerT: 1 };
+        } else if (entity.enemyType === 'charger' && typeof ChargerArt !== 'undefined') {
+            anim.courier = { angle: entity.angle, ft: 0 };
         } else if (entity._patrol && typeof PatrolArt !== 'undefined') {
             anim.patrol = { enemyType: entity.enemyType, angle: entity.angle };
         } else if (entity._dsT) anim.spr = { t: entity._dsT, s: entity._dsS || 1.5, a: entity._dsA || 0 };
@@ -44915,6 +45101,11 @@ const DeathAnimations = {
                 ctx.save();
                 ctx.globalAlpha = Math.min(1, (40 - anim.timer) / 20);
                 (anim.maestro ? MaestroArt : WardenArt).draw(ctx, anim.x - camX, anim.y - camY, anim.maestro || anim.captain, 'stagger');
+                ctx.restore();
+            } else if (anim.courier && anim.timer < 40) {
+                ctx.save();
+                ctx.globalAlpha = Math.min(1, (40 - anim.timer) / 15);
+                ChargerArt.draw(ctx, anim.x - camX, anim.y - camY, anim.courier, true);
                 ctx.restore();
             } else if (anim.patrol && anim.timer < 40) {
                 PatrolArt.drawDeath(ctx, anim.x - camX, anim.y - camY, anim.patrol, anim.timer / 40);
@@ -48737,15 +48928,15 @@ renderBestiaryContent() {
                 const dw = Math.round(src.width * sc), dh = Math.round(src.height * sc);
                 g.drawImage(src, Math.round((48 - dw) / 2), Math.round((48 - dh) / 2), dw, dh);
                 url = cv.toDataURL();
+            } else if (type === 'charger' && typeof ChargerArt !== 'undefined') {
+                g.scale(0.75, 0.75);
+                ChargerArt.draw(g, 32, 37, { angle: 0, _chargeState: 'idle', walkTimer: 0 });
+                url = cv.toDataURL();
             } else if (typeof SpriteManager !== 'undefined') {
                 const mapT = { elite_melee: 'melee', elite_ranged: 'ranged', charger: 'melee', treasure_goblin: 'goblin', crypt_skeleton: 'skeleton', lava_golem: 'melee', forest_wisp: 'ranged' }[type] || type;
                 if (SpriteManager.palettes && SpriteManager.palettes[mapT]) {
                     const sh = SpriteManager.sheetRow(mapT, 2, false);
                     g.drawImage(sh, 0, 2 * 48, 48, 48, 0, 0, 48, 48);
-                    if (type === 'charger' && typeof ChargerHornArt !== 'undefined') {
-                        const hn = ChargerHornArt.sprite('f');
-                        if (hn) g.drawImage(hn, Math.round(24 - hn.width / 2), 2);
-                    }
                     url = cv.toDataURL();
                 }
             }
@@ -51047,7 +51238,7 @@ window.GameBootstrap = {
             const _sr = save.storyRoom;
             if (_storyRules() && _sr && Number.isInteger(_sr.i) && _sr.i >= 0) {
                 const _total = Math.max(2, CONFIG.MAP_STORY_ROOMS);
-                _buildStoryRoom(Math.min(_sr.i, _total - 1), { cleared: !!_sr.cleared, bells: _sr.bells || 0, waltzDone: !!_sr.waltzDone, bossDefeated: !!floorBossDefeated, walk: false });
+                _buildStoryRoom(Math.min(_sr.i, _total - 1), { cleared: !!_sr.cleared, bells: _sr.bells || 0, orders: _sr.orders || 0, waltzDone: !!_sr.waltzDone, bossDefeated: !!floorBossDefeated, walk: false });
             } else {
                 this._spawnInitialEntities(cls);
                 PetSystem.rebuild(); // a câmara de História já recria os pets dentro de _buildStoryRoom
@@ -54079,8 +54270,11 @@ Input.init();
        current MUST stay in sync with the SW CACHE_VERSION suffix (sw.js).
     */
     window.UPDATE_LOG = {
-        current: 'v132',
+        current: 'v133',
         entries: [
+            { v: 'v133', date: '2026-12-13', titleKey: 'update.entry.v133.title', title: 'v133 — As ordens do rei',
+              linesKeys: ['update.entry.v133.l1', 'update.entry.v133.l2', 'update.entry.v133.l3'],
+              lines: ['Nas Casernas, um mensageiro de elmo de bronze carrega quatro cartas.', 'Use a esquiva na faixa dourada para virar a investida contra os inimigos e ganhar 15 de Chama.', 'Intercepte uma carta em cada câmara do piso 3 para mudar o encontro com o Arauto.'] },
             { v: 'v132', date: '2026-12-13', titleKey: 'update.entry.v132.title', title: 'v132 — A última valsa',
               linesKeys: ['update.entry.v132.l1', 'update.entry.v132.l2', 'update.entry.v132.l3'],
               lines: ['O Mestre de Cerimônias rege a luta do piso 2 com novos trajes e gestos.', 'Fique na luz ao fim do terceiro tempo para cancelar a rajada e ganhar 20 de Chama.', 'Quebre o compasso e ouça a confissão do mestre ao vencer.'] },
