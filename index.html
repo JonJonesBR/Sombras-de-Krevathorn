@@ -3030,6 +3030,7 @@ const SaveSystem = {
         damageBoost: 0, critChance: 0, damageMult: 1, lr: null,
         runBoons: [], damageTakenMult: 1, runRegen: 0, goldMult: 1, multiShot: 0, thornPct: 0,
         critBoost: 0, shopDiscountTimer: 0, regenerating: false, greedBonus: false, heatMaxBonus: 0,
+        veilSurge: 0, overdriveTimer: 0,
         objective: null, campState: null,
         dungeonLevel: 1, gameMode: 'dungeon', dungeonKills: 0, dungeonKillTarget: 18,
         continuesLeft: 3, biome: 'dungeon', dungeonsCompleted: 0, prestigeLevel: 0, totalGamesPlayed: 0,
@@ -3129,6 +3130,8 @@ const SaveSystem = {
             greedBonus: !!player.greedBonus,
             heatMaxBonus: player.heatMaxBonus || 0,
             techCooldown: player.techCooldown || 0,
+            veilSurge: player.veilSurge ?? 0,
+            overdriveTimer: player.overdriveTimer ?? 0,
             perfectChambers:player.perfectChambers||0,overdrivesTriggered:player.overdrivesTriggered||0,_surgeMult:player._surgeMult||1,_staggerMult:player._staggerMult||1,_dashCdMult:player._dashCdMult||1,
             objective: (typeof RunObjectiveSystem !== 'undefined' && RunObjectiveSystem.exportSave) ? RunObjectiveSystem.exportSave() : null,
             campState: (typeof CampSystem !== 'undefined' && CampSystem.state) ? CampSystem.state : null,
@@ -3152,7 +3155,7 @@ const SaveSystem = {
             })(),
             // Câmara atual da História (o continue retoma nela, com os inimigos dela). Campo
             // opcional: ausente em saves antigos e fora da História (Abismo e desafio diário).
-            storyRoom: (typeof _storyRoom !== 'undefined' && _storyRoom) ? { i: _storyRoom.i, cleared: !!_storyRoom.cleared, bells: _storyRoom.bells || 0 } : null,
+            storyRoom: (typeof _storyRoom !== 'undefined' && _storyRoom) ? { i: _storyRoom.i, cleared: !!_storyRoom.cleared, bells: _storyRoom.bells || 0, waltzDone: !!_storyRoom.waltzDone } : null,
             // Tempo da run em frames (gameTime): o continue o restaura, para tempo e estrelas não zerarem
             runTicks: (typeof gameTime === 'number' && Number.isFinite(gameTime)) ? Math.max(0, Math.floor(gameTime)) : 0,
             continuesLeft: (typeof continuesLeft !== 'undefined') ? continuesLeft : 3,
@@ -3270,7 +3273,7 @@ const SaveSystem = {
             data.floorBossDefeated = true;
             data.dungeonKills = Math.max(Number.isSafeInteger(data.dungeonKills) ? data.dungeonKills : 0, killTarget);
             if (typeof _storyRules === 'function' && _storyRules() && typeof _storyRoom !== 'undefined' && _storyRoom && Number.isSafeInteger(_storyRoom.i) && _storyRoom.i >= 0) {
-                data.storyRoom = { i: _storyRoom.i, cleared: !!_storyRoom.cleared, bells: _storyRoom.bells || 0 };
+                data.storyRoom = { i: _storyRoom.i, cleared: !!_storyRoom.cleared, bells: _storyRoom.bells || 0, waltzDone: !!_storyRoom.waltzDone };
             }
             if (!this._validate(data)) return false;
             try {
@@ -3428,7 +3431,8 @@ const SaveSystem = {
             weaponLevel: [1, 1000], dungeonLevel: [1, 10000], dungeonKills: [0, 1e9],
             dungeonKillTarget: [1, 1e9], continuesLeft: [0, 3], dungeonsCompleted: [0, 1e6], prestigeLevel: [0, 100000],
             totalGamesPlayed: [0, 1e9], secretFloorUsed: [-1, 10000], runTicks: [0, Number.MAX_SAFE_INTEGER],
-            floorPurchasesCount: [0, 99], floorPurchasesLevel: [0, 10000]
+            floorPurchasesCount: [0, 99], floorPurchasesLevel: [0, 10000],
+            overdriveTimer: [0, CONFIG.OVERDRIVE_FRAMES]
         };
         const numberRanges = {
             xp: [0, 1e9], hp: [0, 1e9], maxHp: [1, 1e9], speed: [0.01, 1000], weaponDamageMult: [0.01, 1000],
@@ -3452,6 +3456,10 @@ const SaveSystem = {
             if (data[key] === null && (key === 'lr' || key === 'speed')) continue;
             if (data[key] !== undefined && (typeof data[key] !== 'number' || !Number.isFinite(data[key]) || data[key] < min || data[key] > max)) return false;
         }
+        // A carga admite frações. Aos 100, addSurge já a consumiu e só resta o tempo do efeito.
+        const surge = data.veilSurge;
+        if (surge !== undefined && (!Number.isFinite(surge) || surge < 0 || surge >= 100 ||
+            (surge > 0 && data.overdriveTimer > 0))) return false;
         const booleanFields = ['_exported', 'regenerating', 'greedBonus', 'chainLightning', 'slowAura', 'pierce', 'poison', 'spellEcho', 'floorBossDefeated', 'noRecord'];
         for (const key of booleanFields) if (data[key] !== undefined && typeof data[key] !== 'boolean') return false;
         if (data.difficulty !== undefined && (typeof data.difficulty !== 'string' || data.difficulty.length > 20)) return false;
@@ -3489,6 +3497,7 @@ const SaveSystem = {
             if (typeof sr !== 'object' || Array.isArray(sr) || Object.getPrototypeOf(sr) !== Object.prototype) return false;
             if (!Number.isSafeInteger(sr.i) || sr.i < 0 || sr.i > 1000) return false;
             if (typeof sr.cleared !== 'boolean') return false;
+            if (sr.waltzDone !== undefined && typeof sr.waltzDone !== 'boolean') return false;
             if (sr.bells !== undefined && (!Number.isInteger(sr.bells) || sr.bells < 0 || sr.bells > 15)) return false;
         }
         // F0: flags de run e estado de cena. Opcionais (null em save antigo). O estado
@@ -3543,6 +3552,9 @@ const SaveSystem = {
         p.greedBonus = !!data.greedBonus;
         p.heatMaxBonus = data.heatMaxBonus || 0;
         p.techCooldown = (typeof data.techCooldown === 'number' && data.techCooldown > 0) ? Math.floor(data.techCooldown) : 0;
+        // Retomar diretamente não repete a ativação, efeitos dos pets ou contagem.
+        p.veilSurge = data.veilSurge;
+        p.overdriveTimer = data.overdriveTimer;
         p.perfectChambers=data.perfectChambers||0;p.overdrivesTriggered=data.overdrivesTriggered||0;p._surgeMult=data._surgeMult>0?data._surgeMult:1;p._staggerMult=data._staggerMult>0?data._staggerMult:1;p._dashCdMult=data._dashCdMult>0?data._dashCdMult:1;
         p.currentWeapon = data.currentWeapon || null;
         p.weaponLevel = data.weaponLevel || 1;
@@ -4613,6 +4625,19 @@ const I18n = {
         'update.entry.v119.l2': 'Tochas com fogo animado nas laterais dos painéis; com "Menos movimento" ativado ou gráficos em Baixa, ficam paradas.',
         'update.entry.v119.l3': 'Botão de fechar mais fácil de ver em todos os painéis.',
         'update.entry.v119.l4': 'O menu de tutorial agora tem um botão X para voltar ao menu principal.',
+        'update.entry.v131.title': 'v131 - A valsa das lanternas',
+        'update.entry.v131.l1': 'Ao vencer uma câmara, siga a trilha de ouro até a saída. Ela também aparece no mapa.',
+        'update.entry.v131.l2': 'Na primeira câmara de cada piso, passe pelas três lanternas para ganhar velocidade e carregar a Chama. Complete a sequência a tempo para ganhar 10 moedas.',
+        'update.entry.v131.l3': 'Nos Salões do piso 2, as lanternas guardam quatro lembranças do último banquete.',
+        'waltz.go': 'Passe pelas três lanternas',
+        'waltz.bonus': 'Bônus de 10 moedas',
+        'waltz.done': '+15 de Chama',
+        'waltz.full': 'Chama ativa',
+        'waltz.win': '+10 moedas',
+        'waltz.line1': 'A menina da torre entrou descalça.\n«Vim buscar meu pai.»',
+        'waltz.line2': 'O mestre do salão ergueu a taça.\n«Seu pai está tocando para o rei.»',
+        'waltz.line3': 'Ela ouviu os sinos sob o assoalho.\n«Ele só toca assim quando tem medo.»',
+        'waltz.line4': 'O mestre puxou a mesa de honra.\nSob o tapete, uma escada descia.',
         'update.entry.v130.title': 'v130 - A patrulha do Véu',
         'update.entry.v130.l1': 'O sentinela e a arqueira ganharam novos trajes e animações. A linha dourada mostra por onde a flecha vai passar.',
         'update.entry.v130.l2': 'Use a esquiva no círculo ou na linha quando ficarem dourados para atordoar a patrulha e carregar a Chama.',
@@ -7138,6 +7163,19 @@ const I18n = {
         'update.entry.v119.l2': 'Torches with animated fire on the sides of the panels; with "Less motion" on or graphics on Low, they stay still.',
         'update.entry.v119.l3': 'Close button easier to see on all panels.',
         'update.entry.v119.l4': 'The tutorial menu now has an X button to go back to the main menu.',
+        'update.entry.v131.title': 'v131 - Waltz of Lanterns',
+        'update.entry.v131.l1': 'After clearing a chamber, follow the gold trail to the exit. It also appears on the map.',
+        'update.entry.v131.l2': 'In the first chamber of each floor, run through the three lanterns to gain speed and charge the Flame. Finish in time for 10 coins.',
+        'update.entry.v131.l3': 'In the Halls on floor 2, the lanterns hold four memories of the last banquet.',
+        'waltz.go': 'Run through all three lanterns',
+        'waltz.bonus': '10 coin bonus',
+        'waltz.done': '+15 Flame',
+        'waltz.full': 'Flame active',
+        'waltz.win': '+10 coins',
+        'waltz.line1': 'The tower girl came in barefoot.\n“I came to take Papa home.”',
+        'waltz.line2': 'The master of ceremonies raised his cup.\n“He’s playing for the king.”',
+        'waltz.line3': 'She heard bells beneath the floor.\n“He only plays like that when he’s afraid.”',
+        'waltz.line4': 'The master moved the high table.\nStairs led down beneath the rug.',
         'update.entry.v130.title': 'v130 - The Veil Patrol',
         'update.entry.v130.l1': 'The sentry and archer have new outfits and animations. The golden line shows the path of the arrow.',
         'update.entry.v130.l2': 'Dash in the circle or across the line when it turns gold to stun the patrol and charge the Flame.',
@@ -9663,6 +9701,19 @@ const I18n = {
         'update.entry.v119.l2': 'Antorchas con fuego animado a los lados de los paneles; con "Menos movimiento" activado o gráficos en Baja, quedan quietas.',
         'update.entry.v119.l3': 'Botón de cerrar más fácil de ver en todos los paneles.',
         'update.entry.v119.l4': 'El menú de tutorial ahora tiene un botón X para volver al menú principal.',
+        'update.entry.v131.title': 'v131 - El vals de los faroles',
+        'update.entry.v131.l1': 'Al despejar una cámara, sigue el rastro dorado hasta la salida. También aparece en el mapa.',
+        'update.entry.v131.l2': 'En la primera cámara de cada piso, pasa por los tres faroles para ganar velocidad y cargar la Llama. Termina a tiempo para ganar 10 monedas.',
+        'update.entry.v131.l3': 'En los Salones del piso 2, los faroles guardan cuatro recuerdos del último banquete.',
+        'waltz.go': 'Pasa por los tres faroles',
+        'waltz.bonus': 'Bono de 10 monedas',
+        'waltz.done': '+15 de Llama',
+        'waltz.full': 'Llama activa',
+        'waltz.win': '+10 monedas',
+        'waltz.line1': 'La niña de la torre entró descalza.\n«Vine a buscar a mi padre».',
+        'waltz.line2': 'El maestro del salón alzó su copa.\n«Tu padre toca para el rey».',
+        'waltz.line3': 'Oyó las campanas bajo el suelo.\n«Solo toca así cuando tiene miedo».',
+        'waltz.line4': 'El maestro movió la mesa de honor.\nBajo la alfombra bajaba una escalera.',
         'update.entry.v130.title': 'v130 - La patrulla del Velo',
         'update.entry.v130.l1': 'El centinela y la arquera estrenan trajes y animaciones. La línea dorada muestra por dónde pasará la flecha.',
         'update.entry.v130.l2': 'Esquiva en el círculo o cruza la línea cuando se vuelvan dorados para aturdir a la patrulla y cargar la Llama.',
@@ -14805,6 +14856,7 @@ function _drawMinimapDots(c, scaleX, scaleY, dotMult) {
     dotMult = dotMult || 1;
     
     EchoBells.marker(c, scaleX, scaleY, dotMult);
+    LanternWaltz.marker(c, scaleX, scaleY, dotMult);
     // Player dot with glow
     if (player) {
         const px = (player.x/CONFIG.TILE_SIZE)*scaleX;
@@ -15914,7 +15966,7 @@ function _drawChamberCard(ctx, w, h, f) {
     const acc = (window.BiomeSystem && BiomeSystem.getAmbientTint) ? BiomeSystem.getAmbientTint().color : '#9d4edd';
     const biome = (window.BiomeSystem && BiomeSystem.currentBiome) || 'dungeon';
     const line = _L('chamber.line.' + biome, I18n.t('descent.line'));
-    const cy = h * 0.44, maxW = w - 40;
+    const cy = h * (f.waltz ? 0.36 : 0.44), maxW = w - 40;
     ctx.save();
     ctx.fillStyle = '#000';
     ctx.globalAlpha = a;
@@ -15935,8 +15987,19 @@ function _drawChamberCard(ctx, w, h, f) {
     ctx.globalAlpha = a * 0.8;
     ctx.fillStyle = acc;
     ctx.fillRect(w / 2 - 26, cy + 22, 52, 2);
-    // Uma linha de lore do bioma: fonte encolhe para caber; se ainda não couber, quebra em duas
-    if (line) {
+    // A última esquiva pode acender a lanterna e abrir a transição no mesmo tick.
+    if (f.waltz) {
+        ctx.globalAlpha = a;
+        ctx.fillStyle = '#8fffe4';
+        ctx.font = 'bold 14px ' + COLORS.CANVAS_FONT;
+        ctx.fillText(LanternWaltz.rewardText(f.waltz), w / 2, cy + 44, maxW);
+        if (f.waltz.lines) {
+            ctx.fillStyle = '#fff1db';
+            ctx.font = '15px ' + COLORS.CANVAS_FONT;
+            ctx.fillText(f.waltz.lines[0], w / 2, cy + 71, maxW);
+            ctx.fillText(f.waltz.lines[1], w / 2, cy + 93, maxW);
+        }
+    } else if (line) {
         ctx.globalAlpha = a;
         ctx.fillStyle = '#cbb8de';
         let size = 12;
@@ -16114,9 +16177,16 @@ function _updatePortalAndFloor() {
     // História: numa câmara comum o portal leva à próxima câmara do mesmo andar. O portal da última
     // câmara (a do chefe) cai no fluxo normal de troca de andar, com o acampamento entre pisos.
     if (_storyRules() && _storyRoom && _storyRoom.i < _storyRoom.total - 1) {
+        LanternWaltz.tick();
         if (dungeonPortal.update) dungeonPortal.update();
         else dungeonPortal.timer++;
-        if (player && Math.hypot(player.x - dungeonPortal.x, player.y - dungeonPortal.y) < 55) _startChamberTransition();
+        // Se a passagem nasceu sob os pés, dê tempo de optar pela valsa.
+        // Assim que o herói sair do raio, voltar à porta basta para avançar.
+        if (player) {
+            const inside = Math.hypot(player.x - dungeonPortal.x, player.y - dungeonPortal.y) < 55;
+            if (!inside) dungeonPortal.waitForExit = false;
+            else if (!dungeonPortal.waitForExit) _startChamberTransition();
+        }
         return;
     }
     // Descida confirmada pelo acampamento entre pisos
@@ -16636,6 +16706,206 @@ function _storyRoomBudget() {
     return Math.max(1, Math.ceil(dungeonKillTarget / combat));
 }
 
+// A valsa das lanternas. A trilha pertence à passagem aberta, inclusive quando
+// ela fica guardada no snapshot durante uma visita à sala secreta.
+const LanternWaltz = {
+    current() {
+        return dungeonPortal && dungeonPortal.waltz && !_secretRoom && _storyRules() && !_transitioning
+            ? dungeonPortal.waltz : null;
+    },
+    // Um único percurso mínimo por abertura. Prefira seguir em frente a cada
+    // bifurcação. O desenho e o minimapa só leem os pontos já calculados.
+    build(door) {
+        if (!player || !map.exitTile || !map._bfsDist || !_storyRules() || _secretRoom ||
+            !_storyRoom?.cleared || _storyRoom.boss || TutorialSystem.active) return;
+        const T = CONFIG.TILE_SIZE, H = map.height;
+        const dist = map._bfsDist(map.exitTile.x, map.exitTile.y);
+        let pos = Math.floor(player.x / T) * H + Math.floor(player.y / T);
+        if (!(dist[pos] >= 0)) return;
+        const eligible = !_storyRoom.waltzDone && (dungeonLevel === 2 || _storyRoom.i === 0);
+        // Se o último abate foi perto da porta, comece a valsa no trecho
+        // acessível mais próximo que ainda comporta as três lanternas.
+        if (eligible && dist[pos] < 8) {
+            const fromHero = map._bfsDist(Math.floor(pos / H), pos % H);
+            let best = Infinity;
+            for (let i = 0; i < dist.length; ++i) {
+                if (dist[i] >= 8 && fromHero[i] >= 0 && fromHero[i] < best) {
+                    pos = i;
+                    best = fromHero[i];
+                }
+            }
+        }
+        if (dist[pos] < 2) return;
+        const path = [], dirs = [H, -H, 1, -1];
+        let dir = 0;
+        while (true) {
+            path.push({ x: (Math.floor(pos / H) + .5) * T, y: (pos % H + .5) * T });
+            if (!dist[pos]) break;
+            const next = dist[pos] - 1;
+            if (dist[pos + dir] !== next) dir = dirs.find(d => dist[pos + d] === next);
+            if (!dir) return;
+            pos += dir;
+        }
+        const lamps = [];
+        // Uma valsa no início de cada piso. Nos Salões, cada câmara conta
+        // uma parte do banquete. Reserve espaço nas duas pontas da trilha.
+        if (eligible && path.length >= 9) {
+            const gap = Math.min(6, Math.floor((path.length - 5) / 2));
+            const start = Math.min(3, path.length - 3 - 2 * gap);
+            for (let i = 0; i < 3; ++i) lamps.push(start + gap * i);
+        }
+        door.waitForExit = lamps.length > 0 && Math.hypot(player.x - door.x, player.y - door.y) < 55;
+        door.waltz = { path, lamps, count: 0, left: 0, result: 0, bonus: false,
+            limit: lamps.length ? (lamps[2] - lamps[0]) * 16 + 36 : 0 };
+    },
+    tick() {
+        const w = this.current();
+        if (!w || !player?.alive || !w.lamps.length) return;
+        if (w.result > 0) w.result--;
+        if (w.left > 0) w.left--;
+        this.touch(player, player.x, player.y);
+    },
+    // Teste do trecho real de uma esquiva, ou apenas dos pés ao andar.
+    touch(hero, x, y) {
+        const w = this.current();
+        if (!w || w.count >= w.lamps.length || hero !== player || !hero.alive || gameState !== 'PLAYING') return;
+        const p = w.path[w.lamps[w.count]];
+        const dx = hero.x - x, dy = hero.y - y;
+        const u = Math.max(0, Math.min(1, ((p.x - x) * dx + (p.y - y) * dy) / (dx * dx + dy * dy || 1)));
+        const px = x + dx * u, py = y + dy * u;
+        if ((px - p.x) ** 2 + (py - p.y) ** 2 > 37 ** 2 || !hasLineOfSight(map, px, py, p.x, p.y)) return;
+        const note = [330, 415, 494][w.count++];
+        if (w.count === 1) w.left = w.limit;
+        hero.speedBoost = Math.max(hero.speedBoost || 0, 72);
+        if (w.count === 3) {
+            _storyRoom.waltzDone = true;
+            w.bonus = w.left > 0;
+            w.result = dungeonLevel === 2 ? 345 : 138;
+            w.reward = hero.overdriveTimer > 0 ? 'waltz.full' : 'waltz.done';
+            if (hero.overdriveTimer > 0) {
+                hero.overdriveTimer = Math.min(CONFIG.OVERDRIVE_FRAMES, hero.overdriveTimer + 60);
+            } else hero.addSurge(15);
+            if (w.bonus) {
+                hero.currency += 10;
+                Statistics.data.totalCurrencyEarned += 10;
+            }
+            if (dungeonLevel === 2) {
+                w.lines = _L('waltz.line' + (_storyRoom.i + 1)).split('\n');
+            }
+        }
+        SND.play(note, 'sine', .68, .13);
+        SND.play(note * 2, 'triangle', .3, .045);
+        if (w.count === 3) SND.play(659, 'sine', 1.15, .11);
+        if (!GameSettings.reducedMotion) ScreenEffects._addRing(p.x, p.y, '#73ffea', 55, 22, 2, 0);
+    },
+    marker(c, sx, sy, mult) {
+        const w = this.current();
+        if (!w) return;
+        sx /= CONFIG.TILE_SIZE; sy /= CONFIG.TILE_SIZE;
+        c.save();
+        c.strokeStyle = '#ffc365'; c.lineWidth = mult; c.globalAlpha = .72;
+        c.beginPath();
+        for (const p of w.path) c.lineTo(p.x * sx, p.y * sy);
+        c.stroke();
+        if (w.count < w.lamps.length) {
+            const p = w.path[w.lamps[w.count]];
+            c.translate(p.x * sx, p.y * sy);
+            c.rotate(Math.PI / 4);
+            c.globalAlpha = 1;
+            c.fillStyle = '#25122e'; c.fillRect(-3 * mult, -3 * mult, 6 * mult, 6 * mult);
+            c.fillStyle = '#fff1a5'; c.fillRect(-2 * mult, -2 * mult, 4 * mult, 4 * mult);
+        }
+        c.restore();
+    },
+    draw(c, cx, cy) {
+        const w = this.current();
+        if (!w) return;
+        const tick = GameSettings.reducedMotion ? 0 : gameTime;
+        const path = w.path, target = w.lamps[w.count] ?? path.length;
+        const lit = w.lamps[w.count - 1] || 0;
+        c.save();
+        for (let i = 0; i < path.length - 1; i++) {
+            const p = path[i], x = Math.round(p.x - cx), y = Math.round(p.y - cy);
+            if (x < -52 || x > width + 52 || y < -52 || y > height + 52) continue;
+            const dx = (path[i+1].x - p.x) / 4, dy = (path[i+1].y - p.y) / 4;
+            const past = i < lit;
+            c.globalAlpha = past || i >= target ? .45 : .94;
+            const bright = tick ? (tick / 6 | 0) % 4 : 2;
+            for (let j = 1; j <= 4; j++) {
+                const ax = x + dx * j, ay = y + dy * j;
+                if (j % 4 === bright) {
+                    c.fillStyle = past ? '#20848c' : '#ad5835';
+                    c.fillRect(ax - 4, ay - 2, 8, 4);
+                    c.fillRect(ax - 2, ay - 4, 4, 8);
+                    c.fillStyle = past ? '#99ffef' : '#fff1a6';
+                    c.fillRect(ax - 2, ay - 2, 4, 4);
+                } else {
+                    c.fillStyle = past ? '#5ddcca' : '#f8b951';
+                    c.fillRect(ax - 1, ay - 1, 3, 3);
+                }
+            }
+        }
+        c.globalAlpha = 1;
+        for (let i = 0; i < w.lamps.length; ++i) {
+            const p = path[w.lamps[i]], x = Math.round(p.x - cx), y = Math.round(p.y - cy);
+            if (x < -46 || x > width + 46 || y < -46 || y > height + 78) continue;
+            const state = i < w.count ? 2 : i === w.count ? 1 : 0;
+            if (window.WaltzArt) WaltzArt.draw(c, x, y, state, tick);
+            else {
+                c.fillStyle = ['#c899ed','#ffda71','#76ffeb'][state];
+                c.fillRect(x - 7, y - 20, 14, 20);
+            }
+        }
+        c.restore();
+    },
+    rewardText(w) {
+        return _L(w.reward) + (w.bonus ? '  ·  ' + _L('waltz.win') : '');
+    },
+    prompt(c, eventH, bellBottom) {
+        const w = this.current();
+        if (!w?.lamps.length || gameState !== 'PLAYING' || _anyPanelOpen() || (w.count === 3 && !w.result)) return 0;
+        const k = _hudLayout.k || 1, gap = _hudLayout.gapRight - _hudLayout.gapLeft - 16;
+        const wide = width > height && gap >= 220;
+        const scale = Math.min(k, (wide ? gap * k : width - 12 * k) / 294);
+        const x = wide ? (_hudLayout.gapLeft + _hudLayout.gapRight) * k / 2 : width / 2;
+        const y = wide ? Math.max((_hudLayout.gapTop + 8) * k, bellBottom) :
+            _hudClearTopLogical() + (eventH ? eventH + 5*k : 0);
+        const h = w.lines ? 74 : 33;
+        c.save();
+        c.setTransform(_cssScale, 0, 0, _cssScale, 0, 0);
+        c.translate(Math.round(x), Math.round(y));
+        c.scale(scale, scale);
+        c.fillStyle = '#110f22f2'; c.strokeStyle = '#b5804b';
+        c.beginPath(); c.moveTo(-147, 9); c.lineTo(-138, 0); c.lineTo(138, 0); c.lineTo(147, 9);
+        c.lineTo(147,h-9); c.lineTo(138,h); c.lineTo(-138,h); c.lineTo(-147,h-9);
+        c.closePath(); c.fill(); c.stroke();
+        for (let i = 0; i < 3; i++) {
+            c.fillStyle = i < w.count ? '#80ffe4' : i === w.count ? '#ffcd63' : '#8c6ca4';
+            const ax = -129 + 14 * i;
+            c.fillRect(ax - 2, 11, 4, 10); c.fillRect(ax - 4, 13, 8, 6);
+            if (i <= w.count) { c.fillStyle = '#fffbd1'; c.fillRect(ax-1, 14, 2, 4); }
+        }
+        c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillStyle = w.result ? '#97ffe7' : '#ffe4a2';
+        c.font = 'bold ' + 13 / _canvasFontBase() + 'px ' + COLORS.CANVAS_FONT;
+        const text = w.result ? this.rewardText(w) :
+            w.left ? _L('waltz.bonus') + '  ' + (Math.ceil(w.left / 6) / 10).toFixed(1) + ' s' : _L('waltz.go');
+        c.fillText(text, 21, 16, 223);
+        if (w.left && !w.result) {
+            c.fillStyle = '#ffbe50';
+            c.fillRect(-135, 28, Math.ceil(270 * w.left / w.limit), 3);
+        }
+        if (w.lines) {
+            c.fillStyle = '#fff1db';
+            c.font = 14 / _canvasFontBase() + 'px ' + COLORS.CANVAS_FONT;
+            c.fillText(w.lines[0], 0, 38, 277);
+            c.fillText(w.lines[1], 0, 57, 277);
+        }
+        c.restore();
+        return wide ? Math.max(0, y + h * scale - _hudClearTopLogical() - eventH) : h * scale + (eventH ? 5*k : 0);
+    }
+};
+
 // O sino que não toca (piso 1). Um bit por câmara, inclusive após Continuar.
 // Só o progresso acompanha a run. Posição, efeitos e falas pertencem ao mapa.
 const EchoBells = {
@@ -16721,6 +16991,7 @@ const EchoBells = {
     },
     // Texto na resolução da interface, fora do buffer adaptativo do mundo.
     drawPrompt(c, eventH) {
+        this.wideBottom = 0;
         const bell = this.current();
         if (!bell || !player || gameState !== 'PLAYING' || _transitioning) return 0;
         const age = gameTime - bell.rungAt;
@@ -16742,6 +17013,7 @@ const EchoBells = {
         c.scale(scale, scale);
         // A escala do HUD já foi aplicada acima. Mantenha só a preferência de fonte.
         const fontUnit = 1 / _canvasFontBase();
+        if (wide) this.wideBottom = y + H * scale + 5 * k;
         if (bell.rung && age > 300 && !GameSettings.reducedMotion) c.globalAlpha = (330 - age) / 30;
         c.fillStyle = 'rgba(13,13,33,.94)';
         c.strokeStyle = '#b89052';
@@ -16841,6 +17113,7 @@ function _openStoryDoor() {
     const ep = map.getExitSpawn ? map.getExitSpawn() : null;
     if (!ep) return;
     dungeonPortal = new Portal(ep.x, ep.y, 'chamber');
+    LanternWaltz.build(dungeonPortal);
     addLog(_L('log.chamberDoorOpen', 'A passagem para a próxima câmara se abriu.'), true);
     if(!_storyRoom.boss&&!_storyRoom._ranked&&player&&player.alive){_storyRoom._ranked=true;const r=!_storyRoom.hits?'perfect':(gameTime-(_storyRoom.t0||gameTime)<=1680?'speed':null);_storyRoom.rank=r;if(r){if(r==='perfect')player.perfectChambers=(player.perfectChambers||0)+1;player.addSurge(30);for(let i=0;i<4;i++)pickups.push(new Pickup(player.x+(i-1.5)*18,player.y-16,'currency'));pickups.push(new Pickup(player.x,player.y+18,'health'));if(ScreenEffects.onChamberRank)ScreenEffects.onChamberRank(r);else DamageNumbers.add(player.x,player.y-22,_L(r==='perfect'?'hd.rp':'hd.rs'),'crit');}}
     triggerCamZoom(0.04, 24);
@@ -16917,8 +17190,11 @@ function _startChamberTransition() {
     if (next >= _storyRoom.total) { _startFloorTransition(); return; }
     if (window.SND && SND.playPortal) SND.playPortal(); // portal da câmara (o de andar toca em _startFloorTransition)
     if (typeof SaveSystem !== 'undefined' && SaveSystem.beginTransitionSnapshot) SaveSystem.beginTransitionSnapshot();
+    const w = LanternWaltz.current();
+    const waltz = w?.result ? { lines: w.lines, reward: w.reward, bonus: w.bonus,
+        ticks: Math.min(w.result, w.lines ? 216 : 78) } : null;
     _fadeText = ''; // o número da câmara vai no cartão (ver _drawChamberCard)
-    _fadeState = { alpha: 0, phase: 'in', kind: 'chamber', next: next, total: _storyRoom.total, t: 0,
+    _fadeState = { alpha: 0, phase: 'in', kind: 'chamber', next: next, total: _storyRoom.total, t: 0, waltz,
         rm: !!(window.GameSettings && GameSettings.reducedMotion), skip: false };
     _transitioning = true;
     triggerCamZoom(0.08, 30);
@@ -16961,7 +17237,7 @@ function _buildStoryRoom(index, opts) {
     dungeonPortal = null; bossActive = false; _bloodAltar = null;
     const bells = opts.bells ?? (_storyRoom && _storyRoom.bells) ?? 0;
     _storyRoom = { i: index, total: total, cleared: false, budget: 0, spawned: 0, boss: boss,
-        bells: dungeonLevel === 1 ? bells & 15 : 0 };
+        waltzDone: !!opts.waltzDone, bells: dungeonLevel === 1 ? bells & 15 : 0 };
     _storyBossLootPos = null; // recompensa do chefe é por câmara: a nova nasce sem ponto guardado
     if (boss) {
         // O chefe nasce longe da entrada; o portal do andar só nasce quando ele cai — junto do corpo,
@@ -17677,6 +17953,7 @@ function _drawWorldLayer() {
     if (secretPortal) secretPortal.draw(wctx, camX, camY);
     if (_secretRoom && _secretRoom.exit) _secretRoom.exit.draw(wctx, camX, camY);
     // Saída do andar: selo fechado, ou o portal aberto no mesmo ponto
+    if (dungeonPortal) LanternWaltz.draw(wctx, camX, camY);
     _drawFloorExit(wctx, camX, camY);
 
     // Draw weather overlay if active
@@ -18084,6 +18361,9 @@ function _drawInWorldHUD() {
     }
     // Os avisos de texto ficam logo abaixo de tudo isso (faixa de evento incluída)
     eventH += EchoBells.drawPrompt(ctx, eventH);
+    if (dungeonPortal) eventH += LanternWaltz.prompt(ctx, eventH, EchoBells.wideBottom);
+    // As setas são desenhadas depois das falas e da contagem regressiva.
+    _hudLayout.routeHeight = eventH;
     _updateToastTop(eventH);
 }
 
@@ -18508,7 +18788,7 @@ function draw() {
                 if (_fadeState.kind === 'descent' && window.SND && SND.play) SND.play(196, 'sine', 0.7, 0.05, 'sfx', null, null, 58);
             } else if (_fadeState.phase === 'card' && !_anyPanelOpen()) {
                 _fadeState.t += _drawSteps * _descentRate();
-                if (_fadeState.t >= _descentSteps().card) _fadeState.phase = 'out';
+                if (_fadeState.t >= Math.max(_descentSteps().card, _fadeState.waltz?.ticks || 0)) _fadeState.phase = 'out';
             } else if (_fadeState.phase === 'out' && !_anyPanelOpen()) {
                 _fadeState.alpha -= (_descentRate() / _descentSteps().out) * _drawSteps;
                 // Troca de câmara: o personagem dá alguns passos para dentro enquanto a tela clareia
@@ -18550,7 +18830,8 @@ function draw() {
 // topo abaixo do HUD. Fora dela a seta fica presa na borda.
 function _navArrowRect() {
     const x0 = 56, x1 = width - 56;
-    const y0 = Math.max(56, _hudClearTopLogical() + 8), y1 = height - 84;
+    const y1 = height - 84;
+    const y0 = Math.min(y1 - 48, Math.max(56, _hudClearTopLogical() + (_hudLayout.routeHeight || 0) + 8));
     return { x0, x1, y0, y1, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, hw: (x1 - x0) / 2, hh: (y1 - y0) / 2 };
 }
 // Alvo de portal/passagem/arma. Fora da área segura: seta na borda, apontando do jogador
@@ -40754,6 +41035,7 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
             }
             VeilPatrol.onDash(this, _origX, _origY, map);
             EchoBells.onDash(this, _origX, _origY);
+            if (dungeonPortal) LanternWaltz.touch(this, _origX, _origY);
             if (bossActive) GateSeal.onDash(this, _origX, _origY, map);
             const dfN=RunBoons.count(this,'dash_fire');
             if(dfN>0)for(let i=0;i<3;i++){const t=i/2,fx=_origX+(this.x-_origX)*t,fy=_origY+(this.y-_origY)*t;if(!map.isWall(fx,fy)){const hz=new Hazard(fx,fy,'fire',true);hz.timer=110;hz.damage=Math.max(4,Math.floor(CONFIG.HAZARD_FIRE_DAMAGE*(dfN>=2?1.5:1)));hazards.push(hz);}}
@@ -50462,7 +50744,7 @@ window.GameBootstrap = {
             const _sr = save.storyRoom;
             if (_storyRules() && _sr && Number.isInteger(_sr.i) && _sr.i >= 0) {
                 const _total = Math.max(2, CONFIG.MAP_STORY_ROOMS);
-                _buildStoryRoom(Math.min(_sr.i, _total - 1), { cleared: !!_sr.cleared, bells: _sr.bells || 0, bossDefeated: !!floorBossDefeated, walk: false });
+                _buildStoryRoom(Math.min(_sr.i, _total - 1), { cleared: !!_sr.cleared, bells: _sr.bells || 0, waltzDone: !!_sr.waltzDone, bossDefeated: !!floorBossDefeated, walk: false });
             } else {
                 this._spawnInitialEntities(cls);
                 PetSystem.rebuild(); // a câmara de História já recria os pets dentro de _buildStoryRoom
@@ -53494,8 +53776,11 @@ Input.init();
        current MUST stay in sync with the SW CACHE_VERSION suffix (sw.js).
     */
     window.UPDATE_LOG = {
-        current: 'v130',
+        current: 'v131',
         entries: [
+            { v: 'v131', date: '2026-12-13', titleKey: 'update.entry.v131.title', title: 'v131 — A valsa das lanternas',
+              linesKeys: ['update.entry.v131.l1', 'update.entry.v131.l2', 'update.entry.v131.l3'],
+              lines: ['Ao vencer uma câmara, siga a trilha de ouro até a saída. Ela também aparece no mapa.', 'Na primeira câmara de cada piso, passe pelas três lanternas para ganhar velocidade e carregar a Chama. Complete a sequência a tempo para ganhar 10 moedas.', 'Nos Salões do piso 2, as lanternas guardam quatro lembranças do último banquete.'] },
             { v: 'v130', date: '2026-12-13', titleKey: 'update.entry.v130.title', title: 'v130 — A patrulha do Véu',
               linesKeys: ['update.entry.v130.l1', 'update.entry.v130.l2', 'update.entry.v130.l3'],
               lines: ['O sentinela e a arqueira ganharam novos trajes e animações. A linha dourada mostra por onde a flecha vai passar.', 'Use a esquiva no círculo ou na linha quando ficarem dourados para atordoar a patrulha e carregar a Chama.', 'Interrompa dois ataques com uma só esquiva para receber o dobro de carga. No primeiro piso, ouça as vozes da patrulha.'] },

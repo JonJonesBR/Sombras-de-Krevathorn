@@ -308,6 +308,88 @@ return { erro, heroiPerdeu, alvoPerdeu };
     }
   },
   {
+    nome: 'valsa_das_lanternas',
+    codigo: `(async () => {
+${PREPARO}
+TutorialSystem.active = false;
+dungeonLevel = 2;
+const falhas = [];
+const ouro = player.currency, T = CONFIG.TILE_SIZE;
+for (let i = 0; i < 4; ++i) {
+  _buildStoryRoom(i, { walk: false, cleared: true });
+  player.veilSurge = player.overdriveTimer = player.speedBoost = 0;
+  player._surgeMult = 1;
+  if (!i) {
+    // Último abate perto da saída: não perca o evento nem bloqueie o portal.
+    Object.assign(player, map.getExitSpawn());
+    dungeonPortal = null;
+    _openStoryDoor();
+    _updatePortalAndFloor();
+    if (_transitioning || !dungeonPortal.waitForExit) return {erro:'a passagem puxou o herói no último abate'};
+  }
+  const w = LanternWaltz.current();
+  if (!w || w.lamps.length !== 3) return {erro: 'faltaram lanternas no salão ' + (i + 1)};
+  const end = w.path[w.path.length - 1];
+  if (end.x !== dungeonPortal.x || end.y !== dungeonPortal.y) falhas.push('trilha sem saída');
+  w.path.forEach((p,j) => {
+    if (map.isWall(p.x,p.y) || (j && Math.hypot(p.x-w.path[j-1].x,p.y-w.path[j-1].y) !== T))
+        falhas.push('trilha atravessa obstáculo');
+  });
+  const [a,b,c] = w.lamps.map(k => w.path[k]);
+  Object.assign(player,b);
+  _updatePortalAndFloor();
+  if (dungeonPortal.waitForExit) falhas.push('passagem não rearmou ao sair');
+  if (w.count || w.left) falhas.push('antecipou o cronômetro');
+  const from = w.path[w.lamps[0]-1], to = w.path[w.lamps[0]+1];
+  // Esquiva em uma reta ou contato ao virar a esquina.
+  if (from.x === to.x || from.y === to.y) {
+    Object.assign(player,to);
+    LanternWaltz.touch(player,from.x,from.y);
+  } else {
+    Object.assign(player,a);
+    LanternWaltz.tick();
+  }
+  if (w.count !== 1 || !w.left || !player.speedBoost) falhas.push('não iniciou');
+  if (!i) {
+    const t = w.left;
+    _secretRoom = {};
+    LanternWaltz.tick();
+    if (LanternWaltz.current() || w.left !== t) falhas.push('vazou para a sala secreta');
+    _secretRoom = null;
+  }
+  if (i === 1) for(let j=0;j<w.limit;j++) LanternWaltz.tick();
+  Object.assign(player,b);
+  LanternWaltz.tick();
+  Object.assign(player,c);
+  LanternWaltz.tick(); LanternWaltz.tick();
+  if (w.count !== 3 || !w.lines || w.lines.join('\\n') !== _L('waltz.line'+(i+1))) falhas.push('memória incompleta');
+  if (player.veilSurge !== 15 || w.bonus !== (i !== 1)) falhas.push('recompensa incorreta');
+  if (!i) {
+    SaveSystem.save();
+    const save = SaveSystem.load();
+    if (!save?.storyRoom?.waltzDone || save.veilSurge !== 15 || save.currency !== ouro+10) falhas.push('prêmio ausente do save');
+    else {
+      _buildStoryRoom(save.storyRoom.i, { ...save.storyRoom, walk:false });
+      if (!dungeonPortal || LanternWaltz.current()?.lamps.length) falhas.push('duplicou o evento ao continuar');
+      const restored = {};
+      SaveSystem.applyTo(restored,save);
+      if (restored.veilSurge !== 15) falhas.push('Chama perdida ao continuar');
+      SaveSystem.applyTo(restored,SaveSystem.prepare({...save,veilSurge:0,overdriveTimer:173}));
+      if (restored.overdriveTimer !== 173 || restored.veilSurge) falhas.push('Overdrive perdido ao continuar');
+      delete save.veilSurge; delete save.overdriveTimer; delete save.storyRoom.waltzDone;
+      if (SaveSystem.prepare(save)?.veilSurge !== 0) falhas.push('save antigo incompatível');
+    }
+  }
+}
+if (player.currency !== ouro + 30) falhas.push('moedas em dobro ou fora do prazo');
+Object.assign(player,map.getExitSpawn());
+_updatePortalAndFloor();
+if (!_fadeState?.waltz?.lines || _fadeState.waltz.ticks < 180) falhas.push('fala cortada pela transição');
+return { falhas };
+})()`,
+    verificar(r) { return r.falhas || [r.erro || 'sem resultado']; }
+  },
+  {
     nome: 'patrulha_do_veu',
     codigo: `(async () => {
 ${PREPARO}

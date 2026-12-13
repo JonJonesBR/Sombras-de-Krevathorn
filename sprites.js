@@ -7663,6 +7663,113 @@ const PatrolArt = (() => {
     return { draw, drawDeath };
 })();
 
+// Valsa das lanternas. Meia armação de latão, do aro ao pingente.
+// Ao rebater as formas, a face direita recebe os tons em sombra.
+const WaltzArt = (() => {
+    const brass = [
+        'oooo', 'ooHHHH', 'ooHGGGG', 'oHGgaoo', 'oHgao..', 'oGgao..',
+        'oGgbo..', 'oaggoo.', 'oogaaoo', 'ooggaa',
+        'oo......ooHHG', 'oGo....ooHGgg', 'oHgo..ooGgaao', 'oHGa.ooGgaaoo',
+        'oGgaooGgaaoHG', 'oGgGggaaoyGGG', 'ooHGGggooygaa',
+        'ooHGggggaaoooo', 'ooGgaaooooaaggG', 'ooGgooaaGGGHHHH',
+        'ooHGGGGGGGgggggg', 'oGggggaaoooooooo', 'ogaooooaaaaiiiii',
+        'ooooaaaiiiiiiiij', 'oGgoaiiiiiiijjjj', 'oGgooiiiijjjjjjj',
+        'oGgoojjjjjjjjjjj', 'oGgoojjjjjjjjjjj', 'oGgoojjjjjjjjjjj',
+        'oHGooiijjjjjjjjj', 'oGgooiijjjjjjjjj', 'oGgooiijjjjjjjjj',
+        'ooggooiijjjjjjjj', 'oogooiijjjjjjjj', 'oogooiijjjjjjjj',
+        'oogooiijjjjjjjj', 'oogooiijjjjjjjj', 'oogooiijjjjjjjj',
+        'oogooiijjjjjjjj', 'oogooiijjjjjjjj', 'oogooiijjjjjjjj',
+        'oggooiiijjjjjjj', 'oggooiiijjjjjjj', 'oggooiiijjjjjjj',
+        'ooGgooaiijjjjjjj', 'oHGGooaaiiiiijjj', 'oggaoGoaaaiiiiii',
+        'ooggaHGgooaaaaa', 'ooGgaHGggooaooo', 'oHGGgggggGGGGGG',
+        'ooGGGgaaaaaaagg', 'ooggaaaooooooo', 'ooaaoooaagggg',
+        'oogggooyGGGg', 'oogGGooygg', 'ooaggooa', 'ooaagg', 'oooaa',
+        'ooggo', 'oGggo', 'ogaao', 'ooaa', 'ooo', 'oo'
+    ];
+    const shade = { H:'G', G:'g', g:'a', a:'b', y:'g' };
+    const metal = { o:'#190f25', b:'#43212b', a:'#8f4221', g:'#d68732', G:'#ffc959', H:'#fff6bb', y:'#ffe18a' };
+    const palettes = [
+        { ...metal, G:'#bc8564', g:'#856054', H:'#e2b892', a:'#513347', b:'#2a2031',
+          i:'#352248', j:'#211735', t:'#54377e', c:'#8258b4', l:'#b185e2', w:'#ceb4ec', h:'#8c57db21', d:'#8c57db11' },
+        { ...metal, i:'#a44619', j:'#68221a', t:'#ee6313', c:'#ffa121', l:'#ffeb68', w:'#fffde1', h:'#ffba273d', d:'#ffb41f1d' },
+        { ...metal, i:'#0a716f', j:'#0b354a', t:'#00ab9b', c:'#21e7ca', l:'#92ffdd', w:'#edfff2', h:'#14edbe33', d:'#11d9b51a' }
+    ];
+    const keys = palettes.map((_, state) => [0,1,2,3].map(p => 'waltz|' + state + '|' + p));
+
+    function frame(state, phase) {
+        const rows = brass.map(row => {
+            const a = row.padStart(24,'.').split('');
+            return a.concat(a.slice().reverse().map(ch => shade[ch] || ch));
+        });
+        // Halo em degraus com pontilhado externo, preso à grade do vidro.
+        for (let y = 9; y < 58; y++) for (let x = 0; x < 48; x++) {
+            if (rows[y][x] !== '.') continue;
+            const d = (x-23.5)**2 + (y-33)**2;
+            if (d < 407) rows[y][x] = 'h';
+            else if (d < 560 && (d < 480 || ((x + y) & 1))) rows[y][x] = 'd';
+        }
+        // Nervuras no vidro e luz refletida nas duas faces do metal.
+        for (let i = 0; i < 7; i++) {
+            rows[26+i][13 + (i >> 1)] = i < 2 ? 't' : 'i';
+            rows[42-i][33 - (i >> 1)] = i < 2 ? 't' : 'i';
+            rows[33+i][10] = i < 4 ? 'G' : 'g';
+            rows[33+i][37] = i < 4 ? 'g' : 'a';
+        }
+        for (let y = 31; y <= 36; y++) {
+            rows[y][8] = rows[y][39] = 'o';
+            rows[y][9] = 'g';
+            rows[y][38] = 'a';
+        }
+        rows[33][9] = rows[34][9] = 'H';
+        rows[33][38] = rows[34][38] = 'G';
+        // Chama facetada. A raiz e a base do losango ficam no mesmo ponto.
+        const sway = [0,1,0,-1][phase];
+        const height = state ? 11 : 7;
+        const tip = 35 - height - (phase & 1);
+        for (let y = tip; y <= 35+height; y++) {
+            const span = y < 35 ? (y-tip)/(35-tip) : (35+height-y)/height;
+            const r = Math.round(span * (state ? 8 : 5));
+            const centre = 23 + (y < 30 ? sway * 2 : y < 33 ? sway : 0);
+            for (let i = -r; i <= r+1; i++) {
+                const d = Math.abs(i-0.5);
+                rows[y][centre+i] = d > r-1 ? 't' : d > r*0.65 ? 'c' :
+                    d < r*0.38 && y > 30 ? 'w' : i < 1 || y > 35 ? 'l' : 'c';
+            }
+        }
+        if (state) {
+            // Reflexos nas pontas da coroa.
+            for (const [x,y] of [[6,18+phase],[41,42-phase],[23,14]]) {
+                for (let i = -2; i <= 2; i++) rows[y+i][x] = rows[y][x+i] = i ? 'l' : 'w';
+            }
+        }
+        if (state === 1) {
+            // Pequenas asas indicam o alvo mesmo sem distinguir as cores.
+            for (let j = 0; j < 6; j++) {
+                for (let i = j; i < j + 3; i++) {
+                    rows[28+j][1+i] = rows[28+j][46-i] = i === j ? 'g' : 'H';
+                    rows[39-j][1+i] = rows[39-j][46-i] = i === j ? 'g' : 'l';
+                }
+            }
+        }
+        return rows;
+    }
+    function draw(ctx, x, y, state, tick) {
+        const phase = (tick >> 3) & 3;
+        const key = keys[state][phase];
+        const art = PixelFX.get(key) || PixelFX.bake(key, frame(state,phase), palettes[state], 1);
+        const shadow = PixelFX.get('waltz|shadow') || PixelFX.bake('waltz|shadow', [
+            '....ddddddd....','..ddsssssssdd..','ddsssssssssssdd','..ddsssssssdd..','....ddddddd....'
+        ], { d:'#100a222d', s:'#10092087' }, 2);
+        const lift = Math.round(Math.sin(tick * 0.064) * 2);
+        const smooth = ctx.imageSmoothingEnabled;
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(shadow, Math.round(x)-15, Math.round(y)-5);
+        ctx.drawImage(art, Math.round(x)-18, Math.round(y)-52-lift, 36, 48);
+        ctx.imageSmoothingEnabled = smooth;
+    }
+    return { draw };
+})();
+
 const SpriteRenderer = {
     drawCharacter(ctx, x, y, type, frame, angle=0, isHit=false) {
         const f = (typeof frame === 'object') ? frame : { time: frame || 0, state: 'idle' };
@@ -7688,6 +7795,7 @@ if (typeof window !== 'undefined') {
     window.SpriteRenderer = SpriteRenderer;
     window.WardenArt = WardenArt;
     window.PatrolArt = PatrolArt;
+    window.WaltzArt = WaltzArt;
     window.NpcSprites = NpcSprites;
     window.PetSprites = PetSprites;
     window.PaperSprites = PaperSprites;
