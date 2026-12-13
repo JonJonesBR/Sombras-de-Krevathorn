@@ -1986,7 +1986,7 @@ var pets = [], weaponPickups = [], equipmentPickups = [];
 var guidedBullets = [], rogueClones = [];
 var trails = [];
 var continuesLeft = 3, _continueActive = false, _continueTimer = null;
-var _mmDirty = true;
+var _mmDirty = true, _lastMiniTick = -Infinity;
 
 function _initCanvas() {
     // Assign to global variables (no 'var' here - we want to assign to the outer scope)
@@ -2069,7 +2069,7 @@ const CanvasRecovery = (() => {
             if (typeof ScreenEffects === 'undefined') return;
             _darkMaskCanvas = null; _darkMaskCtx = null; _darkMaskKey = '';
             ScreenEffects._vignettes = null;
-            ScreenEffects._chromaCanvas = null; ScreenEffects._chromaCtx = null;
+            ScreenEffects._chromaCtx = ScreenEffects._chromaMask = ScreenEffects._hurtStrip = null;
         });
         _step('mapas', () => {
             // o mapa atual e o snapshot do andar principal (sala secreta), que volta a valer na saída
@@ -2511,7 +2511,7 @@ window._markHudLayoutDirty = _markHudLayoutDirty;
 // de ícones. A observação só invalida a medida, sem forçar layout no callback.
 if (typeof ResizeObserver !== 'undefined') {
     const hudObserver = new ResizeObserver(_markHudLayoutDirty);
-    for (const id of ['top-bar','minimap-container','status-chips']) {
+    for (const id of ['top-bar','minimap-container','status-chips','boss-hp-container']) {
         const el = document.getElementById(id);
         if (el) hudObserver.observe(el);
     }
@@ -2546,9 +2546,11 @@ function _refreshHudLayout() {
         const mm = document.getElementById('minimap-container');
         const boss = document.getElementById('boss-hp-container');
         const act = document.getElementById('actions-right');
-        const tbB = vis(tb) ? tb.getBoundingClientRect().bottom : 0;
+        const tbR = vis(tb) ? tb.getBoundingClientRect() : null;
+        const tbB = tbR ? tbR.bottom : 0;
         const mmVisible = mm && getComputedStyle(mm).display !== 'none' && !document.body.classList.contains('mm-hidden');
-        const mmB = mmVisible ? mm.getBoundingClientRect().bottom : 0;
+        const mmR = mmVisible ? mm.getBoundingClientRect() : null;
+        const mmB = mmR ? mmR.bottom : 0;
         const hasEquip = !!(window.player && player.equipment && CONFIG.EQUIPMENT_SLOTS.some(s => player.equipment[s]));
         // Buffs só contam quando estão no alto (celular); no desktop ficam embaixo à direita
         const sc = document.getElementById('status-chips');
@@ -2557,8 +2559,11 @@ function _refreshHudLayout() {
         const scB = scR && scR.height > 0 && scR.top < (window.innerHeight || 0) * 0.5
             ? Math.max(scR.bottom, stackTop + scR.height) : 0;
         _hudLayout.topBarBottom = tbB;
+        const gapAvailable = tbR && width > height;
+        _hudLayout.gapLeft = gapAvailable ? document.getElementById('hud-left').getBoundingClientRect().right : cw;
+        _hudLayout.gapRight = mmR ? mmR.left : cw;
+        _hudLayout.gapTop = gapAvailable ? (tb.querySelector('.top-right-chips')?.getBoundingClientRect().bottom || 0) : 0;
         _hudLayout.clearTop = Math.max(tbB + (hasEquip ? 30 : 0), mmB, scB) + 8;
-        _hudLayout.bossBottom = vis(boss) ? boss.getBoundingClientRect().bottom : 0;
         const actR = vis(act) ? act.getBoundingClientRect() : null;
         _hudLayout.actionsTop = actR ? actR.top : 0;
         _hudLayout.actionsLeft = actR ? actR.left : 0;
@@ -2584,6 +2589,8 @@ function _refreshHudLayout() {
             _hudLayout._clear = clear;
             if (clear) document.body.style.setProperty('--hud-clear', clear); else document.body.style.removeProperty('--hud-clear');
         }
+        // O topo da barra do chefe depende de --hud-clear.
+        _hudLayout.bossBottom = vis(boss) ? boss.getBoundingClientRect().bottom : 0;
         _hudLayout.measured = tbB > 0;
         _hudLayoutDirty = false;
     } catch (e) {}
@@ -2597,11 +2604,11 @@ function _hudClearTopLogical() {
 // do topo, da barra do chefe (se houver) e da faixa de evento (eventH, unidades lógicas).
 // Só escreve no CSS quando o valor muda.
 function _updateToastTop(eventH) {
+    // show/hide invalidam o cache. Não force layout a cada frame da luta.
+    if (_hudLayoutDirty) _pumpHudLayout();
     const k = _hudLayout.k || 1;
     let top = _hudClearTopLogical() / k;
-    const bossEl = document.getElementById('boss-hp-container');
-    const liveBossB = (bossEl && !bossEl.classList.contains('hidden')) ? bossEl.getBoundingClientRect().bottom : 0;
-    const bb = Math.max(_hudLayout.bossBottom || 0, liveBossB);
+    const bb = _hudLayout.bossBottom || 0;
     if (bb > 0) top = Math.max(top, bb + 10);
     if (eventH > 0) top += eventH / k + 6;
     const px = Math.ceil(top) + 'px';
@@ -3145,7 +3152,7 @@ const SaveSystem = {
             })(),
             // Câmara atual da História (o continue retoma nela, com os inimigos dela). Campo
             // opcional: ausente em saves antigos e fora da História (Abismo e desafio diário).
-            storyRoom: (typeof _storyRoom !== 'undefined' && _storyRoom) ? { i: _storyRoom.i, cleared: !!_storyRoom.cleared } : null,
+            storyRoom: (typeof _storyRoom !== 'undefined' && _storyRoom) ? { i: _storyRoom.i, cleared: !!_storyRoom.cleared, bells: _storyRoom.bells || 0 } : null,
             // Tempo da run em frames (gameTime): o continue o restaura, para tempo e estrelas não zerarem
             runTicks: (typeof gameTime === 'number' && Number.isFinite(gameTime)) ? Math.max(0, Math.floor(gameTime)) : 0,
             continuesLeft: (typeof continuesLeft !== 'undefined') ? continuesLeft : 3,
@@ -3263,7 +3270,7 @@ const SaveSystem = {
             data.floorBossDefeated = true;
             data.dungeonKills = Math.max(Number.isSafeInteger(data.dungeonKills) ? data.dungeonKills : 0, killTarget);
             if (typeof _storyRules === 'function' && _storyRules() && typeof _storyRoom !== 'undefined' && _storyRoom && Number.isSafeInteger(_storyRoom.i) && _storyRoom.i >= 0) {
-                data.storyRoom = { i: _storyRoom.i, cleared: !!_storyRoom.cleared };
+                data.storyRoom = { i: _storyRoom.i, cleared: !!_storyRoom.cleared, bells: _storyRoom.bells || 0 };
             }
             if (!this._validate(data)) return false;
             try {
@@ -3482,6 +3489,7 @@ const SaveSystem = {
             if (typeof sr !== 'object' || Array.isArray(sr) || Object.getPrototypeOf(sr) !== Object.prototype) return false;
             if (!Number.isSafeInteger(sr.i) || sr.i < 0 || sr.i > 1000) return false;
             if (typeof sr.cleared !== 'boolean') return false;
+            if (sr.bells !== undefined && (!Number.isInteger(sr.bells) || sr.bells < 0 || sr.bells > 15)) return false;
         }
         // F0: flags de run e estado de cena. Opcionais (null em save antigo). O estado
         // do diretor é opaco para o SaveSystem; aqui só barramos lixo estrutural.
@@ -4605,6 +4613,19 @@ const I18n = {
         'update.entry.v119.l2': 'Tochas com fogo animado nas laterais dos painéis; com "Menos movimento" ativado ou gráficos em Baixa, ficam paradas.',
         'update.entry.v119.l3': 'Botão de fechar mais fácil de ver em todos os painéis.',
         'update.entry.v119.l4': 'O menu de tutorial agora tem um botão X para voltar ao menu principal.',
+        'update.entry.v128.title': 'v128 - O sino que não toca',
+        'update.entry.v128.l1': 'Use a esquiva no círculo do sino para carregar a Chama e congelar inimigos próximos.',
+        'update.entry.v128.l2': 'Encontre os quatro sinos do primeiro piso para ouvir a história da torre e ganhar 40 moedas.',
+        'update.entry.v128.l3': 'Os efeitos de impacto agora se concentram no herói e nas bordas da tela para deixar o combate mais fluido.',
+        'bell.goal': '4 sinos  ·  40 moedas',
+        'bell.hint': 'Use a esquiva no círculo do sino',
+        'bell.voice': 'Voz da torre',
+        'bell.effect': 'Gelo e Chama',
+        'bell.reward': '+40 moedas',
+        'bell.line1': '“Pai, se a névoa cobrir o caminho,\ncomo vou achar a torre?”',
+        'bell.line2': '“Vou tocar quatro vezes, filha.\nConte comigo. A primeira é pra você.”',
+        'bell.line3': '“Na terceira, o sino rachou.\nSubi os degraus de dois em dois.”',
+        'bell.line4': '“Na quarta, encontrei meu pai.\nO Véu já o chamava de Arauto.”',
         'update.entry.v127.title': 'v127 - Olhos do Véu',
         'update.entry.v127.l1': 'As quatro classes ganharam novos trajes e animações. Explore as ruínas de ardósia da Masmorra e da Cripta sob uma chuva mais fina.',
         'update.entry.v127.l2': 'Em telas compatíveis, heróis e inimigos ganham quadros de 96 × 96 pixels. A resolução se ajusta ao desempenho durante o jogo.',
@@ -7098,6 +7119,19 @@ const I18n = {
         'update.entry.v119.l2': 'Torches with animated fire on the sides of the panels; with "Less motion" on or graphics on Low, they stay still.',
         'update.entry.v119.l3': 'Close button easier to see on all panels.',
         'update.entry.v119.l4': 'The tutorial menu now has an X button to go back to the main menu.',
+        'update.entry.v128.title': 'v128 - The Silent Bell',
+        'update.entry.v128.l1': 'Dash through the bell circle to build Surge and freeze nearby enemies.',
+        'update.entry.v128.l2': 'Find all four bells on the first floor to hear the story of the tower and earn 40 coins.',
+        'update.entry.v128.l3': 'Hit effects now focus on the hero and the edges of the screen for smoother combat.',
+        'bell.goal': '4 bells  ·  40 coins',
+        'bell.hint': 'Dash through the bell circle',
+        'bell.voice': 'Tower voice',
+        'bell.effect': 'Frost and Surge',
+        'bell.reward': '+40 coins',
+        'bell.line1': '“Dad, if the fog hides the road,\nhow will I find the tower?”',
+        'bell.line2': '“I’ll ring four times, little one.\nCount with me. The first is for you.”',
+        'bell.line3': '“On the third toll, the bell cracked.\nI took the stairs two at a time.”',
+        'bell.line4': '“On the fourth, I found my father.\nThe Veil already called him Herald.”',
         'update.entry.v127.title': 'v127 - Eyes of the Veil',
         'update.entry.v127.l1': 'New outfits and animations for all four classes. Explore slate ruins in the Dungeon and Crypt under finer rain.',
         'update.entry.v127.l2': 'On supported displays, heroes and enemies get 96 × 96 pixel sprites. Resolution adapts to performance as you play.',
@@ -9591,6 +9625,19 @@ const I18n = {
         'update.entry.v119.l2': 'Antorchas con fuego animado a los lados de los paneles; con "Menos movimiento" activado o gráficos en Baja, quedan quietas.',
         'update.entry.v119.l3': 'Botón de cerrar más fácil de ver en todos los paneles.',
         'update.entry.v119.l4': 'El menú de tutorial ahora tiene un botón X para volver al menú principal.',
+        'update.entry.v128.title': 'v128 - La campana que no suena',
+        'update.entry.v128.l1': 'Esquiva dentro del círculo de la campana para cargar la Llama y congelar a los enemigos cercanos.',
+        'update.entry.v128.l2': 'Encuentra las cuatro campanas del primer piso para oír la historia de la torre y ganar 40 monedas.',
+        'update.entry.v128.l3': 'Los efectos de impacto se concentran en el héroe y los bordes de la pantalla para un combate más fluido.',
+        'bell.goal': '4 campanas  ·  40 monedas',
+        'bell.hint': 'Esquiva en el círculo de la campana',
+        'bell.voice': 'Voz de la torre',
+        'bell.effect': 'Hielo y Llama',
+        'bell.reward': '+40 monedas',
+        'bell.line1': '«Papá, si la niebla cubre el camino,\n¿cómo encontraré la torre?»',
+        'bell.line2': '«Tocaré cuatro veces, hija.\nCuenta conmigo. La primera es para ti».',
+        'bell.line3': '«Al tercer toque, la campana se partió.\nSubí los escalones de dos en dos».',
+        'bell.line4': '«Al cuarto, encontré a mi padre.\nEl Velo ya lo llamaba Heraldo».',
         'update.entry.v127.title': 'v127 - Ojos del Velo',
         'update.entry.v127.l1': 'Nuevos atuendos y animaciones para las cuatro clases. Explora las ruinas de pizarra de la Mazmorra y la Cripta bajo una lluvia más fina.',
         'update.entry.v127.l2': 'En pantallas compatibles, los héroes y enemigos tienen gráficos de 96 × 96 píxeles. La resolución se ajusta al rendimiento durante la partida.',
@@ -14695,10 +14742,12 @@ function _buildMinimapBuffer() {
 }
 
 // Shared helper: draw minimap dots onto any context at given scale/offset
+const _miniEnemies = [];
 function _drawMinimapDots(c, scaleX, scaleY, dotMult) {
     if (typeof CONFIG === 'undefined' || !CONFIG.TILE_SIZE) return;
     dotMult = dotMult || 1;
     
+    EchoBells.marker(c, scaleX, scaleY, dotMult);
     // Player dot with glow
     if (player) {
         const px = (player.x/CONFIG.TILE_SIZE)*scaleX;
@@ -14723,16 +14772,18 @@ function _drawMinimapDots(c, scaleX, scaleY, dotMult) {
     
     // Entities: todo inimigo vivo (incluindo curandeiros nos cantos) aparece claramente no minimapa
     const faroSight = (typeof PetSystem !== 'undefined' && PetSystem.hasFaroSight) ? PetSystem.hasFaroSight() : false;
-    let aliveEnemyList = [];
+    const aliveEnemyList = _miniEnemies;
+    aliveEnemyList.length = 0;
     for (let i = 0; i < entities.length; i++) {
         const e = entities[i];
         if (!e || e === player || !e.alive || e.isBarrier || e.isP) continue;
         if (!e.isEnemy && !e.isBoss && !e.isTreasureGoblin && !(typeof Enemy !== 'undefined' && e instanceof Enemy)) continue;
         if (e.enemyType === 'lurker' && !e.revealed && !faroSight) continue; // escondido no mato: fora do minimapa (Faro fareja)
         aliveEnemyList.push(e);
+        if (aliveEnemyList.length === 80) break;
     }
     const fewLeft = aliveEnemyList.length > 0 && aliveEnemyList.length <= 3;
-    const cap = Math.min(aliveEnemyList.length, 80);
+    const cap = aliveEnemyList.length;
     for (let i = 0; i < cap; i++) {
         const e = aliveEnemyList[i];
         const isSupport = !!(e.isHealer || e.enemyType === 'healer' || e.isSummoner);
@@ -16521,6 +16572,149 @@ function _storyRoomBudget() {
     return Math.max(1, Math.ceil(dungeonKillTarget / combat));
 }
 
+// O sino que não toca (piso 1). Um bit por câmara, inclusive após Continuar.
+// Só o progresso acompanha a run. Posição, efeitos e falas pertencem ao mapa.
+const EchoBells = {
+    radius: 40,
+    reward: 40,
+    current() {
+        if (!_storyRoom || !_storyRoom.bell || _secretRoom || dungeonLevel !== 1 ||
+            !_storyRules() || TutorialSystem.active) return null;
+        return _storyRoom.bell;
+    },
+    place() {
+        const room = _storyRoom;
+        if (dungeonLevel !== 1 || !room || room.boss || room.i >= 4 || !_storyRules() ||
+            _secretRoom || !map || !map.startTile || !map.distFromStart || room.bell) return;
+        const s = map.startTile, exit = map.exitTile, size = CONFIG.TILE_SIZE;
+        const occupied = chests.concat(PetRescue.objs, NPCSystem.npcs, hazards,
+            _bloodAltar, MemoryEchoSystem.activeEcho, map.getExitSpawn());
+        // Prefere o caminho da saída, a duas ou três casas da entrada. Sem sorteio
+        // para não alterar a sequência de inimigos, baús e eventos de uma semente.
+        let best = -Infinity, spot = null;
+        for (let dx = -4; dx <= 4; dx++) for (let dy = -4; dy <= 4; dy++) {
+            const tx = s.x + dx, ty = s.y + dy;
+            if (tx < 1 || ty < 1 || tx >= map.width - 1 || ty >= map.height - 1) continue;
+            const d = map.distFromStart[tx * map.height + ty];
+            if (d < 2 || d > 5) continue;
+            const x = (tx + 0.5) * size, y = (ty + 0.5) * size;
+            if (!_entityClear(map, x, y, 20)) continue;
+            const distance = Math.hypot(dx, dy);
+            const toExit = exit ? Math.hypot(exit.x - tx, exit.y - ty) : 0;
+            const conflict = occupied.some(o => o && Math.hypot(o.x - x, o.y - y) < 85);
+            const score = -toExit - 4 * Math.abs(distance - 2.4) - 2 * (d - distance)
+                - (map.isWall(x, y - 38) ? 2 : 0) - (conflict ? 100 : 0);
+            if (score > best) { best = score; spot = { x, y }; }
+        }
+        if (!spot) return;
+        spot.rung = !!(room.bells & (1 << room.i));
+        spot.rungAt = -Infinity;
+        room.bell = spot;
+    },
+    onDash(hero, x, y) {
+        const bell = this.current();
+        if (!bell || bell.rung || hero !== player || !hero.alive || _transitioning || gameState !== 'PLAYING') return;
+        // Distância ao trecho realmente percorrido, já encurtado pelas paredes.
+        const vx = hero.x - x, vy = hero.y - y, len2 = vx * vx + vy * vy;
+        if (!len2) return;
+        const t = Math.max(0, Math.min(1, ((bell.x - x) * vx + (bell.y - y) * vy) / len2));
+        if (Math.hypot(bell.x - x - t * vx, bell.y - y - t * vy) > this.radius) return;
+        bell.rung = true;
+        bell.rungAt = gameTime;
+        _storyRoom.bells |= 1 << _storyRoom.i;
+        const mask = _storyRoom.bells;
+        bell.count = (mask & 1) + ((mask >> 1) & 1) + ((mask >> 2) & 1) + ((mask >> 3) & 1);
+        hero.addSurge(25);
+        // A onda respeita paredes, resistência de elites e imunidade após o gelo.
+        _losFoes(bell.x, bell.y, 240, hero, e => {
+            if (e.isTreasureGoblin || e.isB || e.isBoss || e.isP) return;
+            if (ElementalSystem.applyFreeze(e, 90, hero)) {
+                ScreenEffects._addRing(e.x, e.y, '#83fffb', 28, 14, 2, 0);
+            }
+        });
+        if (mask === 15) {
+            hero.currency += this.reward;
+            Statistics.data.totalCurrencyEarned += this.reward;
+        }
+        const tone = [294, 349, 440, 587][bell.count - 1];
+        SND.play(tone, 'sine', 1.25, 0.14);
+        SND.play(tone * 2.76, 'sine', 0.42, 0.055);
+        SND.play(tone / 2, 'triangle', 1.7, 0.065);
+    },
+    marker(c, sx, sy, mult) {
+        const bell = this.current();
+        if (!bell || bell.rung) return;
+        const x = Math.round(bell.x * sx / CONFIG.TILE_SIZE);
+        const y = Math.round(bell.y * sy / CONFIG.TILE_SIZE);
+        c.save();
+        c.translate(x, y);
+        c.rotate(Math.PI / 4);
+        c.fillStyle = '#130e26';
+        c.fillRect(-3 * mult, -3 * mult, 6 * mult, 6 * mult);
+        c.fillStyle = '#ffda72';
+        c.fillRect(-2 * mult, -2 * mult, 4 * mult, 4 * mult);
+        c.restore();
+    },
+    // Texto na resolução da interface, fora do buffer adaptativo do mundo.
+    drawPrompt(c, eventH) {
+        const bell = this.current();
+        if (!bell || !player || gameState !== 'PLAYING' || _transitioning) return 0;
+        const age = gameTime - bell.rungAt;
+        if (bell.rung ? age >= 330 : (player.x - bell.x) ** 2 + (player.y - bell.y) ** 2 > 175 ** 2) return 0;
+        if (_anyPanelOpen()) return 0;
+        const k = _hudLayout.k || 1;
+        const half = bell.rung ? 157 : 132;
+        const H = bell.rung ? 73 : 46;
+        // Em paisagem, aproveite o espaço entre a barra de vida e o mapa.
+        // A faixa abaixo deles ficaria por cima do herói em telas baixas.
+        const gap = _hudLayout.gapRight - _hudLayout.gapLeft - 16;
+        const wide = width > height && gap >= 220;
+        const scale = Math.min(k, (wide ? gap * k : width - 12 * k) / (half * 2));
+        const x = wide ? (_hudLayout.gapLeft + _hudLayout.gapRight) * k / 2 : width / 2;
+        const y = wide ? (_hudLayout.gapTop + 8) * k : _hudClearTopLogical() + (eventH ? eventH + 5 * k : 0);
+        c.save();
+        c.setTransform(_cssScale, 0, 0, _cssScale, 0, 0);
+        c.translate(Math.round(x), Math.round(y));
+        c.scale(scale, scale);
+        // A escala do HUD já foi aplicada acima. Mantenha só a preferência de fonte.
+        const fontUnit = 1 / _canvasFontBase();
+        if (bell.rung && age > 300 && !GameSettings.reducedMotion) c.globalAlpha = (330 - age) / 30;
+        c.fillStyle = 'rgba(13,13,33,.94)';
+        c.strokeStyle = '#b89052';
+        c.lineWidth = 1;
+        c.beginPath();
+        c.moveTo(-half + 7, 0); c.lineTo(half - 7, 0); c.lineTo(half, 7);
+        c.lineTo(half, H - 7); c.lineTo(half - 7, H); c.lineTo(-half + 7, H);
+        c.lineTo(-half, H - 7); c.lineTo(-half, 7); c.closePath(); c.fill(); c.stroke();
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.font = 'bold ' + (13 * fontUnit) + 'px ' + COLORS.CANVAS_FONT;
+        c.fillStyle = '#ffe197';
+        if (bell.rung) {
+            const done = bell.count === 4;
+            const label = _L('bell.voice') + '  ' + bell.count + '/4';
+            c.fillText(label, -74, 15, 138);
+            c.fillStyle = '#b89052';
+            c.fillRect(-1, 12, 2, 7);
+            c.fillRect(-3, 14, 6, 3);
+            c.fillStyle = '#8effeb';
+            c.fillText(done ? _L('bell.reward') : _L('bell.effect'), 76, 15, 131);
+            c.fillStyle = '#fff3dc';
+            c.font = (14 * fontUnit) + 'px ' + COLORS.CANVAS_FONT;
+            const lines = _L('bell.line' + bell.count).split('\n');
+            c.fillText(lines[0], 0, 37, 292);
+            c.fillText(lines[1], 0, 56, 292);
+        } else {
+            c.fillText(_L('bell.hint'), 0, 14, 246);
+            c.fillStyle = '#8effeb';
+            c.font = 'bold ' + (12 * fontUnit) + 'px ' + COLORS.CANVAS_FONT;
+            c.fillText(_L('bell.goal'), 0, 32, 240);
+        }
+        c.restore();
+        return wide ? Math.max(0, y + H * scale - _hudClearTopLogical() - eventH) : H * scale + (eventH ? 5 * k : 0);
+    },
+};
+
 let _bloodAltar=null;
 function _findAltarPos(m){if(!m||!m.tiles)return null;const T=CONFIG.TILE_SIZE,cx=m.width>>1,cy=m.height>>1;for(let r=0;r<Math.max(m.width,m.height);r++)for(let dx=-r;dx<=r;dx++)for(let dy=-r;dy<=r;dy++){if(Math.abs(dx)!==r&&Math.abs(dy)!==r)continue;const tx=cx+dx,ty=cy+dy;if(tx<2||ty<2||tx>=m.width-2||ty>=m.height-2)continue;const wx=tx*T+T/2,wy=ty*T+T/2;if(_entityClear(m,wx,wy,20)&&(!player||Math.hypot(wx-player.x,wy-player.y)>=130))return{x:wx,y:wy};}return null;}
 function _updateBloodAltar(){if(!_bloodAltar||!player||!player.alive||_secretRoom)return;const a=_bloodAltar;if(a.state==='idle'){if(Math.hypot(player.x-a.x,player.y-a.y)<38){if(++a.charge>=48){a.state='active';const c=dungeonLevel>=4?2:1,d=[[1,0],[-1,0],[0,1],[0,-1]];for(let i=0;i<c;i++){let ex=a.x,ey=a.y;for(let k=0;k<4;k++){const tx=a.x+d[(k+i)%4][0]*76,ty=a.y+d[(k+i)%4][1]*76;if(map&&_entityClear(map,tx,ty,20)){ex=tx;ey=ty;break;}}const el=new EliteEnemy(ex,ey,i%2?'ranged':'melee',true);entities.push(el);a.elites.push(el);}addLog(_L('al.wk'),true);ScreenEffects._addRing(a.x,a.y,'#ff2244',120,18,4,0);shake=Math.max(shake,8);if(SND.playBoss)SND.playBoss();}}else if(a.charge>0)a.charge=Math.max(0,a.charge-2);}else if(a.state==='active'&&a.elites.every(e=>!e||!e.alive)){a.state='done';chests.push(new Chest(a.x,a.y,'epico'));addLog(_L('al.rw'),true);ScreenEffects._addRing(a.x,a.y,'#ffd86b',90,16,4,0);if(SND.playAchievement)SND.playAchievement();}}
@@ -16701,7 +16895,9 @@ function _buildStoryRoom(index, opts) {
     PetRescue.reset(); // objetos de resgate são da câmara: a nova é montada logo abaixo
     if (window.NPCSystem) NPCSystem.reset();
     dungeonPortal = null; bossActive = false; _bloodAltar = null;
-    _storyRoom = { i: index, total: total, cleared: false, budget: 0, spawned: 0, boss: boss };
+    const bells = opts.bells ?? (_storyRoom && _storyRoom.bells) ?? 0;
+    _storyRoom = { i: index, total: total, cleared: false, budget: 0, spawned: 0, boss: boss,
+        bells: dungeonLevel === 1 ? bells & 15 : 0 };
     _storyBossLootPos = null; // recompensa do chefe é por câmara: a nova nasce sem ponto guardado
     if (boss) {
         // O chefe nasce longe da entrada; o portal do andar só nasce quando ele cai — junto do corpo,
@@ -17271,6 +17467,113 @@ function drawGlow(ctx2, px, py, r, color, intensity = 0.35) {
     ctx2.globalAlpha = prevAlpha;
 }
 
+// O sino conserva a silhueta quando a luz se apaga. Os dois estados e o
+// círculo no piso usam o cache do cenário, inclusive na recuperação do canvas.
+function _drawEchoBell(c, bell, cx, cy) {
+    const x = Math.round(bell.x - cx), y = Math.round(bell.y - cy);
+    const rm = !!(window.GameSettings && GameSettings.reducedMotion);
+    const age = bell.rung ? Math.max(0, gameTime - bell.rungAt) : 0;
+    const strike = bell.rung && age < 42 && !rm;
+    const margin = strike ? 92 : 46;
+    if (x < -margin || x > width + margin || y < -margin || y > height + Math.max(68, margin)) return;
+
+    const dark = bell.rung && !strike;
+    const key = dark ? 'echoBell|spent' : 'echoBell|live';
+    let bronze = PixelFX.get(key);
+    if (!bronze) {
+        bronze = PixelFX.bake(key, [
+            '...........oooo...........',
+            '..........oHGLBo..........',
+            '.........oHbooaBo.........',
+            '.........oGo..obo.........',
+            '.........oLbooaBo.........',
+            '......oooodrRRrdo.........',
+            '...oooRrrrRrrdrdoo........',
+            '..oRRrddoooHHGLaBo........',
+            '.oRrdoo..oGLggbbao........',
+            '.orddo..oHGLLLgbBao.......',
+            'odd.ro.oHLLggggbbaao......',
+            'o..oo.oHGgbbaabbbgbao.....',
+            '.....oHGgboogLgoobbBao....',
+            '.....oGgbogGoGoLgoabao....',
+            '.....oLgoGbooGoobLoBao....',
+            '.....oLbgbaogLgoabaBto....',
+            '.....oGgbaoGcttLoabTao....',
+            '.....oGgboGcwCttLogTBo....',
+            '....oHGgbaoGCTtgoatbBao...',
+            '....oGLLgbaogtgoabtbaao...',
+            '...oHGggggbboGobbTbaaBao..',
+            '..oHLbbaaaaaaoaattbaaaBao.',
+            '..oGHGGLLLLggggCgaabggLbo.',
+            '.oHLLggggggbbbgTtbbbaaaBo.',
+            '.oGgbbaaaaaBBBBabCBBaaBBo.',
+            '..oBBooottttttttttoooBBo..',
+            '....oottTCCoGgboCTttoo....',
+            '......oooooHLgaooooo......',
+            '..........oGLbao..........',
+            '...........oooo...........'
+        ], dark ? {
+            o:'#121325', B:'#222336', a:'#322c36', b:'#443b3b', g:'#594a43', L:'#726255', G:'#867665', H:'#aca28b',
+            d:'#261626', r:'#4d2531', R:'#75353f', t:'#172432', T:'#223345', C:'#304858', c:'#3a5564', w:'#57737b'
+        } : {
+            o:'#171121', B:'#3d1e26', a:'#713620', b:'#a65425', g:'#d18a2e', L:'#efb84f', G:'#ffdf83', H:'#fff5c9',
+            d:'#581430', r:'#b5233f', R:'#f75b4b', t:'#065064', T:'#079ba9', C:'#34efec', c:'#8effff', w:'#f5ffff'
+        }, 2);
+    }
+    // Duas cercaduras de raio externo 40 e oito glifos cardeais/intercardeais.
+    // A onda aproveita a mesma grade, mas não carrega glifos nem luz no centro.
+    let seal = PixelFX.get('echoBell|seal');
+    if (!dark && !seal) {
+        const rows = [], wave = [];
+        for (let j = -20; j <= 20; j++) {
+            let row = '', arc = '';
+            for (let i = -20; i <= 20; i++) {
+                const r = Math.hypot(i,j);
+                const u = Math.abs(i), v = Math.abs(j);
+                const mark = Math.min(Math.abs(u-12) + Math.abs(v-12), Math.abs(Math.max(u,v)-17) + Math.min(u,v));
+                if (mark === 0) row += 'w';
+                else if (mark === 2) row += 'c';
+                else if (r > 20.45) row += '.';
+                else if (r > 19.45) row += 'b';
+                else if (r < 15.5 && r > 14.5) row += 't';
+                else if (r < 9) row += 'h';
+                else row += 's';
+                arc += r > 20.45 ? '.' : r > 19.35 ? 'w' : r > 18.25 ? 'c' : r > 16 ? 't' : r > 14 ? 's' : '.';
+            }
+            rows.push(row);
+            wave.push(arc);
+        }
+        const colors = { w:'#faffff', c:'#6cfff3', b:'#dfab51', t:'#309faf', h:'#22e8ec36', s:'#1cdfe017' };
+        seal = PixelFX.bake('echoBell|seal', rows, colors, 2);
+        PixelFX.bake('echoBell|wave', wave, colors, 2);
+    }
+
+    const pulse = dark || rm ? 0 : Math.sin(gameTime * 0.055);
+    const lift = dark || rm ? 0 : Math.round(2 * pulse);
+    c.save();
+    c.imageSmoothingEnabled = false;
+    if (!dark) {
+        c.globalAlpha = strike ? 1 - age / 42 : 0.8 + 0.12 * pulse;
+        PixelFX.draw(c, seal, x, y);
+    }
+    c.globalAlpha = 1;
+    PixelFX.drawEllipse(c, x + 2, y + 3, 19, 7, '#0a091b9c');
+    if (strike) {
+        const t = age / 42;
+        const radius = Math.round(22 + 66 * t * (2 - t));
+        c.globalAlpha = 1 - t;
+        c.drawImage(PixelFX.get('echoBell|wave'), x-radius, y-radius, 2*radius, 2*radius);
+        c.globalAlpha = 1;
+        // Balanço amortecido em torno da argola, com o chão imóvel.
+        c.translate(x, y-60);
+        c.rotate(0.29 * Math.sin(age * 0.39) * (1-t) * (1-t));
+        PixelFX.draw(c, bronze, 0, 25);
+    } else {
+        PixelFX.draw(c, bronze, x, y - (dark ? 30 : 35 + lift));
+    }
+    c.restore();
+}
+
 // Terreno e luz usam caches próprios. A composição do mundo segue a câmera
 // e os atores a cada quadro, depois é copiada uma vez para a tela.
 function _drawWorldLayer() {
@@ -17354,6 +17657,8 @@ function _drawWorldLayer() {
     }
     chests.forEach(c => { if(c.x > vL && c.x < vR && c.y > vT && c.y < vB) { drawGroundShadow(wctx, c.x, c.y, 16, camX, camY); c.draw(wctx, camX, camY); } });
     if (typeof _drawBloodAltar === 'function') _drawBloodAltar(wctx);
+    const bell = EchoBells.current();
+    if (bell) _drawEchoBell(wctx, bell, camX, camY);
     PetRescue.draw(wctx, camX, camY); // pets à espera (selados ou ativos), na mesma camada dos baús
     pickups.forEach(p => { if(p.x > vL && p.x < vR && p.y > vT && p.y < vB) { drawGroundShadow(wctx, p.x, p.y, 7, camX, camY); p.draw(wctx, camX, camY); } });
     weaponPickups.forEach(wp => { if(wp.x > vL && wp.x < vR && wp.y > vT && wp.y < vB) { drawGroundShadow(wctx, wp.x, wp.y, 8, camX, camY); wp.draw(wctx, camX, camY); } });
@@ -17702,6 +18007,7 @@ function _drawInWorldHUD() {
         eventH = currentEvent._lastH || 0;
     }
     // Os avisos de texto ficam logo abaixo de tudo isso (faixa de evento incluída)
+    eventH += EchoBells.drawPrompt(ctx, eventH);
     _updateToastTop(eventH);
 }
 
@@ -17713,8 +18019,12 @@ function _drawScreenSpaceHUD() {
         Input.drawJoystick(ctx, Input.left, "left"); Input.drawJoystick(ctx, Input.right, "right");
     }
     if (!_anyPanelOpen()) Debug.time('postfx', () => ScreenEffects.drawPostProcess(ctx));
-    // Minimap throttled to every 3rd frame (dots move slowly; static tile buffer is cached)
-    if (!_npcOpen && gameTime % 3 === 0) drawMinimap();
+    // Por tempo simulado: evita redesenho em telas de 120 Hz e não perde a
+    // atualização se o aparelho saltar o quadro múltiplo de três.
+    if (!_npcOpen && (_mmDirty || gameTime < _lastMiniTick || gameTime - _lastMiniTick >= 3)) {
+        drawMinimap();
+        _lastMiniTick = gameTime;
+    }
     // Expanded minimap overlay drawn every frame (needs to stay stable, not blink)
     if (!_npcOpen && minimapExpanded && gameState === 'PLAYING') _drawExpandedMinimap();
     if (_npcOpen) NPCInteractionPanel.draw(ctx, width || 800);
@@ -27247,6 +27557,74 @@ const ScreenEffects = {
     },
 
     // Três vinhetas pequenas. O perfil radial é fixo, só a intensidade pulsa.
+    // Faixas de impacto em pixel art nas bordas. O centro permanece legível e
+    // a quantidade de pixels compostos cresce com o perímetro, não com a área.
+    _drawHurtEdges(ctx, alpha) {
+        if (!this._hurtStrip) {
+            const strip = this._hurtStrip = document.createElement('canvas');
+            strip.width = 160;
+            strip.height = 24;
+            const g = strip.getContext('2d');
+            for (let x = 0; x < strip.width; x++) {
+                const corner = Math.abs(x / 80 - 1);
+                const reach = Math.round(8 + corner * corner * 13 + ((x * 67) % 13) / 5);
+                for (let y = 0; y < reach; y++) {
+                    g.fillStyle = y < 2 ? '#ff6558' : '#fa2544';
+                    g.globalAlpha = 0.9 * (1 - y / reach) ** 2;
+                    g.fillRect(x, y, 1, 1);
+                }
+            }
+        }
+        const depth = Math.min(54, Math.ceil(Math.min(width, height) * 0.12));
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        ctx.globalAlpha = alpha;
+        for (let i = 0; i < 4; i++) {
+            const span = i % 2 ? height : width;
+            ctx.drawImage(this._hurtStrip, 0, 0, span, depth);
+            ctx.translate(span, 0);
+            ctx.rotate(Math.PI / 2);
+        }
+        ctx.restore();
+    },
+
+    // Separa o canal vermelho só na zona de impacto. A máscara suaviza a
+    // borda do recorte, mesmo com o herói perto do limite da câmera.
+    _drawChroma(ctx) {
+        const size = 192, half = size / 2;
+        const shift = Math.round(Math.min(this._chromaIntensity * 1.4, 8));
+        const x = Math.round(player.x - camX) - half;
+        const y = Math.round(player.y - camY) - half;
+        const scale = _autoResScale || 1;
+        if (!this._chromaCtx) {
+            const cv = document.createElement('canvas');
+            cv.width = cv.height = size;
+            const c = this._chromaCtx = cv.getContext('2d');
+            c.imageSmoothingEnabled = false;
+            const mask = this._chromaMask = c.createRadialGradient(half, half, 36, half, half, half);
+            mask.addColorStop(0, '#000');
+            mask.addColorStop(1, '#0000');
+        }
+        const c = this._chromaCtx;
+        c.clearRect(0, 0, size, size);
+        c.drawImage(worldCanvas, x * scale, y * scale, size * scale, size * scale, 0, 0, size, size);
+        c.globalCompositeOperation = 'multiply';
+        c.fillStyle = '#ff2848';
+        // Não tingir as margens transparentes quando a câmera encosta no mapa.
+        const left = Math.max(0, -x), top = Math.max(0, -y);
+        c.fillRect(left, top, Math.min(size, width - x) - left, Math.min(size, height - y) - top);
+        c.globalCompositeOperation = 'destination-in';
+        c.fillStyle = this._chromaMask;
+        c.fillRect(0, 0, size, size);
+        c.globalCompositeOperation = 'source-over';
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.imageSmoothingEnabled = false;
+        ctx.globalAlpha = 0.38;
+        ctx.drawImage(c.canvas, x + shift, y);
+        ctx.restore();
+    },
+
     _drawVignette(ctx, kind, alpha) {
         const cache = this._vignettes || (this._vignettes = Object.create(null));
         const w = Math.ceil(width / 2), h = Math.ceil(height / 2);
@@ -27258,7 +27636,7 @@ const ScreenEffects = {
             const c = cv.getContext('2d');
             const x = w / 2, y = h / 2, r = Math.hypot(x, y) * 1.2;
             const boss = kind === 'boss';
-            const inner = boss ? 0.76 : kind === 'hurt' ? 0.35 : 0.30;
+            const inner = boss ? 0.76 : 0.30;
             const grad = c.createRadialGradient(x, y, inner * r, x, y, r);
             grad.addColorStop(0, boss ? '#09071200' : '#ff000000');
             grad.addColorStop(1, boss ? '#090712' : '#ff0000');
@@ -27296,49 +27674,14 @@ const ScreenEffects = {
         }
         // Dano recebido: vinheta vermelha curta que some em 12 ticks (onPlayerHurt)
         if (this._hurtTimer > 0 && (window.GFX === undefined || window.GFX.vignette) && !(window.GameSettings && GameSettings.reducedMotion)) {
-            this._drawVignette(ctx, 'hurt', this._hurtAlpha * (this._hurtTimer / 12));
+            this._drawHurtEdges(ctx, this._hurtAlpha * (this._hurtTimer / 12));
         }
         
-        // Aberração cromática real (canal vermelho deslocado sem lavar a tela de branco + franja ciano lateral)
-        if (this._chromaIntensity > 1 && (window.GFX === undefined || window.GFX.chroma) && !(window.GameSettings && GameSettings.reducedMotion)) {
-            const shift = Math.round(Math.min(this._chromaIntensity * 1.4, 8));
-            // Só a franja de cor deslocada precisa de uma cópia. Limitar a
-            // cópia preserva o quadro original em HD e deixa o HUD de fora.
-            const src = (typeof worldCanvas !== 'undefined' && worldCanvas) ? worldCanvas : ctx.canvas;
-            if (!this._chromaCanvas) {
-                this._chromaCanvas = document.createElement('canvas');
-                this._chromaCtx = this._chromaCanvas.getContext('2d');
-            }
-            const scale = Math.min(1, Math.sqrt(100000 / (src.width * src.height)));
-            const cw = Math.max(1, Math.round(src.width * scale));
-            const ch = Math.max(1, Math.round(src.height * scale));
-            if (this._chromaCanvas.width !== cw || this._chromaCanvas.height !== ch) {
-                this._chromaCanvas.width = cw;
-                this._chromaCanvas.height = ch;
-            }
-            const cctx = this._chromaCtx;
-            cctx.globalCompositeOperation = 'copy';
-            cctx.imageSmoothingEnabled = false;
-            cctx.drawImage(src, 0, 0, cw, ch);
-            cctx.globalCompositeOperation = 'multiply';
-            cctx.fillStyle = '#ff2848';
-            cctx.fillRect(0, 0, this._chromaCanvas.width, this._chromaCanvas.height);
-            cctx.globalCompositeOperation = 'source-over';
-            ctx.save();
-            ctx.globalCompositeOperation = 'lighter';
-            ctx.globalAlpha = 0.26;
-            ctx.imageSmoothingEnabled = false;
-            ctx.drawImage(this._chromaCanvas, shift, 0, width, height);
-            const edgeW = Math.max(12, shift * 4);
-            const lg = ctx.createLinearGradient(0, 0, edgeW, 0);
-            lg.addColorStop(0, 'rgba(32,230,255,0.22)');
-            lg.addColorStop(1, 'rgba(32,230,255,0)');
-            ctx.globalAlpha = 1;
-            ctx.fillStyle = lg;
-            ctx.fillRect(0, 0, edgeW, height);
-            ctx.restore();
+        if (this._chromaIntensity > 1 && player && gameState !== 'WORLD_MAP' &&
+            (window.GFX === undefined || window.GFX.chroma) && !(window.GameSettings && GameSettings.reducedMotion)) {
+            this._drawChroma(ctx);
         }
-        
+
         // Death vignette-darken
         if (this._deathFlashTimer > 0) {
             const deathDark = Math.max(0, this._deathFlashTimer / 60);
@@ -27406,8 +27749,7 @@ const ScreenEffects = {
             const _k = (_hudLayout && _hudLayout.k) || 1;
             const _fi = document.getElementById('floor-intro');
             const _fiB = (_fi && _fi.classList.contains('show')) ? _fi.getBoundingClientRect().bottom * _k : 0;
-            const _bh = document.getElementById('boss-hp-container');
-            const _bhB = (_bh && !_bh.classList.contains('hidden')) ? _bh.getBoundingClientRect().bottom * _k : 0;
+            const _bhB = _hudLayout.bossBottom * _k;
             const baseY = Math.max(106, height * 0.17, _fiB ? _fiB + 18 : 0, _bhB ? _bhB + 20 : 0);
             for (let si = 0; si < this._stamps.length; si++) {
                 const st = this._stamps[si], p = st.life / st.max;
@@ -39984,6 +40326,7 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
                 this.x = destX;
                 this.y = destY;
             }
+            EchoBells.onDash(this, _origX, _origY);
             const dfN=RunBoons.count(this,'dash_fire');
             if(dfN>0)for(let i=0;i<3;i++){const t=i/2,fx=_origX+(this.x-_origX)*t,fy=_origY+(this.y-_origY)*t;if(!map.isWall(fx,fy)){const hz=new Hazard(fx,fy,'fire',true);hz.timer=110;hz.damage=Math.max(4,Math.floor(CONFIG.HAZARD_FIRE_DAMAGE*(dfN>=2?1.5:1)));hazards.push(hz);}}
             if (typeof SND !== 'undefined') (SND.playDash ? SND.playDash() : SND.play(400, 'square', 0.1, 0.1));
@@ -43276,9 +43619,9 @@ const SceneDirector = {
         // Tijd tutorial o NPC já nasce (sem abrir cena — shouldOpen bloqueia);
         // quando o tutorial termina, a cena abre ao se aproximar.
         const scene = this.sceneFor(dungeonLevel);
-        if (!scene || this.isDone(scene.id)) return;
         // Câmaras da História: o canônico persiste até a cena (não some entre câmaras).
-        if (window.NPCSystem) NPCSystem.spawnCanon(scene);
+        if (scene && !this.isDone(scene.id) && window.NPCSystem) NPCSystem.spawnCanon(scene);
+        EchoBells.place();
     },
 
     // Ferramenta de debug (F3.9): consola, sem UI nova.
@@ -49680,7 +50023,7 @@ window.GameBootstrap = {
             const _sr = save.storyRoom;
             if (_storyRules() && _sr && Number.isInteger(_sr.i) && _sr.i >= 0) {
                 const _total = Math.max(2, CONFIG.MAP_STORY_ROOMS);
-                _buildStoryRoom(Math.min(_sr.i, _total - 1), { cleared: !!_sr.cleared, bossDefeated: !!floorBossDefeated, walk: false });
+                _buildStoryRoom(Math.min(_sr.i, _total - 1), { cleared: !!_sr.cleared, bells: _sr.bells || 0, bossDefeated: !!floorBossDefeated, walk: false });
             } else {
                 this._spawnInitialEntities(cls);
                 PetSystem.rebuild(); // a câmara de História já recria os pets dentro de _buildStoryRoom
@@ -52711,8 +53054,11 @@ Input.init();
        current MUST stay in sync with the SW CACHE_VERSION suffix (sw.js).
     */
     window.UPDATE_LOG = {
-        current: 'v127',
+        current: 'v128',
         entries: [
+            { v: 'v128', date: '2026-12-13', titleKey: 'update.entry.v128.title', title: 'v128 — O sino que não toca',
+              linesKeys: ['update.entry.v128.l1', 'update.entry.v128.l2', 'update.entry.v128.l3'],
+              lines: ['Use a esquiva no círculo do sino para carregar a Chama e congelar inimigos próximos.', 'Encontre os quatro sinos do primeiro piso para ouvir a história da torre e ganhar 40 moedas.', 'Os efeitos de impacto agora se concentram no herói e nas bordas da tela para deixar o combate mais fluido.'] },
             { v: 'v127', date: '2026-12-13', titleKey: 'update.entry.v127.title', title: 'v127 — Olhos do Véu',
               linesKeys: ['update.entry.v127.l1', 'update.entry.v127.l2', 'update.entry.v127.l3'],
               lines: ['As quatro classes ganharam novos trajes e animações. Explore as ruínas de ardósia da Masmorra e da Cripta sob uma chuva mais fina.', 'Em telas compatíveis, heróis e inimigos ganham quadros de 96 × 96 pixels. A resolução se ajusta ao desempenho durante o jogo.', 'A iluminação e os efeitos de impacto ficaram mais leves para manter o jogo fluido durante os combates.'] },

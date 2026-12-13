@@ -308,6 +308,47 @@ return { erro, heroiPerdeu, alvoPerdeu };
     }
   },
   {
+    nome: 'sinos_da_torre',
+    codigo: `(async () => {
+${PREPARO}
+TutorialSystem.active = false;
+const falhas = [];
+const ouro = player.currency;
+for (let i = 0; i < 4; i++) {
+  if (i) _buildStoryRoom(i, { walk: false });
+  const b = EchoBells.current();
+  if (!b || b.rung || map.isWall(b.x, b.y)) return { erro: 'sino ausente ou inacessível na câmara ' + (i + 1) };
+  const alvo = new Enemy(b.x, b.y, false, 'melee');
+  entities = [player, alvo];
+  const soar = () => {
+    player.x = b.x; player.y = b.y;
+    player.dodgeCooldown = 0;
+    player.dodge();
+  };
+  if (!i) {
+    EchoBells.onDash(player, player.x, player.y);
+    if (b.rung) falhas.push('esquiva bloqueada ativou o sino');
+  }
+  soar();
+  if (!b.rung || b.count !== i + 1 || !(alvo.frozen > 0)) falhas.push('falhou o toque ' + (i + 1));
+  if (player.frozen > 0) falhas.push('congelou o herói');
+  const chama = player.veilSurge;
+  soar();
+  if (player.veilSurge !== chama) falhas.push('Chama em dobro');
+  if (player.currency !== ouro + (i === 3 ? 40 : 0)) falhas.push('recompensa incorreta');
+}
+SaveSystem.save();
+const sr = SaveSystem.load()?.storyRoom;
+if (sr?.bells !== 15) falhas.push('progresso ausente no save');
+else {
+  _buildStoryRoom(sr.i, { walk: false, cleared: true, bells: sr.bells });
+  if (!EchoBells.current()?.rung || !dungeonPortal) falhas.push('perdeu o progresso ou bloqueou a passagem ao retomar');
+}
+return { falhas };
+})()`,
+    verificar(r) { return r.falhas || [r.erro || 'sem resultado']; }
+  },
+  {
     // Autosave no meio do fade de troca de andar/câmara: o jogo captura o estado coerente
     // em beginTransitionSnapshot() e o save grava ESSE estado, nunca "andar novo + câmara antiga".
     nome: 'save_durante_transicao',
