@@ -116,42 +116,30 @@ const SpriteCore = (() => {
     function shadeTones48(g, comps) {
         const tone = Array.from({ length: M }, () => Array(M).fill(2));
         for (const c of comps) {
-            if (c.role === 'G') {
-                for (const [x, y] of c.cells) {
-                    if (g[y][x] !== 'G') continue;
-                    const same = (dx, dy) => get48(g, x + dx, y + dy) === 'G';
-                    if ((!same(0, -1) || !same(-1, 0)) && same(0, 1) && same(1, 0)) tone[y][x] = 3;
-                }
-                continue;
-            }
-            if (MATS.indexOf(c.role) < 0) continue;
-            const big = c.w >= 8 && c.h >= 8, med = c.w >= 5 && c.h >= 5;
-            const brightMat = (c.role === 'A' || c.role === 'W');
+            const r = c.role;
+            if (r !== 'G' && MATS.indexOf(r) < 0) continue;
+            const metal = r === 'A' || r === 'W';
+            const broad = c.w >= 6 && c.h >= 6 && c.area >= 28;
             for (const [x, y] of c.cells) {
-                if (g[y][x] !== c.role) continue;
                 const up = get48(g, x, y - 1), lt = get48(g, x - 1, y);
                 const dn = get48(g, x, y + 1), rt = get48(g, x + 1, y);
-                const same = (dx, dy) => get48(g, x + dx, y + dy) === c.role;
-                const skyTL = (up === '.' || lt === '.'), skyBR = (dn === '.' || rt === '.');
-                const matUp = (up !== '.' && up !== c.role && up !== 'G' && up !== 'O');
-                const matLt = (lt !== '.' && lt !== c.role && lt !== 'G' && lt !== 'O');
-                let t = 2;
-                if (skyTL && !skyBR) t = 3;
-                else if (skyBR && !skyTL) t = 1;
-                else if (!same(0, -1) && same(0, 1) && !matUp) t = 3;
-                else if (!same(-1, 0) && same(1, 0) && !matLt) t = 3;
-                else if ((!same(0, 1) && same(0, -1)) || (!same(1, 0) && same(-1, 0))) t = 1;
-                if (t === 2 && big) {
-                    const topBand = (get48(g, x, y - 2) === '.' || get48(g, x - 2, y) === '.') && same(0, 2) && same(2, 0);
-                    const botBand = !same(0, 2) || !same(2, 0) || (c.w >= 14 && c.h >= 14 && (!same(0, 3) || !same(3, 0)));
-                    if (topBand && (y - c.y0) < c.h * 0.45) t = 3;
-                    else if (botBand) t = 1;
-                } else if (t === 2 && med && (!same(0, 2) || !same(2, 0))) {
-                    t = 1;
+                if (r === 'G') {
+                    if ((up !== r || lt !== r) && dn === r && rt === r) tone[y][x] = 3;
+                    continue;
                 }
-                if (matUp && 'MDLSV'.indexOf(c.role) >= 0 && !skyTL) t = 1;
-                if (brightMat && t === 2 && (!same(0, -1) || !same(-1, 0)) && !skyBR) t = 3;
-                tone[y][x] = t;
+                // Luz de cima/esquerda. O chanfro precisa de material atrás
+                // dele para que um fio de 1 px não vire uma faixa de brilho.
+                const top = up !== r && dn === r, left = lt !== r && rt === r;
+                const bottom = dn !== r && up === r, right = rt !== r && lt === r;
+                if ((top && (metal || up === '.')) || (left && !bottom && (metal || lt === '.'))) {
+                    tone[y][x] = 3;
+                } else if (bottom || right || (top && !metal && up !== 'G')) {
+                    tone[y][x] = 1;
+                } else if (broad && up === r && lt === r && rt === r && dn === r) {
+                    // Mais um tom de sombra apenas na face inferior/direita.
+                    // Não alargar recortes internos (olhos, fivelas, bordados).
+                    if (get48(g, x, y + 2) === '.' || get48(g, x + 2, y) === '.') tone[y][x] = 1;
+                }
             }
         }
         return tone;
@@ -195,8 +183,11 @@ const SpriteCore = (() => {
             for (const [dx, dy] of AROUND) {
                 const r = getAt(roles, x + dx, y + dy, sz);
                 if (r === '.') continue;
-                // rim light: borda voltada para cima/esquerda usa o tom claro do próprio material
-                const t = (lit && (dx < 0 || dy < 0) && lit.mats.indexOf(r) >= 0) ? lit.tone : 0;
+                // O teste parte do vazio para o corpo. Se o material está à
+                // direita ou abaixo, a borda olha para a fonte de luz. Uma
+                // fresta fechada do lado da luz conserva o contorno escuro.
+                const t = lit && (dx > 0 || dy > 0) && lit.mats.includes(r)
+                    && getAt(roles, x - dx, y - dy, sz) === '.' ? lit.tone : 0;
                 out[y][x] = (r === 'G' || r === 'O') ? 1 : idxOf(r, t);
                 break;
             }
@@ -209,49 +200,6 @@ const SpriteCore = (() => {
         const g = copy(src), comps = components(g, N);
         roundCorners(g, comps);
         return outlineGrid(g, shadeTones(g, comps), N);
-    }
-
-    // Escurece o solado/botas: em cada coluna, os até 2 pixels de material claro (M) na base da
-    // figura viram D. Sem isso as botas usam o mesmo material do elmo e as pernas somem no corpo.
-    // Por coluna (e não por linha global) porque arco/cajado/espada podem descer abaixo dos pés.
-    // Não usar tom claro (L) na linha de cima: a bota muda de altura entre os quadros de respiração
-    // (Ladino, idle1), e um pixel claro que salta de linha pisca aos olhos. Dois tons escuros
-    // acompanham o movimento sem chamar atenção.
-    function darkenBoots(g24) {
-        const g = copy(g24);
-        for (let x = 0; x < N; x++) {
-            let y = N - 1;
-            while (y >= 0 && g[y][x] === '.') y--;
-            for (let n = 0; n < 2 && y >= 0 && g[y][x] === 'M'; n++) { g[y][x] = 'D'; y--; }
-        }
-        return g;
-    }
-
-    // Aro de couro no escudo do Guerreiro. Na arte, o campo do escudo é M igual à armadura, então
-    // ele some no braço (separação de luminância de 12). A caixa é POR VISTA: o escudo fica à
-    // direita na frente e no ¾ frente, e à esquerda no ¾ costa (vista `r`), onde a espada ocupa
-    // x19-20 — uma caixa única pintava a lâmina de couro. Em `s` (perfil) o escudo não aparece e
-    // em `b` (costas) a própria arte já desenha o couro das alças, então nada é tocado.
-    const SHIELD_BOX = {
-        f: { x0: 16, x1: 20, y0: 11, y1: 17 },
-        q: { x0: 16, x1: 20, y0: 11, y1: 17 },
-        r: { x0: 4, x1: 8, y0: 11, y1: 16 }
-    };
-    function shieldRim(g24, view) {
-        const B = SHIELD_BOX[view];
-        if (!B) return g24;
-        let vivos = 0;
-        for (let y = B.y0; y <= B.y1; y++) for (let x = B.x0; x <= B.x1; x++) if (g24[y][x] !== '.') vivos++;
-        if (vivos < 10) return g24;
-        const g = copy(g24);
-        const dentro = (y, x) => y >= B.y0 && y <= B.y1 && x >= B.x0 && x <= B.x1;
-        for (let y = B.y0; y <= B.y1; y++) for (let x = B.x0; x <= B.x1; x++) {
-            if (g[y][x] === '.') continue;
-            for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-                if (!dentro(y + dy, x + dx) || g[y + dy][x + dx] === '.') { g[y][x] = 'V'; break; }
-            }
-        }
-        return g;
     }
 
     // Versão 48x48: EPX 24->48, detalhe sub-pixel opcional, sombreamento volumétrico e contorno 1px.
@@ -356,7 +304,7 @@ const SpriteCore = (() => {
         return row === undefined ? [0, 1, 2, 3, 4, 5, 6, 7].map(pick) : pick(row);
     }
 
-    return { N, M, blank, bbox, mirror, finish, finishTones, finish48, upscaleRole48, turn, back, directions, buildPalette, ramp, hexRgb, rgbHex, mix, decode, encode, copy, darkenBoots, shieldRim };
+    return { N, M, blank, bbox, mirror, finish, finishTones, finish48, upscaleRole48, turn, back, directions, buildPalette, ramp, hexRgb, rgbHex, mix, decode, encode, copy };
 })();
 
 // Arte v44: quadros desenhados 24x24 por vista (f frente, b costas, s lado); linhas separadas por "|",
@@ -2583,6 +2531,432 @@ const ART_PACKED = {
     merchant_b_death4: ".*24|.*24|.*24|.*24|.*24|.*24|.*24|.*24|.*24|.*24|.*24|.*24|.*24|.*24|.*24|.*24|.*24|.*7A.A.AA.A.A.*7|.*6V.V.VV.V.V.*8|..D.D.W.WW.D.D.DD.D.G...|..D.D.M.VV.V.V.AA.G.A...|.*7L.L.LL.L.L.*7|.*5D.D.D..D.D.D.*7|.*24",
 };
 
+// Heróis do Véu. As peças são desenhadas diretamente na malha de 48 px.
+// O atlas normal e o HD compartilham os mesmos encaixes, cores e animações.
+const VeilArt = (() => {
+    // 1..31 são os materiais do equipamento. Os últimos tons são esmalte,
+    // ouro, reflexos de céu, cabelo e marfim que não mudam ao equipar itens.
+    const ink = '#sStTmMuvdDjklaLHcCrRbwWXoOpPgGzyYFiIZeEnNhJK';
+    const enamel = ['#673335','#bc6533','#ffb547','#fff39c','#197283','#41dedb','#defffc',
+        '#8f412b','#e28334','#ffdc72','#fff1bc','#7987a0','#b5ccdb','#fff9ec'];
+    const pieces = {
+        plume: [
+            '.......rrrrrr....',
+            '....rrrRRRrrCrr..',
+            '..rrrRRrrrCrrrCr.',
+            '.rrRrCCCccC..rCCc',
+            'rCrCcc...cc...rCc',
+            'rCcc..........cCc',
+            'Cc............ccc',
+            'c.............yYy'
+        ],
+        helm: [
+            '......HHHIYHHa.....',
+            '....HHIHLvYILval...',
+            '...HILLuaFYFauMml..',
+            '..HILuvaaYFYavummm.',
+            '.HLuvMMmaYFYauuMmm.',
+            '.LvMMmmmyYFYyMmmmmd',
+            'YFFYYYYYFZIZYYYYYYy',
+            'zzyYFFYYFYFYFFFFyyz',
+            'mMl##zzzYYFyy###llm',
+            'uYl#####lHFal###lYd',
+            'myl#####lLYal###lyd',
+            'mMvl###muLYumm#lMmd',
+            '.mMuMmmauHYLvmmMmd.',
+            '..mMalu#uLHu#uamd..',
+            '...mmlu#uLvu#umd...',
+            '.....mMmuavMmd.....',
+            '.......dMMmd.......'
+        ],
+        visor: [
+            '####.....####',
+            'gGGgr...rgGGg',
+            '.gggC...Cggg.'
+        ],
+        helmetBack: [
+            '...HLaauvvaaaa...',
+            '.HLIHLLLLLaaaaal.',
+            'LLLvvuuuuuMMMMMmM',
+            'LuuuuuuMMMMMmmmmm',
+            'uuMMMMMMmmmmmmmmm',
+            'Yyyyyyyyyyyyyyyyz',
+            'aLLLLvavuvuuMMmmm',
+            'muummmmmmmmmmmmmd',
+            '.uLLLLLvvvuuMMmm.',
+            '..mMmmmmmmmmmmd..'
+        ],
+        hat: [
+            '.....HHHHHLLu..........',
+            '...HHvuvvuuuMuu........',
+            '..HuMmmmMLvvuMMu.......',
+            '.LvMmm.dmHLLvuMMm......',
+            '.uMm...dMHHLLvuMMm.....',
+            'um....dMuLLavvuuMMm....',
+            'Y.....mMvuuvuuuMMMmm...',
+            'F....mMmmmuuMMMMMmmm...',
+            '....yYYYYymmMMmmmmmmm..',
+            '....zyyyYYYYYYYYYYYyy..',
+            '...uMMmmzzYYgYYyyyyzmm.',
+            '..HLvvuuMMYgGgYmmmmmMmu',
+            'HLLHHLaavuuYgYuuuvvvvLL',
+            'aauuuMmmmmmmmmmmmmmmMua',
+            '..mmdd############ddm..'
+        ],
+        hood: [
+            '........LLH........',
+            '......LLavvLL......',
+            '.....HauMmuavL.....',
+            '....LauMmmMuuvL....',
+            '...HauMmmMMMaauL...',
+            '..LvuummMuLauuMMl..',
+            '.LvuMmuLLYFYLauMm..',
+            '.auMaLYyyYGyyYLamM.',
+            'LuMvyzmmmYFYmmzyvMm',
+            'uMaym#####y####mylm',
+            'MMyl############lym',
+            'Mmy##############yd',
+            'mmy##############ym',
+            'mMu##############Mm',
+            '.muM############Mm.',
+            '..muM##########mm..'
+        ],
+        hair: [
+            '.......NNNNN.......',
+            '.....NNNNnneEn.....',
+            '...NNNnnnNNneEen...',
+            '..NNneneeNnnnneEn..',
+            '.NNneneNnnennneeEe.',
+            '.NnenNNneenneneeeE.',
+            'nnnnnNneneneneeneEe',
+            'YYYYYYYYYFYYYYYYYYy',
+            'nyNnnneYGgGYeennnye',
+            'nneyyeeEYgYEEeeyyeE',
+            'neEeenEtEYEtteeeeeE',
+            'neEntTTttttttttEeEE',
+            'neEssssssttsssssEeE',
+            'enEtTTtttttttttsEeE',
+            'enEtTTtttttttttsEeE',
+            'eeESttttttttttSsEee',
+            'enEeSSttssssssSEeen',
+            'enEeeeSsSSSSsEeEeen',
+            '.enEeeEessseEeEnee.'
+        ],
+        beard: [
+            'hEhtTTTttttTttShE',
+            'EhheEhtttttEhheEh',
+            '.EhENNNnENNNnEEh.',
+            '.EhENNnSssNnEEhh.',
+            '..EhENNNNNnEEhh..',
+            '..EhENEnEnEnEh...',
+            '...EhENEnEneh....',
+            '...h.EhEnEh.h....',
+            '......EhEh.......',
+            '.......Eh........'
+        ],
+        scarf: [
+            'cCCrrrrrrCCCCCCc',
+            'CrRRrrrrrrrrrCCc',
+            '.rCCCCCrrrRRrrC.',
+            '..CCrrrrrrCCCc..',
+            '...crrCCCCccc...',
+            '.....cCrrCc.....',
+            '.......cCc......'
+        ],
+        guard: [
+            '....HHLLL....',
+            '..HHILLavuM..',
+            '.HILvuaauMMm.',
+            'HIavMMmmummmd',
+            'LuuMMmddmMmmD',
+            'YFYYYYyyzmmmd',
+            'yyzzzyyYYyyzd',
+            '.aavvMMmmzzm.',
+            '..mmddddmmd..'
+        ],
+        shield: [
+            '.....YYY.....',
+            '..YYFFYFYYY..',
+            'YFFyyuuuuyYYY',
+            'Yylvvummmmmyy',
+            'FYvvMMyMMmmYy',
+            'YymmmYFYmmdyz',
+            'YyMmYFgFYmmyz',
+            'yymYFgGgFYmyz',
+            'yymmyFgFymmyz',
+            '.YmmmYFYmmdy.',
+            '.yymmmYmmmyz.',
+            '..yymmYmmyz..',
+            '...yymYmyz...',
+            '....yyYyz....',
+            '.....yyz.....',
+            '......z......'
+        ],
+        boot: [
+            '..Yyyzyz.',
+            '..auuMmd.',
+            '..Lauumd.',
+            '..mMmmdd.',
+            '.aHHvuMm.',
+            'HavuuMmmm',
+            'uMmmddddm',
+            'ddddddddd'
+        ],
+        leather: [
+            '..PYpppo.',
+            '..pOpooo.',
+            '..pOpooo.',
+            '..pYyppo.',
+            '.pPOoooo.',
+            'PPpoooood',
+            'ddddddddd'
+        ],
+        fist: ['.vauM.', 'HmMmmD', 'aMuMmd', 'mumMmd', '.mddd.']
+    };
+
+    const index = Object.fromEntries([...ink].map((c,i) => [c,i+1]));
+    function pose(type, row, col, gear) {
+        const warrior = type === 'warrior', mage = type === 'mage', elf = type === 'elf';
+        const rogue = type === 'rogue', back = row >= 5, side = row === 0 || row === 4;
+        const profile = side ? 4 : row === 2 || row === 6 ? 0 : 2;
+        const flip = row >= 3 && row <= 5;
+        const walking = col >= 4 && col < 10, strike = col >= 10 && col < 15;
+        const cast = col >= 15 && col < 19, dodge = col >= 19 && col < 22;
+        const hurt = col >= 22 && col < 24, fall = Math.max(0, col - 23);
+        const sway = walking ? [-2,-1,1,2,1,-1][col-4] : 0;
+        const lift = cast ? [3,7,9,4][col-15] : strike ? [4,8,2,0,0][col-10] : 0;
+        const bob = walking ? +(Math.abs(sway) === 2) : col < 4 ? col % 2 : 0;
+        const lean = hurt ? -2 : dodge ? 3 : strike ? [-1,-2,1,2,0][col-10] : 0;
+        const x = 23 + lean + (side ? -2 : 0);
+        const y = 23 + bob + (dodge ? 3 : 0) + (hurt ? 1 : 0);
+        const grid = Array.from({length:48}, () => new Uint8Array(48));
+        function dot(px,py,c) {
+            if (px>=0 && px<48 && py>=0 && py<48) grid[py][px] = index[c];
+        }
+        function stamp(cx,top,rows,mir=false,colors=null) {
+            const left = cx - (rows[0].length >> 1);
+            for (let j=0;j<rows.length;j++) {
+                const line = rows[j];
+                for (let i=0;i<line.length;i++) {
+                    const c=line[i];
+                    if (c!=='.') dot(left+(mir ? line.length-1-i : i),top+j,colors && colors[c] || c);
+                }
+            }
+        }
+        function line(x0,y0,x1,y1,c,r=0) {
+            const n=Math.max(1,Math.abs(x1-x0),Math.abs(y1-y0));
+            for(let i=0;i<=n;i++) {
+                const u=Math.round(x0+(x1-x0)*i/n), v=Math.round(y0+(y1-y0)*i/n);
+                for(let a=-r;a<=r;a++) for(let b=-r;b<=r;b++) dot(u+a,v+b,c);
+            }
+        }
+        function gem(cx,cy) {
+            stamp(cx,cy-2,['..F..','.YgY.','YgGgY','.Ygy.','..y..']);
+        }
+        const cloth = warrior || rogue ? 'cCrR' : 'mMuv';
+        function cape(cx,top,length) {
+            const wind = (walking ? 4 : dodge ? 5 : 1) + (col % 3);
+            for(let i=0;i<length;i++) {
+                const w=7+Math.floor(i*0.34);
+                const drift=Math.min(cx-w-1,Math.round(i*i*wind/(length*length)));
+                for(let j=-w;j<=w;j++) {
+                    const fold=Math.floor((j+w)*23/(2*w+1));
+                    if(i>length-4 && (fold===4 || fold===17 || fold===8)) continue;
+                    const band = i===length-3 && !rogue ? 'y' : cloth['32211012210012221100211'[fold]];
+                    dot(cx+j-drift,top+i-(Math.abs(j)>w-3 ? 1 : 0),band);
+                }
+            }
+        }
+        if(!back && !rogue) cape(x-profile,y-2,20);
+        if(rogue) {
+            line(x-3,y,x-15,y-3,'C',2);
+            line(x-15,y-4,Math.max(2,x-20),y+1,'r',1);
+            line(x-14,y-2,x-18,y+4,'C');
+            line(x-5,y-2,x-16,y-5,'R');
+        }
+        for(const s of [-1,1]) {
+            const foot=23+s*(side?4:6)+s*sway, toe=38-Math.max(0,s*sway)*2;
+            line(x+s*3,y+9,foot,toe+2,'d',3);
+            line(x+s*3,y+10,foot,toe+2,'D',2);
+            line(foot-2,toe-3,foot-2,toe+2,'j');
+            stamp(foot,toe,warrior ? pieces.boot : pieces.leather,side || s>0);
+            if(gear && gear.bootsR>=1) line(foot-2,toe+1,foot+2,toe+1,gear.bootsR>2?'g':'Y');
+        }
+        if(mage || elf) cape(x,y+5,mage?15:10);
+        stamp(x,y-3,[
+            '...mMMMMMMMMMmm..',
+            '.mLHvvvvvuuummmm.',
+            'mHLavuuuuuuuMMmmm',
+            'uHLLLvuuuuuuMMmmm',
+            'muaHLLvuuvLaaMMmd',
+            'mMmmuaHHHHavMmmmd',
+            '.uuvMmmaaMmmmMMm.',
+            '.mMMvuummuuMMmmd.',
+            '.mmMMavvvvMmmmd..',
+            '..uMmmuLLummMmm..',
+            '..muuuummuuuMmd..',
+            '..mMmuuuuuuMmmm..',
+            '.opPPppppppppOoo.',
+            '.pOoooyFFYyooOoo.',
+            '..mMMmyzzymMMmm..',
+            '.MuuMmmccmMmMmmm.',
+            '.mmmaaCCCCcaammd.',
+            '...mmCrrrCCcmd...',
+            '.....CrrrCcc.....',
+            '.....CrrrCc......',
+            '......ryYCc......',
+            '.......Yyc.......'
+        ],false,warrior?null:{c:'d',C:'m',r:'u'});
+        line(x-6,y,x+5,y+8,'o',1);
+        line(x-7,y-1,x+6,y+8,'P');
+        gem(x+profile,y+4);
+        const blade = (cx,cy,s,short) => {
+            const dir=strike ? [-2,-1,1,3,1][col-10] : 0;
+            const size=dir===3 ? Math.min(short?10:15,s>0?47-cx:cx) : Math.min(cy-4,short?11:20);
+            for(let i=0;i<size;i++) {
+                const dx=dir===3 ? i : Math.round(i*(dir===1 ? 0.65 : dir||0.36)/2);
+                const dy=dir===3 ? Math.round(i/4) : i;
+                const w=i>size-3 ? 0 : (short || i>size-6 ? 1 : 2);
+                for(let k=-w;k<=w;k++) {
+                    const c=k===-w || i===size-1 ? 'X' : k<0 ? 'W' : k===0 ? 'w' : k===w ? 'b' : 'W';
+                    dot(cx+s*dx+(dir===3?0:k),cy-4-dy+(dir===3?k:0),c);
+                }
+            }
+            line(cx,cy-4,cx,cy+5,'o',1);
+            stamp(cx,cy-6,['Y.......Y','yY..F..Yy','.YYFgFYY.','..zyYyz..','....z....']);
+            dot(cx,cy+5,'F');
+            if(gear && gear.wTier>=1) {
+                gem(cx,cy-4);
+                if(gear.wTier>=3) for(const t of [-1,1]) line(cx+t*3,cy-4,cx+t*5,cy-7,'Y');
+            }
+        };
+        const arm = s => {
+            const frontHand = warrior && (side || back) ? s===-1 : s===1;
+            const ax=x+s*(side?7:9), ay=y+1;
+            const hx=x+s*(side ? 12 : 13)+(strike && side ? 2 : 0);
+            const hy=y+8-(frontHand && warrior ? 0 : lift)+s*sway;
+            line(ax,ay,hx,hy,'d',3);
+            line(ax,ay,hx,hy,'M',2);
+            line(ax-2,ay,hx-2,hy,'a');
+            stamp(ax,ay-4,pieces.guard,frontHand);
+            if(gear && gear.armorR>=2) gem(ax,ay);
+            if(warrior && frontHand) {
+                stamp(Math.max(7,hx+s),hy-8,pieces.shield);
+                return;
+            }
+            if(warrior || rogue) blade(hx,hy,s,rogue);
+            if(mage && frontHand) {
+                const sy=Math.max(7,hy-18);
+                line(hx,sy,hx,hy+11,'o',1);
+                line(hx-1,sy,hx-1,hy+11,'P');
+                stamp(hx,sy-6,['.F...g...F.','.Y..gGg..Y.','.y.gGZgg.y.','.y.iZGGg.y.','.Y.igggi.Y.','..Y.iii.Y..','..zY...Yz..','...yYFYy...','....yYy....','....PYP....']);
+            }
+            if(elf && frontHand) {
+                const by=Math.min(hy,29);
+                line(hx-2,by-15,hx-2,by+15,'P');
+                for(const t of [-1,1]) {
+                    line(hx+2,by,hx+4,by+t*9,'o',1);
+                    line(hx+4,by+t*9,hx-2,by+t*15,'o',1);
+                    line(hx+3,by,hx+5,by+t*9,'W');
+                    line(hx+5,by+t*9,hx-2,by+t*15,'Y');
+                    dot(hx-2,by+t*15,'F');
+                }
+                if(strike) line(hx-12,by,Math.min(46,hx+9),by,'X');
+            }
+            stamp(hx,hy-2,pieces.fist);
+            if(cast || (mage && !frontHand)) gem(hx,hy-4);
+        };
+        arm(-1);
+        arm(1);
+        if(back) {
+            cape(x,y-1,19);
+            gem(x,y+6);
+            line(x,y+9,x,y+13,'Y');
+        }
+
+        const cx=x+Math.floor(profile/2), top=y-16;
+        const face=cx+profile;
+        if(warrior) {
+            stamp(cx-7+Math.sign(sway),top-6,pieces.plume);
+            stamp(cx,top,pieces.helm);
+            if(back) stamp(cx,top+5,pieces.helmetBack);
+            else if(side) {
+                stamp(cx-2,top+8,['aaavuuumMmm','ummmmmmmmmd','YFyyuMMMMmd','mmmyYmMMMMm','uuummmmummd','aauuuMMMmm.']);
+                stamp(cx+6,top+9,['####','rgGG','..Cr']);
+            } else if(!hurt) stamp(face,top+9,pieces.visor);
+            gem(cx-8,top+9);
+        } else {
+            if(elf) {
+                stamp(cx,top-1,pieces.hair);
+                if(back) stamp(cx,top+6,['nNNNeeeenneenneEnn','enNNenneneeennEnee','nennenneneenenEnee','nennnenennenneeEee','neeenneneneeneeeEe','neeneneeeneeeneeee','neeenenneeneeeneeE','eeeeennneeeneneeeE','eneneenneneeeennee','eeeneneeeeneeeeeee','neeeeneneeeeeeeeee','..eeeeeeeyYyeeeee.']);
+                for(const s of [-1,1]) stamp(cx+s*10,top+10,['T....','Tt...','.Tstt','..TSt','...St'],s>0);
+            } else {
+                stamp(cx,top,pieces.hood);
+                if(back) {
+                    for(let i=0;i<9;i++) line(cx-7,top+7+i,cx+7,top+7+i,'uummMmmmd'[i]);
+                    line(cx-6,top+7,cx+2,top+11,'M');
+                }
+                if(mage) stamp(cx,top-4,pieces.hat);
+            }
+            if(!back) {
+                const eyeY=top+11;
+                if(side) {
+                    line(cx-6,eyeY,cx+2,eyeY+1,elf?'e':'m',2);
+                    if(elf) stamp(cx-2,top+7,['neenneen','enneenEe','NennEeeE','neenEeEe','nneEeeen','enEeEnee','neEeeenE','neEenEee','.eEenEee','.neEenE.','..nEne..','..eEne..','...En...']);
+                }
+                for(const s of [-1,1]) {
+                    if(side && s<0) continue;
+                    const eye=face+s*(side?2:4);
+                    stamp(eye,eyeY,hurt ? ['####'] : ['####','gGg#','ggg#'],s>0);
+                }
+                if(rogue) stamp(cx+1,top+14,pieces.scarf);
+                if(mage) stamp(face,top+14,pieces.beard,false,{E:'J',N:'K'});
+            }
+        }
+        if(gear && gear.helmR>=1) {
+            gem(cx,top+5);
+            if(gear.helmR>=3) for(const s of [-1,1]) {
+                line(cx+s*7,top+6,cx+s*11,top+1,'Y',1);
+                line(cx+s*8,top+4,cx+s*11,top,'F');
+            }
+        }
+        // A queda gira o corpo sobre o solo. Uma orla escura separa cada silhueta.
+        const out=Array.from({length:48},()=>new Uint8Array(48));
+        const angle=fall*0.30, co=Math.cos(angle), si=Math.sin(angle);
+        // Medir só os cinco quadros da queda. A projeção perde altura ao
+        // deitar, mas a base permanece no chão e a orla cabe nos quatro lados.
+        let ox=23, oy=23, scale=1, height=1;
+        if(fall) {
+            let left=48,right=-48,top=48,bottom=-48;
+            for(let j=0;j<48;j++) for(let i=0;i<48;i++) if(grid[j][i]) {
+                const rx=co*(i-23)-si*(j-23), ry=si*(i-23)+co*(j-23);
+                left=Math.min(left,rx); right=Math.max(right,rx);
+                top=Math.min(top,ry); bottom=Math.max(bottom,ry);
+            }
+            scale=Math.min(1,44/(right-left));
+            height=Math.min(scale*(1-0.09*fall),44/(bottom-top));
+            ox=23.5-(left+right)*scale/2;
+            oy=45.5-bottom*height;
+        }
+        for(let j=0;j<48;j++) for(let i=0;i<48;i++) {
+            const dx=(i-ox)/scale, dy=(j-oy)/height;
+            const u=fall ? Math.round(23+co*dx+si*dy) : i;
+            const v=fall ? Math.round(23-si*dx+co*dy) : j;
+            const color=grid[v] && grid[v][u];
+            if(!color) continue;
+            const a=flip ? 47-i : i;
+            out[j][a]=color;
+            if(a && !out[j][a-1]) out[j][a-1]=1;
+            if(a<47 && !out[j][a+1]) out[j][a+1]=1;
+            if(j && !out[j-1][a]) out[j-1][a]=1;
+            if(j<47 && !out[j+1][a]) out[j+1][a]=1;
+        }
+        return out;
+    }
+    return {pose,enamel};
+})();
+
+
 const SpriteManager = {
     sprites: {},
     spritesWhite: {},
@@ -2591,13 +2965,13 @@ const SpriteManager = {
 
     // Define pixel art palettes: [0=outline, 1=skin, 2=main, 3=accent, 4=weapon, 5=eye, 6=shadow, 7=glow, 8=highlight]
     palettes: {
-        warrior: ['#12141c', '#5c4441', '#a17772', '#e3a981', '#ebc09b', '#3a3f57', '#6d789e', '#9aaecc', '#c6d3e2', '#21233b', '#3a3e66', '#465370', '#7e838f', '#4f5366', '#959bbd', '#d4e0f0', '#e6ecf0', '#5a1a2b', '#a02c4d', '#e2414c', '#f08383', '#62606e', '#aba9c0', '#f1f4f8', '#f5f4ee', '#412a27', '#734b44', '#9c663b', '#ba916a', '#ffd860', '#fff1c7'],
-        rogue: ['#0b0d12', '#563f3d', '#966e6a', '#d19b76', '#dfb693', '#22253c', '#3b4268', '#485873', '#7f8791', '#171729', '#292948', '#2c3342', '#6b6d6e', '#353b53', '#5d6891', '#7c92b0', '#a3afbb', '#58192b', '#992c4b', '#d63847', '#e27072', '#5d5c6c', '#a2a1bc', '#eaf0f7', '#ecece9', '#362024', '#5e3840', '#7d4a35', '#9a725c', '#ff4d5e', '#ffc1c7'],
-        mage: ['#170d2b', '#5e4948', '#a3807e', '#e6b693', '#eec9a7', '#322059', '#57399b', '#734bc0', '#9d7ec7', '#1a1038', '#301d63', '#39206e', '#765b91', '#473869', '#7c62b8', '#aa89eb', '#c4a9e5', '#63512c', '#ad8d4d', '#f5cb4a', '#f8d774', '#615c6e', '#a9a1bf', '#efe8f6', '#f4ecec', '#3b2a29', '#674b47', '#8a6641', '#ad916e', '#52ecff', '#c2f8ff'],
-        elf: ['#0a1d0c', '#61514f', '#aa8e89', '#f0cca5', '#f5d8b4', '#1e3428', '#355c47', '#3f8040', '#79a36d', '#142320', '#243e38', '#255229', '#66835d', '#324930', '#588053', '#74b653', '#9ec97a', '#5e4b2b', '#a5834c', '#e8bb48', '#efcc73', '#594436', '#9b785f', '#d9aa64', '#e4c086', '#2f1e1f', '#523437', '#6b4428', '#97795c', '#c4ff8e', '#eaffd7'],
-        melee: ['#2a0a0e', '#614747', '#aa7c7c', '#e8a882', '#f0c0a0', '#4c1724', '#87283f', '#b83232', '#ce6c63', '#2e0d22', '#511733', '#691822', '#965b5a', '#5d272f', '#a34452', '#e65c50', '#ed8977', '#624e2a', '#ab8949', '#f2c444', '#f6d270', '#5c5c6b', '#a1a0bb', '#e2e8f0', '#ebecf0', '#2f2024', '#523840', '#6b4a35', '#977d65', '#ffe04a', '#fff4c0'],
-        ranged: ['#14200f', '#3d5232', '#6a9058', '#8fcf5a', '#b1da7f', '#251e3a', '#423465', '#52446e', '#86799b', '#19132c', '#2d224d', '#32294a', '#706480', '#362c4e', '#5e4e88', '#7d6ba3', '#a494b2', '#5e3a22', '#a5673b', '#eb8c2d', '#efae60', '#565665', '#9696b0', '#dce4ec', '#e5e9ee', '#362322', '#5e3d3d', '#7d5130', '#9a785c', '#fff07a', '#fffad0'],
-        swarm: ['#24121f', '#625d62', '#aba2b2', '#f2ead8', '#f6edd7', '#302342', '#543d72', '#6d5282', '#987fa9', '#1d132f', '#342152', '#3d2852', '#776385', '#453858', '#79629c', '#a589bd', '#c0a7c7', '#521d4b', '#903384', '#c9429c', '#d977af', '#635f64', '#ada5b6', '#f5efe2', '#f8f1de', '#181024', '#2c1c3d', '#331f47', '#685976', '#ff4fd8', '#ffc1f1'],
+        warrior: ['#090d20', '#5c4441', '#a17772', '#e3a981', '#ebc09b', '#17233f', '#314569', '#5475a1', '#83b3d6', '#21233b', '#3a3e66', '#465370', '#7e838f', '#29385d', '#6d92bd', '#b5e3fb', '#f3fdff', '#520e35', '#9c173a', '#ee293c', '#ff8061', '#62606e', '#aba9c0', '#f1f4f8', '#f5f4ee', '#412a27', '#734b44', '#9c663b', '#ba916a', '#ffb02e', '#fff7a4'],
+        rogue: ['#0b0d12', '#563f3d', '#966e6a', '#d19b76', '#dfb693', '#10132d', '#23264b', '#3d4274', '#53599b', '#171729', '#292948', '#2c3342', '#6b6d6e', '#252451', '#504987', '#8f8de0', '#bebbff', '#5b0d3e', '#9d1537', '#ed2441', '#ff7164', '#5d5c6c', '#a2a1bc', '#eaf0f7', '#ecece9', '#362024', '#5e3840', '#7d4a35', '#9a725c', '#ff4d5e', '#ffc1c7'],
+        mage: ['#170d2b', '#5e4948', '#a3807e', '#e6b693', '#eec9a7', '#211646', '#482478', '#7743be', '#9f6bf0', '#1a1038', '#301d63', '#39206e', '#765b91', '#362262', '#6545af', '#b481fc', '#e1b7ff', '#63512c', '#ad8d4d', '#f5cb4a', '#f8d774', '#615c6e', '#a9a1bf', '#efe8f6', '#f4ecec', '#3b2a29', '#674b47', '#8a6641', '#ad916e', '#52ecff', '#c2f8ff'],
+        elf: ['#0b151d', '#61514f', '#aa8e89', '#f0cca5', '#f5d8b4', '#103340', '#176059', '#1b9371', '#55c686', '#142320', '#243e38', '#255229', '#66835d', '#13564a', '#27836b', '#62ca85', '#bcff94', '#5e4b2b', '#a5834c', '#e8bb48', '#efcc73', '#594436', '#9b785f', '#d9aa64', '#e4c086', '#2f1e1f', '#523437', '#6b4428', '#97795c', '#288376', '#83ffe8'],
+        melee: ['#190c1e', '#614747', '#aa7c7c', '#e8a882', '#f0c0a0', '#391228', '#8d1b36', '#cd3435', '#f85b42', '#2e0d22', '#511733', '#691822', '#965b5a', '#71162e', '#b72b33', '#f6593a', '#ff9b52', '#624e2a', '#ab8949', '#f2c444', '#f6d270', '#583439', '#af7753', '#f2c079', '#fde8a9', '#2f2024', '#523840', '#6b4a35', '#977d65', '#ff8e20', '#fff4a4'],
+        ranged: ['#14200f', '#1d3836', '#3b7a4e', '#73bd59', '#dbf675', '#1a1433', '#40245d', '#663491', '#955bc3', '#19132c', '#2d224d', '#32294a', '#706480', '#38294d', '#5c397f', '#a266d2', '#d793ef', '#5e3a22', '#a5673b', '#eb8c2d', '#efae60', '#565665', '#9696b0', '#dce4ec', '#e5e9ee', '#362322', '#5e3d3d', '#7d5130', '#9a785c', '#fff07a', '#fffad0'],
+        swarm: ['#24121f', '#625d62', '#aba2b2', '#f2ead8', '#f6edd7', '#201538', '#4c2569', '#69419e', '#905dce', '#1d132f', '#342152', '#3d2852', '#776385', '#332154', '#612f86', '#ad52dc', '#f999ff', '#521d4b', '#903384', '#c9429c', '#d977af', '#635f64', '#ada5b6', '#f5efe2', '#f8f1de', '#181024', '#2c1c3d', '#331f47', '#685976', '#ff4fd8', '#ffc1f1'],
         boss: ['#10121c', '#59423c', '#9c7369', '#dca080', '#e6b89c', '#252a45', '#414979', '#48547a', '#7c8eb7', '#171931', '#282c56', '#222842', '#646e8e', '#384160', '#6271a7', '#7c8eb8', '#a1b4cf', '#584423', '#99773d', '#d8a638', '#e4bd68', '#5d606c', '#a2a7bc', '#e4ecf4', '#ecf0ee', '#2b1224', '#4b1f3f', '#581c2c', '#8a6063', '#ff4a5a', '#ffc0c5'],
         shadow: ['#0d051a', '#4b4464', '#8377af', '#b8a8d8', '#cdc1e3', '#20133a', '#382166', '#3a2268', '#735e9d', '#140a29', '#231248', '#1b0e36', '#5f517d', '#312755', '#564495', '#6a54b8', '#9584ca', '#522268', '#8f3bb6', '#c84cf0', '#d87ce5', '#585d6c', '#9aa2bc', '#d8e4f4', '#e4eaf0', '#19102d', '#2b1c4f', '#281a44', '#695c7c', '#ff5ad8', '#ffc5f1'],
         dark: ['#140824', '#534142', '#917173', '#cca088', '#dba896', '#221538', '#3c2563', '#3f2664', '#775e9b', '#150c28', '#251547', '#1e1134', '#61537a', '#342452', '#5b3f90', '#734ea8', '#9b7fc0', '#5d4825', '#a27e40', '#e6b23c', '#edc46a', '#575869', '#979ab7', '#d4d8ec', '#e0e1e6', '#1b122c', '#2f1f4d', '#2c1d42', '#6b5e79', '#ff8a3a', '#ffd6ba'],
@@ -2616,7 +2990,7 @@ const SpriteManager = {
         mimic: ['#1a0f06', '#5b323e', '#9f586d', '#e07a7a', '#e99f96', '#3b2622', '#67433b', '#8a5a2e', '#ad8860', '#271719', '#452a2c', '#573418', '#896e51', '#4c362b', '#855f4c', '#b88448', '#cda673', '#5e4d2c', '#a3864d', '#e6c04a', '#eed074', '#675f62', '#b4a6ab', '#fff0d8', '#fff1d7', '#1c1016', '#321d27', '#3a2010', '#75604b', '#ff4a4a', '#ffc0c0'],
         healer: ['#0b1f12', '#5e4e4d', '#a38886', '#e6c3a0', '#eed2b0', '#18362c', '#2c5e4c', '#3b9658', '#75b27e', '#10211f', '#1c3b37', '#1e5231', '#618264', '#38564b', '#619684', '#82d89c', '#a8e0ad', '#615945', '#aa9b78', '#f0e08a', '#f5e6a1', '#635f65', '#ada7b0', '#f4f1e0', '#f7f2dd', '#3b2c2a', '#674d49', '#8a6a44', '#ad9370', '#9bffb2', '#dcffe4'],
         shielder: ['#0b1219', '#535464', '#9093ae', '#c9d3dc', '#d9ddda', '#23283e', '#3e466d', '#4d5f7a', '#828c96', '#17182b', '#282a4b', '#2b3547', '#6b6e72', '#383e56', '#626c96', '#899fc0', '#adb9c6', '#4f1920', '#8a2d39', '#c9382b', '#d9715e', '#4b4c5e', '#8286a4', '#bcc7d5', '#d1d5d7', '#192445', '#2d3f79', '#33548c', '#7186a6', '#4fd6ff', '#c1f1ff'],
-        skeleton: ['#1d1610', '#5e595e', '#a59ba3', '#e8e0cc', '#efe6cf', '#554f52', '#948a8f', '#cfc6ad', '#ddd4b9', '#383236', '#63595f', '#847a65', '#ac9f88', '#625d63', '#aba3ac', '#f4eedc', '#f7f0dc', '#4b2a1b', '#834a30', '#bd6c24', '#cf955a', '#555565', '#9595b0', '#d2dae4', '#dfe1de', '#2f262b', '#53434b', '#685240', '#96846d', '#64ffe0', '#c9fff4'],
+        skeleton: ['#19132d', '#564057', '#99747a', '#e7c69a', '#fff2c6', '#49354e', '#8e7172', '#d6ac85', '#f5d8ae', '#221c38', '#46314e', '#6e4e60', '#8e7167', '#625d63', '#aba3ac', '#f4eedc', '#f7f0dc', '#4b2a1b', '#834a30', '#bd6c24', '#cf955a', '#555565', '#9595b0', '#d2dae4', '#dfe1de', '#2f262b', '#53434b', '#685240', '#96846d', '#13efcc', '#b9fff5'],
         summoner: ['#180b1f', '#52444d', '#8c7484', '#c8a8bc', '#dcc2d2', '#2f143c', '#54246c', '#742d92', '#9c62b8', '#1b0c28', '#301548', '#3e1856', '#724d8a', '#4c2662', '#8242a6', '#b868e0', '#d096ea', '#624016', '#ad7226', '#f5a623', '#f9c666', '#5e5062', '#a28aa8', '#eadcf2', '#f2e8f6', '#3c2016', '#693824', '#945228', '#ba7e52', '#ffd23a', '#fff2b0'],
         goblin: ['#0c1c0b', '#2b5426', '#4a9442', '#70d058', '#9ee284', '#5c4616', '#a07a24', '#e6b22e', '#f2cf66', '#332210', '#583b1c', '#7c5420', '#a67f48', '#665222', '#b08e38', '#f8d24a', '#fae282', '#642416', '#b03e26', '#f26030', '#f69066', '#615d4e', '#aba288', '#f4ecc8', '#f8f2d8', '#3e2c14', '#6c4d22', '#986c2c', '#be9654', '#ffe455', '#fff8c0'],
     },
@@ -2773,245 +3147,6 @@ const SpriteManager = {
         return base;
     },
 
-    // Modifica a grade 48x48 de papéis ANTES do sombreamento volumétrico e contorno 1px,
-    // adicionando elmo/coroa/capuz, capa, ombreiras, silhueta da arma por tier e botas.
-    _applyHeroGearDetail(g, row, name, type, gp) {
-        if (!gp || (name && name.indexOf('death') === 0)) return;
-        const put = (x, y, ch) => { if (x >= 1 && x < 47 && y >= 1 && y < 47) g[y][x] = ch; };
-        const putIfEmpty = (x, y, ch) => { if (x >= 1 && x < 47 && y >= 1 && y < 47 && g[y][x] === '.') g[y][x] = ch; };
-        const isBack = (row === 5 || row === 6 || row === 7);
-        const isSide = (row === 0 || row === 4);
-        const facingLeft = (row === 3 || row === 4 || row === 5);
-
-        // Encontra topo da cabeça (yTop) e centro X da cabeça na grade 48x48
-        let yTop = 48, hx0 = 48, hx1 = 0;
-        for (let y = 2; y < 22; y++) {
-            for (let x = 10; x < 38; x++) {
-                const c = g[y][x];
-                if (c !== '.' && c !== 'W' && c !== 'G') {
-                    if (y < yTop) yTop = y;
-                    if (y <= yTop + 6) { if (x < hx0) hx0 = x; if (x > hx1) hx1 = x; }
-                }
-            }
-        }
-        const hcx = (hx0 <= hx1) ? ((hx0 + hx1) >> 1) : 24;
-
-        // 1. ELMO / CAPUZ / COROA (gp.helmR >= 0)
-        if (gp.helmR >= 0 && yTop < 22) {
-            if (type === 'warrior') {
-                // Viseira metálica + guarda nasal; Raro+ ganha chifres/penacho real; Lendário+ ganha joia G
-                const vy = Math.min(20, yTop + 4);
-                if (!isBack) {
-                    for (let x = hcx - 4; x <= hcx + 4; x++) if (g[vy][x] !== '.') put(x, vy, 'L');
-                    put(hcx, vy + 1, 'W'); put(hcx, vy + 2, 'L');
-                }
-                if (gp.helmR >= 1) {
-                    // Crista superior
-                    put(hcx, Math.max(1, yTop - 1), 'A'); put(hcx + (facingLeft ? 1 : -1), Math.max(1, yTop - 1), 'A');
-                    put(hcx, Math.max(1, yTop - 2), 'A');
-                }
-                if (gp.helmR >= 2) {
-                    // Chifres de aço/ouro nas laterais do elmo
-                    const lx = Math.max(4, hx0 - 1), rx = Math.min(43, hx1 + 1);
-                    put(lx, yTop + 2, 'L'); put(lx - 1, yTop + 1, 'W'); put(lx - 1, Math.max(1, yTop), gp.helmR >= 4 ? 'G' : 'W');
-                    put(rx, yTop + 2, 'L'); put(rx + 1, yTop + 1, 'W'); put(rx + 1, Math.max(1, yTop), gp.helmR >= 4 ? 'G' : 'W');
-                }
-                if (gp.helmR >= 4 && !isBack) { put(hcx, yTop + 2, 'G'); }
-            } else if (type === 'rogue') {
-                // Máscara sombria / faixa de assassino + capuz pontiagudo em Raro+
-                const my = Math.min(21, yTop + 6);
-                if (!isBack) {
-                    for (let x = hcx - 3; x <= hcx + 3; x++) if (g[my][x] === 'S') put(x, my, 'D');
-                }
-                // Faixa na testa com pontas ao vento
-                const by = Math.min(18, yTop + 3);
-                for (let x = hcx - 4; x <= hcx + 4; x++) if (g[by][x] !== '.') put(x, by, 'A');
-                const tailDir = facingLeft ? 1 : -1;
-                putIfEmpty(hcx + tailDir * 6, by, 'A');
-                putIfEmpty(hcx + tailDir * 7, by + 1, 'A');
-                if (gp.helmR >= 2) {
-                    put(hcx, Math.max(1, yTop - 1), 'A');
-                    put(hcx + tailDir, Math.max(1, yTop - 1), 'D');
-                    if (gp.helmR >= 3 && !isBack) put(hcx, by, 'G');
-                }
-            } else if (type === 'mage') {
-                // Diadema arcano / chapéu de arquimago com aba larga e gema astral
-                const cy = Math.min(18, yTop + 2);
-                put(hcx, Math.max(1, yTop - 1), 'A');
-                put(hcx, Math.max(1, yTop - 2), gp.helmR >= 3 ? 'G' : 'A');
-                if (gp.helmR >= 1) {
-                    for (let dx = -5; dx <= 5; dx++) putIfEmpty(hcx + dx, cy + 1, 'A');
-                }
-                if (gp.helmR >= 2 && !isBack) {
-                    put(hcx, cy + 1, 'G'); put(hcx - 2, cy + 1, 'L'); put(hcx + 2, cy + 1, 'L');
-                }
-            } else if (type === 'elf') {
-                // Tiara silvestre / coroa alada élfica com esmeralda estelar
-                const ty = Math.min(18, yTop + 3);
-                for (let dx = -3; dx <= 3; dx++) if (g[ty][hcx + dx] !== '.') put(hcx + dx, ty, 'A');
-                if (!isBack) put(hcx, ty, gp.helmR >= 2 ? 'G' : 'W');
-                if (gp.helmR >= 2) {
-                    // Asas laterais da coroa élfica
-                    putIfEmpty(hx0 - 1, ty, 'A'); putIfEmpty(hx0 - 1, ty - 1, 'W');
-                    putIfEmpty(hx1 + 1, ty, 'A'); putIfEmpty(hx1 + 1, ty - 1, 'W');
-                }
-            }
-        }
-
-        // 2. ARMADURA, OMBREIRAS & CAPA/MANTO (gp.armorR >= 0)
-        if (gp.armorR >= 0) {
-            // Ombreiras reforçadas (y = 20..25)
-            const py = Math.min(28, yTop + 13);
-            if (gp.armorR >= 1) {
-                for (let dy = 0; dy <= 2; dy++) {
-                    for (let x = 12; x <= 35; x++) {
-                        if ((x <= 18 || x >= 29) && (g[py + dy][x] === 'M' || g[py + dy][x] === 'D')) {
-                            g[py + dy][x] = (dy === 0) ? 'L' : (gp.armorR >= 3 && dy === 1 ? 'A' : 'L');
-                        }
-                    }
-                }
-            }
-            // Brasão peitoral / núcleo rúnico (Raro+)
-            if (gp.armorR >= 2 && !isBack && !isSide) {
-                put(hcx, py + 3, gp.armorR >= 4 ? 'G' : 'A');
-                put(hcx - 1, py + 3, 'L'); put(hcx + 1, py + 3, 'L');
-                put(hcx, py + 4, 'A');
-            }
-            // Capa / Manto dark-fantasy (visível nas costas, perfil e caindo atrás dos ombros na frente em Raro+)
-            if (gp.armorR >= 1 || gp.helmR >= 2) {
-                const capeLen = (gp.armorR >= 3) ? 14 : 11;
-                if (isBack) {
-                    for (let dy = 2; dy <= capeLen; dy++) {
-                        const cy = py + dy;
-                        if (cy >= 43) break;
-                        const halfW = 4 + (dy >> 2);
-                        for (let dx = -halfW; dx <= halfW; dx++) {
-                            const cx = hcx + dx;
-                            if (cx >= 10 && cx <= 37 && (g[cy][cx] === 'M' || g[cy][cx] === 'D' || g[cy][cx] === '.')) {
-                                g[cy][cx] = (Math.abs(dx) === halfW && gp.armorR >= 3) ? 'L' : 'A';
-                            }
-                        }
-                    }
-                } else {
-                    const backSide = facingLeft ? 1 : -1;
-                    for (let dy = 2; dy <= capeLen; dy++) {
-                        const cy = py + dy;
-                        if (cy >= 42) break;
-                        const cx = hcx + backSide * (5 + (dy >> 2));
-                        putIfEmpty(cx, cy, 'A');
-                        if (gp.armorR >= 2) putIfEmpty(cx + backSide, cy, (dy === capeLen && gp.armorR >= 4) ? 'L' : 'A');
-                    }
-                }
-            }
-        }
-
-        // 3. AMULETO / COLAR RÚNICO (gp.amuletR >= 0)
-        if (gp.amuletR >= 0 && !isBack) {
-            const ay = Math.min(27, yTop + 12);
-            put(hcx, ay, gp.amuletR >= 2 ? 'G' : 'A');
-        }
-
-        // 4. BOTAS / GREVAS (gp.bootsR >= 0)
-        if (gp.bootsR >= 0) {
-            for (let y = 38; y <= 45; y++) {
-                for (let x = 12; x <= 36; x++) {
-                    if (g[y][x] === 'M' || g[y][x] === 'D') {
-                        if (y === 39 || (gp.bootsR >= 3 && y === 41)) g[y][x] = 'L';
-                        else if (gp.bootsR >= 2 && y === 40 && (x === 15 || x === 32)) g[y][x] = 'A';
-                    }
-                }
-            }
-        }
-
-        // 5. EVOLUÇÃO DE SILHUETA DA ARMA POR CLASSE & TIER (gp.wTier >= 1 ou gp.wId)
-        if (gp.wTier >= 1 || gp.wElem) {
-            // Localiza o maior cluster de pixels 'W' (arma) na grade 48x48
-            let wx0 = 48, wx1 = -1, wy0 = 48, wy1 = -1, wCount = 0;
-            for (let y = 2; y < 44; y++) {
-                for (let x = 1; x < 47; x++) {
-                    if (g[y][x] === 'W') {
-                        wCount++;
-                        if (x < wx0) wx0 = x;
-                        if (x > wx1) wx1 = x;
-                        if (y < wy0) wy0 = y;
-                        if (y > wy1) wy1 = y;
-                    }
-                }
-            }
-            if (wCount >= 4 && wy0 < 40) {
-                const wSide = ((wx0 + wx1) >> 1) < hcx ? -1 : 1;
-                const tipX = wSide < 0 ? wx0 : wx1;
-                const tipY = wy0;
-                const coreRole = (gp.wElem || gp.wTier >= 3) ? 'G' : 'W';
-                if (type === 'warrior') {
-                    if (gp.wId === 'w_axe1' || gp.wTier === 2) {
-                        // Machado de Guerra: aba larga de lâmina dupla no topo da arma
-                        for (let dy = 2; dy <= 7; dy++) {
-                            putIfEmpty(tipX + wSide, tipY + dy, 'W');
-                            putIfEmpty(tipX + wSide * 2, tipY + dy, (dy >= 3 && dy <= 6) ? 'W' : '.');
-                            put(tipX, tipY + dy, 'L');
-                        }
-                    } else if (gp.wId === 'w_hammer1' || gp.wTier === 3) {
-                        // Martelo Trovão: cabeça retangular pesada com núcleo elétrico
-                        for (let dy = 1; dy <= 5; dy++) {
-                            for (let dx = -2; dx <= 2; dx++) {
-                                put(tipX + dx, tipY + dy, (dy === 3 && dx === 0) ? 'G' : (Math.abs(dx) === 2 ? 'W' : 'L'));
-                            }
-                        }
-                    } else if (gp.wId === 'w_greatsword' || gp.wTier >= 4) {
-                        // Lâmina Infernal / Montante Lendária: ponta estendida + núcleo flamejante
-                        putIfEmpty(tipX, Math.max(1, tipY - 1), 'W');
-                        putIfEmpty(tipX, Math.max(1, tipY - 2), 'G');
-                        for (let y = tipY + 2; y <= Math.min(36, wy1 - 2); y += 2) {
-                            putIfEmpty(tipX + wSide, y, 'W');
-                            if (g[y][tipX] === 'W') g[y][tipX] = 'G';
-                        }
-                    } else {
-                        // Espada Longa (tier 1): ponta afiada + fio brilhante
-                        putIfEmpty(tipX, Math.max(1, tipY - 1), 'W');
-                        put(tipX, tipY + 2, coreRole);
-                    }
-                } else if (type === 'rogue') {
-                    // Adagas Sombrias / Besta / Sussurro da Morte: pontas venenosas/sombrias alongadas
-                    putIfEmpty(wx0, Math.max(1, wy0 - 1), coreRole);
-                    putIfEmpty(wx1, Math.max(1, wy0 - 1), coreRole);
-                    if (gp.wTier >= 2) {
-                        putIfEmpty(wx0 - 1, wy0 + 2, 'W');
-                        putIfEmpty(wx1 + 1, wy0 + 2, 'W');
-                    }
-                    if (gp.wTier >= 3) {
-                        put(wx0, wy0 + 1, 'G');
-                        put(wx1, wy0 + 1, 'G');
-                    }
-                } else if (type === 'mage') {
-                    // Cetro / Cajado Trovão / Glacial / Vazio: coroa arcana expandida no topo do cajado
-                    let gx = tipX, gy = tipY;
-                    for (let y = 2; y < 22; y++) for (let x = 2; x < 46; x++) {
-                        if (g[y][x] === 'G') { gx = x; gy = y; y = 99; break; }
-                    }
-                    put(gx, gy, 'G');
-                    putIfEmpty(gx, Math.max(1, gy - 1), 'G');
-                    putIfEmpty(gx - 1, gy, gp.wTier >= 2 ? 'W' : 'G');
-                    putIfEmpty(gx + 1, gy, gp.wTier >= 2 ? 'W' : 'G');
-                    if (gp.wTier >= 3) {
-                        putIfEmpty(gx - 2, Math.max(1, gy - 1), 'A');
-                        putIfEmpty(gx + 2, Math.max(1, gy - 1), 'A');
-                        putIfEmpty(gx, Math.max(1, gy - 2), 'G');
-                    }
-                } else if (type === 'elf') {
-                    // Arco Longo / Élfico / Vento / Sombrio: pontas recurvas e flecha elemental
-                    putIfEmpty(tipX + wSide, Math.max(1, wy0), 'A');
-                    putIfEmpty(tipX + wSide, Math.min(45, wy1), 'A');
-                    const midY = (wy0 + wy1) >> 1;
-                    if (gp.wTier >= 2) {
-                        put(tipX + wSide, midY, 'G');
-                        putIfEmpty(tipX + wSide * 2, midY, 'G');
-                    }
-                }
-            }
-        }
-    },
-
     init() {
         this.ready = true;
         // Direções são montadas sob demanda (uma por vez, ~8 ms): sem custo na abertura.
@@ -3078,42 +3213,84 @@ const SpriteManager = {
         return white ? e.white : e.color;
     },
 
+    // A mesma pose e equipamento alimentam tanto as folhas de 48 quanto o atlas de 96.
+    _pose(type, row, col, gearProfile, ref, det) {
+        if (this._isHeroType(type)) return VeilArt.pose(type, row, col, gearProfile);
+        const name = this.COL_NAMES[col];
+        const auth = { f: this._frame(type, 'f', name) };
+        auth.b = this._frame(type, 'b', name); auth.s = this._frame(type, 's', name); auth.q = this._frame(type, 'q', name); auth.r = this._frame(type, 'r', name);
+        const detail = det ? g => det(g, row, name) : null;
+        return SpriteCore.finish48(SpriteCore.directions(auth, ref, row), detail);
+    },
+
+    // Atlas circular compartilhado. Só detalha poses visíveis, sem ler pixels da
+    // GPU ou multiplicar todas as folhas por quatro. 64 quadros ocupam 2,25 MiB.
+    _frameHD(type, row, col, white) {
+        const base = (this._artBase && this._artBase[type]) || type;
+        if (!ART_PACKED[base + '_f_idle0']) return null;
+        const gp = this.getGearProfile(type);
+        const key = type + ':' + row + ':' + col + ':' + Number(white) + ':' + this.getGearSig(gp);
+        let atlas = this._hd;
+        if (!atlas) {
+            const canvas = document.createElement('canvas');
+            canvas.width = canvas.height = 8 * 96;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return null;
+            if (window.CanvasRecovery) CanvasRecovery.watch(canvas, 'atlas 96');
+            const img = ctx.createImageData(96, 96);
+            atlas = this._hd = { canvas, ctx, img, pixels: new Uint32Array(img.data.buffer),
+                frames: Object.create(null), keys: [], next: 0 };
+        }
+        if (atlas.frames[key]) return atlas.frames[key];
+        const slot = atlas.next;
+        atlas.next = (slot + 1) % 64;
+        delete atlas.frames[atlas.keys[slot]];
+        atlas.keys[slot] = key;
+        const ref = SpriteCore.bbox(this._frame(type, 'f', 'idle0'));
+        const idx = this._pose(type, row, col, gp, ref, this._details[type] || this._details[base]);
+        const palette = gp ? this._buildHeroPalette(type, gp) : this.palettes[type];
+        const rgba = this._rgba(palette, white);
+        // Scale2x sobre índices já sombreados. Encaixa diagonais adjacentes
+        // sem misturar cores. Preserva os pontos de luz e as pupilas.
+        const px = atlas.pixels;
+        for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) {
+            const i = y * 192 + x * 2, p = idx[y][x];
+            const u = y ? idx[y-1][x] : 0, d = y < 47 ? idx[y+1][x] : 0;
+            const l = x ? idx[y][x-1] : 0, r = x < 47 ? idx[y][x+1] : 0;
+            if (u === d || l === r || p === 1 || p >= 30) {
+                px[i] = px[i+1] = px[i+96] = px[i+97] = rgba[p];
+            } else {
+                px[i]    = rgba[l === u ? l : p];
+                px[i+1]  = rgba[u === r ? r : p];
+                px[i+96] = rgba[l === d ? l : p];
+                px[i+97] = rgba[d === r ? r : p];
+            }
+        }
+        const frame = { canvas: atlas.canvas, x: (slot % 8) * 96, y: (slot >> 3) * 96 };
+        atlas.ctx.putImageData(atlas.img, frame.x, frame.y);
+        return atlas.frames[key] = frame;
+    },
+
+    _rgba(pal, white = false) {
+        const rgba = [0];
+        for (const h of pal.concat(VeilArt.enamel)) rgba.push(white ? 0xffffffff :
+            (255 << 24) | (parseInt(h.slice(5, 7), 16) << 16) | (parseInt(h.slice(3, 5), 16) << 8) | parseInt(h.slice(1, 3), 16));
+        return rgba;
+    },
+
     _buildRow(type, row, e, customPal, gearProfile) {
         const ts = this.tileSize;
         const pal = customPal || this.palettes[type];
-        const rgba = pal.map(h => ((255 << 24) | (parseInt(h.slice(5, 7), 16) << 16) | (parseInt(h.slice(3, 5), 16) << 8) | parseInt(h.slice(1, 3), 16)) >>> 0);
+        const rgba = this._rgba(pal);
         const ctx = e.color.getContext('2d');
         const img = ctx.createImageData(ts, ts), px = new Uint32Array(img.data.buffer);
         const ref = SpriteCore.bbox(this._frame(type, 'f', 'idle0'));
         const det = this._details[type] || (this._artBase && this._artBase[type] ? this._details[this._artBase[type]] : null);
         for (let col = 0; col < this.COLS; col++) {
-            const name = this.COL_NAMES[col];
-            const auth = { f: this._frame(type, 'f', name) };
-            auth.b = this._frame(type, 'b', name); auth.s = this._frame(type, 's', name); auth.q = this._frame(type, 'q', name); auth.r = this._frame(type, 'r', name);
-            // Botas de couro escuro só no Guerreiro e no Ladino: as grevas claras e o calçado
-            // azulado eram o que colava as pernas no corpo. No Mago e na Elfa a barra da túnica e
-            // o cano marrom já faziam a separação, e escurecer só achatava o pé.
-            if (type === 'warrior' || type === 'rogue') {
-                for (const k of ['f', 'b', 's', 'q', 'r']) if (auth[k]) auth[k] = SpriteCore.darkenBoots(auth[k]);
-            }
-            // Escudo só o Guerreiro tem; o aro de couro evita que o campo de aço funda no braço.
-            if (type === 'warrior') {
-                for (const k of ['f', 'b', 's', 'q', 'r']) if (auth[k]) auth[k] = SpriteCore.shieldRim(auth[k], k);
-            }
-            const detailFn = (det || gearProfile) ? (g48 => {
-                if (det) det(g48, row, name);
-                if (gearProfile) this._applyHeroGearDetail(g48, row, name, type, gearProfile);
-            }) : null;
-            // Rim light nas quatro classes: borda voltada para cima/esquerda usa o tom claro do
-            // próprio material (M aço/tecido, L realce, W metal claro, A acento).
-            // O couro (V) fica de fora em todas: no Guerreiro ele apagava a separação escudo/braço
-            // (28 -> 17) e no Mago e na Elfa acendia o cajado e a madeira do arco, virando contorno
-            // duplo e gancho bege na ponta do arco (28% da borda clara era V).
-            const lit = this._isHeroType(type) ? { tone: 3, mats: 'MLWA' } : null;
-            const idx = SpriteCore.finish48(SpriteCore.directions(auth, ref, row), detailFn, lit);
+            const idx = this._pose(type, row, col, gearProfile, ref, det);
             for (let yy = 0; yy < ts; yy++) for (let xx = 0; xx < ts; xx++) {
                 const k = idx[yy][xx];
-                px[yy * ts + xx] = k ? rgba[k - 1] : 0;
+                px[yy * ts + xx] = rgba[k];
             }
             ctx.putImageData(img, col * ts, row * ts);
         }
@@ -3219,14 +3396,15 @@ const SpriteManager = {
             types: types,
             count: types.length,
             max: this.MAX_SHEETS,
-            canvases: canvases,
-            mb: Math.round(canvases * perCanvas / 10000) / 100
+            canvases: canvases + (this._hd ? 1 : 0),
+            mb: Math.round((canvases * perCanvas + (this._hd ? 768 * 768 * 4 : 0)) / 10000) / 100
         };
     },
 
     // Descarta as folhas montadas (os canvas podem ter perdido o conteúdo). sheetRow refaz
     // cada tipo e direção sob demanda; os dados decodificados (_auth) não são canvas e ficam.
     invalidate() {
+        this._hd = null;
         Object.keys(this._sheets).forEach(k => this._dropSheet(k));
         this._sheets = {};
         this.sprites = {};
@@ -3295,10 +3473,12 @@ const SpriteManager = {
         const row = this.getDirIndex(ang);
         // Protege o tipo deste quadro: a eviction do cache não pode levar a folha usada agora.
         this._drawingType = type;
-        const sheet = this.sheetRow(type, row, isHit);
+        const hd = typeof wctx !== 'undefined' && ctx === wctx && typeof _autoResScale === 'number' && _autoResScale >= 2
+            ? this._frameHD(type, row, col, isHit) : null;
+        const sheet = hd ? hd.canvas : this.sheetRow(type, row, isHit);
         if (!sheet) { this._drawingType = null; return; }
 
-        const ix = (x | 0), iy = (y | 0);
+        const ix = x, iy = y;
         const d = Math.round(24 * sc);
         const halfD = (d / 2) | 0;
         const feetY = iy + halfD;
@@ -3395,7 +3575,8 @@ const SpriteManager = {
         this._drawingType = null; // a eviction pode voltar a agir depois do sprite deste quadro
         const passes = (dodgeT >= 0) ? 4 : 1;
         ctx.save();
-        ctx.translate(Math.round(ix + pushX), Math.round(feetY + pushY + bobY));
+        const grid = hd ? 2 : 1;
+        ctx.translate(Math.round((ix + pushX) * grid) / grid, Math.round((feetY + pushY + bobY) * grid) / grid);
         for (let pass = 0; pass < passes; pass++) {
             const ghost = pass < passes - 1;
             ctx.save();
@@ -3407,8 +3588,11 @@ const SpriteManager = {
             if (tilt) ctx.rotate(tilt);
             if (sxScale !== 1 || syScale !== 1) ctx.scale(Math.round(sxScale * 24) / 24, Math.round(syScale * 24) / 24);
             ctx.imageSmoothingEnabled = false;
-            const ts = this.tileSize;
-            ctx.drawImage(ghost ? ghostSheet : sheet, col * ts, row * ts, ts, ts, -halfD, -d, d, d);
+            if (hd && !ghost) ctx.drawImage(hd.canvas, hd.x, hd.y, 96, 96, -halfD, -d, d, d);
+            else {
+                const ts = this.tileSize;
+                ctx.drawImage(ghost ? ghostSheet : sheet, col * ts, row * ts, ts, ts, -halfD, -d, d, d);
+            }
             ctx.restore();
         }
 
@@ -3604,48 +3788,93 @@ if (typeof window !== 'undefined') window.__sheetStats = () => SpriteManager._sh
         }
     };
 
-    SpriteManager.registerDetail('warrior', (g, row, name) => {
-        if (isDead(name)) return;
-        eyeCatch(g, 10, 22, true);
-        bladeEdge(g, 1, 45, 36);
-        shieldStuds(g, (row >= 3 && row <= 5) ? 2 : 26, (row >= 3 && row <= 5) ? 21 : 45, 22, 40);
-        for (let x = 16; x <= 31; x++) if (g[6][x] === 'W' && g[6][x + 1] === 'W' && g[7][x] === 'W') { g[5][x] = 'A'; break; }
-    });
-    SpriteManager.registerDetail('rogue', (g, row, name) => {
-        if (isDead(name)) return;
-        eyeCatch(g, 10, 22, true);
-        bladeEdge(g, 1, 14, 40);
-        bladeEdge(g, 33, 45, 40);
-        for (let y = 26; y <= 31; y++) for (let x = 21; x <= 26; x++) if (g[y][x] === 'A' && g[y - 1][x] === 'V') { g[y][x] = 'W'; return; }
-    });
-    SpriteManager.registerDetail('mage', (g, row, name) => {
-        if (isDead(name)) return;
-        eyeCatch(g, 14, 26, true);
-        for (let y = 2; y <= 16; y++) for (let x = 2; x < 46; x++) {
-            if (g[y][x] === 'G' && g[y][x + 1] === 'G' && g[y + 1][x] === 'G' && g[y - 1][x] !== 'G' && g[y][x - 1] !== 'G') {
-                g[y][x] = 'W';
-                if (x + 2 < 47 && g[y + 1][x + 2] === 'G') g[y + 1][x + 2] = 'A';
-                break;
+    // Máscaras de combate. A posição dos olhos na pose é a âncora,
+    // inclusive na preparação do ataque e nos passos da caminhada.
+    const masks = {
+        melee: [
+            '....LLLALLL....',
+            '..LLMMMAMMMLL..',
+            '.MMMDDAAADDDMM.',
+            'DLMMDAMGAMDMMLD',
+            'DOLDMMADAMMDLOD',
+            'DOOLOOODOOOLOOD',
+            'DOGGGGODOGGGGOD',
+            'DDOOGGODOGGOODD',
+            '.MDOMMMLMMMODM.',
+            '.MMWODDDDDOWMM.',
+            '..MWOWWOWWOWM..',
+            '...DWOODOOWD...',
+            '...MDMMAMMDM...',
+            '....DAAGAAD....'
+        ],
+        ranged: [
+            '...LLAALL...',
+            '.LLMMAMMMLL.',
+            'LMMSAAGASMMM',
+            'MSDSSAAASDSM',
+            'SOOOOSSOOOOS',
+            'SOGGGSSGGGOS',
+            'SDOGGSSGGODS',
+            'SSDSLLLLSDSS',
+            '.SSWODDOWSS.',
+            '..DSWOOWSD..',
+            '...DDSSDD...'
+        ],
+        skeleton: [
+            '...SSWSSS....',
+            '..SSSSSDSSS..',
+            '.WSSSSSSLSSS.',
+            'SSSLSSSDSSSSS',
+            'SLOOOSSSOOOLS',
+            'SOOOOOSOOOOOS',
+            'SOGGGOSOGGGOS',
+            'SOGGOSSSOGGOS',
+            'LSOOOSOSOOOSL',
+            '.SSSDOODSSSS.',
+            '..LSSSSSSSL..',
+            '...SOSOSOS...',
+            '...LSLSLSL...'
+        ]
+    };
+    function mask(g,row,type,offset) {
+        if (row<1 || row>3) return;
+        const art=masks[type];
+        for(let y=7;y<23;y++) {
+            let left=48,right=-1;
+            for(let x=12;x<36;x++) if(g[y][x]==='G' && g[y+1][x]==='G') {
+                left=Math.min(left,x);
+                right=x;
             }
+            if(right-left<6 || right-left>12) continue;
+            const x0=Math.round((left+right+1-art[0].length)/2);
+            for(let j=0;j<art.length;j++) for(let i=0;i<art[j].length;i++) {
+                const c=art[j][i];
+                if(c!=='.') g[y+j-offset][x0+i]=c;
+            }
+            return;
         }
-    });
-    SpriteManager.registerDetail('elf', (g, row, name) => {
-        if (isDead(name)) return;
-        eyeCatch(g, 10, 22, false);
-        thinBow(g, 'A');
-        for (let y = 18; y <= 23; y++) if (g[y][23] === 'A' && g[y][24] === 'A') { g[y][23] = 'G'; break; }
-    });
+    }
     SpriteManager.registerDetail('melee', (g, row, name) => {
         if (isDead(name)) return;
+        mask(g,row,'melee',6);
         eyeCatch(g, 14, 24, true);
-        for (let y = 4; y <= 12; y++) for (let x = 2; x < 45; x++) {
-            if (g[y][x] === 'W' && g[y][x + 1] === 'W' && g[y - 1][x] === '.' && g[y - 1][x + 1] === '.') g[y][x + 1] = '.';
+        // A vista diagonal encurta o chifre distante. Reunir a ponta
+        // à têmpora somente quando existe uma lacuna entre os dois.
+        if (row & 1) for (let y=5;y<=11;y++) for(let x=10;x<38;x++) {
+            if (g[y][x]!=='W' || g[y+1][x]!=='.') continue;
+            const step=x>24?-1:1;
+            for(let k=2;k<=5;k++) {
+                if(g[y+k][x+2*step]!=='L') continue;
+                for(let i=1;i<=k;i++) g[y+i][x+Math.floor(2*i/k)*step]='W';
+                break;
+            }
         }
         shieldStuds(g, 2, 45, 16, 36);
         for (let y = 24; y <= 30; y += 2) for (let x = 19; x <= 28; x += 3) if (g[y][x] === 'M' && g[y - 1][x] === 'L') g[y][x] = 'D';
     });
     SpriteManager.registerDetail('ranged', (g, row, name) => {
         if (isDead(name)) return;
+        mask(g,row,'ranged',5);
         eyeCatch(g, 12, 24, true);
         thinBow(g, 'G');
         for (let y = 16; y <= 22; y++) for (let x = 6; x <= 14; x++) if (g[y][x] === 'A' && g[y - 1][x] === '.') { g[y][x] = 'W'; break; }
@@ -3654,6 +3883,15 @@ if (typeof window !== 'undefined') window.__sheetStats = () => SpriteManager._sh
         if (isDead(name)) return;
         const side = (row === 0 || row === 4);
         eyeCatch(g, side ? 18 : 26, side ? 30 : 40, true);
+        if (!side) {
+            for(let y=8;y<24;y++) for(let x=18;x<30;x++) {
+                if(g[y][x]!=='M' && g[y][x]!=='L') continue;
+                const a=Math.abs(23.5-x)+Math.abs(15-y)*0.7;
+                if(a<=2) g[y][x]='G';
+                else if(a<4) g[y][x]='A';
+                else if(a<5) g[y][x]='D';
+            }
+        }
         for (let y = 14; y <= 28; y += 3) {
             if (g[y][23] === 'M' && g[y][24] === 'M') g[y][23] = 'L';
         }
@@ -3663,6 +3901,7 @@ if (typeof window !== 'undefined') window.__sheetStats = () => SpriteManager._sh
     });
     SpriteManager.registerDetail('skeleton', (g, row, name) => {
         if (isDead(name)) return;
+        mask(g,row,'skeleton',6);
         eyeCatch(g, 8, 20, true);
         bladeEdge(g, 1, 45, 34);
         for (let x = 20; x <= 27; x += 2) if (g[14][x] === 'S' && g[13][x] === 'O') g[14][x] = 'D';

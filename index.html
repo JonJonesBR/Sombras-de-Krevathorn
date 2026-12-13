@@ -1951,7 +1951,7 @@ const COLORS = {
 // Initialize on DOM ready
 // Minimap buffer - must be declared BEFORE _initCanvas uses it
 // For backward compatibility, also set as var (will be overwritten by _initCanvas)
-var canvas, ctx, lightCanvas, worldCanvas, wctx;
+var canvas, ctx, worldCanvas, wctx;
 var _mmBuffer, _mmCtx;
 
 // Initial dimensions - LOW RES MODE FOR FPS
@@ -2004,9 +2004,6 @@ function _initCanvas() {
             if (window.CanvasRecovery) CanvasRecovery.onRestored('contextrestored');
         });
     }
-    lightCanvas = document.createElement('canvas');
-    // Buffer de luz minúsculo e lido pelo LightPixelizer (getImageData): mantê-lo na
-    // CPU evita a leitura síncrona da GPU, que travava o quadro a cada recálculo da luz.
     // World layer cache for performance
     worldCanvas = document.createElement('canvas');
     wctx = worldCanvas ? worldCanvas.getContext('2d') : null;
@@ -2067,11 +2064,11 @@ const CanvasRecovery = (() => {
         _step('pets', () => { if (typeof PET_SPR_CACHE !== 'undefined') PET_SPR_CACHE.length = 0; if (window.PetSprites && PetSprites.clear) PetSprites.clear(); });
         _step('luz', () => {
             if (typeof LightPixelizer !== 'undefined') LightPixelizer.reset();
-            if (typeof _airGradCanvas !== 'undefined') { _airGradCanvas = null; _airGradColor = null; }
         });
         _step('efeitos', () => {
             if (typeof ScreenEffects === 'undefined') return;
-            ScreenEffects._grainCanvas = null; ScreenEffects._grainPattern = null;
+            _darkMaskCanvas = null; _darkMaskCtx = null; _darkMaskKey = '';
+            ScreenEffects._vignettes = null;
             ScreenEffects._chromaCanvas = null; ScreenEffects._chromaCtx = null;
         });
         _step('mapas', () => {
@@ -2079,7 +2076,7 @@ const CanvasRecovery = (() => {
             const sn = (typeof _secretRoom !== 'undefined' && _secretRoom) ? _secretRoom.snap : null;
             for (const m of [typeof map !== 'undefined' ? map : null, sn ? sn.map : null]) if (m) m.needsRedraw = true;
         });
-        // resize() reaplica o transform de DPR no canvas principal e realoca mundo e luz
+        // resize() reaplica o transform de DPR no canvas principal e realoca o mundo
         _step('contexto', () => { if (typeof resize === 'function') resize(); });
         _step('minimapa', () => { _mmDirty = true; });
         _step('retratos', () => { if (typeof window._repaintHeroPreviews === 'function') window._repaintHeroPreviews(); });
@@ -2263,11 +2260,13 @@ let _fontScaleBypass = false;
 
 // Dynamic resolution scaler - lowers internal resolution when FPS drops so the
 // game keeps a stable framerate on weak devices, then recovers when performance allows.
-let _autoResScale = 1;     // current multiplier (1 = full integer world scale, min _autoResMin)
+let _autoResScale = 1; // pixels do mundo por unidade lógica
+let _autoResMax = 1;
 let _frameStale = true;    // canvas precisa de um draw mesmo sem passo de simulação (resize, estado não-PLAYING)
-let _autoResMin = 0.5;     // lowest internal resolution multiplier
-let _autoResStable = 0;    // consecutive healthy seconds before scaling back up
-let _autoResLow = 0;       // consecutive low-FPS blocks before stepping down
+let _autoResMin = 1; // preserva um pixel por ponto de arte em telas pequenas
+let _autoResStable = 0;    // amostras de 500 ms com FPS alto
+let _autoResLow = 0;
+let _hdRetryBlocks = 30; // espera antes de testar HD, em blocos de 500 ms
 let _perfSkipSample = false; // true depois de um bloco de FPS com menu aberto: o próximo bloco é descartado
 // EXPERIMENTO (?res=N): fixa a resolução interna do mundo acima (ou abaixo) de 1.
 // Sem o parâmetro nada muda: _resFixa fica false e o auto-res segue como sempre.
@@ -2292,8 +2291,10 @@ let _cssScale = 1;
 // so you can eyeball joystick/HUD/FOV at the extremes without waiting for low FPS.
 // Usage: window._setResScale(0.5)  /  window._setResScale(1)
 window._setResScale = function(s) {
-    _autoResScale = Math.max(_autoResMin, Math.min(_resFixa ? 3 : 1, s));
-    if (typeof resize === 'function') resize();
+    if (!Number.isFinite(s)) return _autoResScale;
+    _autoResLow = _autoResStable = 0;
+    _autoResScale = Math.max(_resFixa ? 0.5 : _autoResMin, Math.min(_resFixa ? 3 : _autoResMax, s));
+    _resizeWorldBuffers();
     return _autoResScale;
 };
 
@@ -2388,30 +2389,69 @@ function _setAutoPerf(on) {
     }
 }
 
+// Não ampliar o mundo além da tela nem quadruplicar o custo em tablets grandes.
+// Até 1,65 MP (~6,3 MiB de RGBA). O mapa continua em cache na resolução original.
+function _syncWorldResolution() {
+    if (_resFixa || !worldCanvas || !window.GFX) return false;
+    const max = GFX.tier !== 'low' && _cssScale >= 2 && width * height * 4 <= 1650000 ? 2 : 1;
+    // Em retrato a meia resolução descartava 3 de cada 4 pixels da arte.
+    // Limitar a redução às áreas grandes, onde há ganho de memória relevante.
+    const min = width * height <= 500000 ? 1 : 0.5;
+    if (max === _autoResMax && min === _autoResMin) return false;
+    _autoResMin = min;
+    _autoResMax = max;
+    _hdRetryBlocks = 30;
+    _autoResLow = _autoResStable = 0;
+    const next = _autoPerfActive ? Math.max(min, Math.min(max, _autoResScale)) : max;
+    if (next === _autoResScale) return false;
+    _autoResScale = next;
+    return true;
+}
+
+// Preservar a grade 48x48 em aparelhos de 30 fps. Só recorrer a meia
+// resolução sob carga persistente, recuperando um degrau por vez.
+function _stepWorldResolution(fps) {
+    if (_resFixa) return;
+    const high = _autoResScale > 1;
+    if (fps < (high ? 48 : 28)) {
+        _autoResStable = 0;
+        if (_autoResScale <= _autoResMin || ++_autoResLow < (high ? 2 : 4)) return;
+        _autoResScale = high ? 1 : _autoResMin;
+    } else {
+        _autoResLow = 0;
+        // Após 15 s em HD estável, voltar ao intervalo normal de recuperação.
+        if (high) {
+            if (++_autoResStable >= 30) _hdRetryBlocks = 30;
+            return;
+        }
+        // Telas de 30 Hz também se recuperam, com espera maior para evitar oscilações.
+        if (_autoResScale >= _autoResMax || fps < (_autoResScale < 1 ? 29 : 56)) {
+            _autoResStable = 0;
+            return;
+        }
+        const wait = _autoResScale < 1 ? (fps >= 45 ? 12 : 30) : _hdRetryBlocks;
+        if (++_autoResStable < wait) return;
+        // Se a tentativa falhar, evitar uma queda a cada 15 s em aparelhos
+        // que sustentam 60 fps na grade original e perdem fluidez em HD.
+        if (_autoResScale === 1) _hdRetryBlocks = Math.min(120, _hdRetryBlocks * 2);
+        _autoResScale = _autoResScale < 1 ? 1 : _autoResMax;
+    }
+    _autoResLow = _autoResStable = 0;
+    _resizeWorldBuffers();
+}
+
 function resize() {
     // Only resize if canvas exists
     if (!canvas) {
         Debug.info('[Resize] Canvas not ready yet, skipping');
         return;
     }
-    // PERF: the MAIN canvas backing runs at native device pixels (capped at 2x)
-    // so canvas text is crisp on phones, and LOGICAL space divides physical
-    // pixels by an integer scale (_worldIntScale = 1 or 2) so each world pixel
-    // maps 1:1 or 2:2 onto physical pixels (no fractional blur/shimmer).
-    // The camera, joysticks, HUD, minimap and input mapping all work in this
-    // logical space, so proportions stay consistent across _autoResScale steps.
+    // HUD e controles usam o espaço lógico em todos os níveis de resolução.
     let winW = window.innerWidth || window.screen.width || 360;
     let winH = window.innerHeight || window.screen.height || 640;
     if (winW === 0) winW = 360;
     if (winH === 0) winH = 640;
 
-    const res = Math.max(0.01, _autoResScale || 1);
-
-    // PHYSICAL MAIN BUFFER: full window resolution at native device pixels
-    // (capped at 2x for perf), with logical space on an exact integer divisor
-    // (_worldIntScale = 1 at DPR <= 1.49, 2 at DPR >= 1.5). Dynamic resolution
-    // (autoRes) only steps between 1 and 0.5 on the offscreen world/light
-    // buffers, keeping an exact integer ratio to physical device pixels.
     const _devScale = Math.min(2, window.devicePixelRatio || 1);
     const _baseIntScale = Math.max(1, Math.round(_devScale));
     const _camDist = (window.GameSettings && GameSettings.cameraDistance) || 'normal';
@@ -2424,8 +2464,9 @@ function resize() {
     canvas.style.height = winH + 'px';
     canvas.style.imageRendering = 'pixelated'; // for pixel art (inert at 1:1)
     _cssScale = _worldScale;
+    _syncWorldResolution();
     if (ctx) {
-        Debug.info(`[Resize] Logical ${width}x${height} main ${canvas.width}x${canvas.height} (worldScale ${_worldScale}, cssScale ${_cssScale}, dev ${_devScale.toFixed(2)}), world res ${res}`);
+        Debug.info(`[Resize] Logical ${width}x${height} main ${canvas.width}x${canvas.height} (worldScale ${_worldScale}, cssScale ${_cssScale}, dev ${_devScale.toFixed(2)}), world res ${_autoResScale}`);
         // Map the logical coordinate space into the full-resolution physical
         // buffer. Resizing the canvas resets the context transform to identity,
         // so this must be applied here on every resize; draw() also re-applies
@@ -2439,9 +2480,6 @@ function resize() {
     if (typeof _syncCanvasHudMetrics === 'function') _syncCanvasHudMetrics();
 }
 
-// Offscreen world/light buffers follow the dynamic resolution. The drawImage
-// composition steps stretch worldCanvas/lightCanvas back to the logical
-// destination, so their internal drawing code stays unchanged.
 // O auto-res chama só isto: realocar o canvas principal (resolução nativa do
 // aparelho) a cada degrau de FPS causava um engasgo extra justamente quando o
 // jogo já estava lento.
@@ -2449,10 +2487,6 @@ function _resizeWorldBuffers() {
     const res = Math.max(0.01, _autoResScale || 1);
     const bufW = Math.max(1, Math.round(width * res));
     const bufH = Math.max(1, Math.round(height * res));
-    if (lightCanvas) {
-        lightCanvas.width = bufW;
-        lightCanvas.height = bufH;
-    }
     if (worldCanvas) {
         worldCanvas.width = bufW;
         worldCanvas.height = bufH;
@@ -2473,6 +2507,15 @@ const HUD_LAYOUT_SAFETY_MS = 3000;
 // ou peça de equipamento: a próxima checagem do loop remede.
 function _markHudLayoutDirty() { _hudLayoutDirty = true; }
 window._markHudLayoutDirty = _markHudLayoutDirty;
+// Fontes, escala e quebras de linha podem mudar a altura sem mudar o número
+// de ícones. A observação só invalida a medida, sem forçar layout no callback.
+if (typeof ResizeObserver !== 'undefined') {
+    const hudObserver = new ResizeObserver(_markHudLayoutDirty);
+    for (const id of ['top-bar','minimap-container','status-chips']) {
+        const el = document.getElementById(id);
+        if (el) hudObserver.observe(el);
+    }
+}
 
 // Chamado a cada bloco de 0,5 s do loop. Fracão barata: sem sujeira e fora da janela de
 // rede de segurança, não mede nada.
@@ -2510,7 +2553,9 @@ function _refreshHudLayout() {
         // Buffs só contam quando estão no alto (celular); no desktop ficam embaixo à direita
         const sc = document.getElementById('status-chips');
         const scR = sc && sc.childElementCount ? sc.getBoundingClientRect() : null;
-        const scB = scR && scR.height > 0 && scR.top < (window.innerHeight || 0) * 0.5 ? scR.bottom : 0;
+        const stackTop = Math.round(tbB + (hasEquip ? 30 : 0) + 6);
+        const scB = scR && scR.height > 0 && scR.top < (window.innerHeight || 0) * 0.5
+            ? Math.max(scR.bottom, stackTop + scR.height) : 0;
         _hudLayout.topBarBottom = tbB;
         _hudLayout.clearTop = Math.max(tbB + (hasEquip ? 30 : 0), mmB, scB) + 8;
         _hudLayout.bossBottom = vis(boss) ? boss.getBoundingClientRect().bottom : 0;
@@ -2531,7 +2576,7 @@ function _refreshHudLayout() {
             const pb = petBottom + 'px';
             if (_hudLayout._petBottom !== pb) { _hudLayout._petBottom = pb; document.body.style.setProperty('--pet-hud-bottom', pb); }
         }
-        const stack = Math.round(tbB + (hasEquip ? 30 : 0) + 6) + 'px';
+        const stack = stackTop + 'px';
         if (_hudLayout._stack !== stack) { _hudLayout._stack = stack; document.body.style.setProperty('--hud-left-stack', stack); }
         // Topo livre real (inclui equipamentos e buffs) para chefe/avisos em CSS
         const clear = tbB > 0 ? Math.round(_hudLayout.clearTop) + 'px' : '';
@@ -4560,6 +4605,10 @@ const I18n = {
         'update.entry.v119.l2': 'Tochas com fogo animado nas laterais dos painéis; com "Menos movimento" ativado ou gráficos em Baixa, ficam paradas.',
         'update.entry.v119.l3': 'Botão de fechar mais fácil de ver em todos os painéis.',
         'update.entry.v119.l4': 'O menu de tutorial agora tem um botão X para voltar ao menu principal.',
+        'update.entry.v127.title': 'v127 - Olhos do Véu',
+        'update.entry.v127.l1': 'As quatro classes ganharam novos trajes e animações. Explore as ruínas de ardósia da Masmorra e da Cripta sob uma chuva mais fina.',
+        'update.entry.v127.l2': 'Em telas compatíveis, heróis e inimigos ganham quadros de 96 × 96 pixels. A resolução se ajusta ao desempenho durante o jogo.',
+        'update.entry.v127.l3': 'A iluminação e os efeitos de impacto ficaram mais leves para manter o jogo fluido durante os combates.',
         'update.entry.v124.title': 'v124 - A marca do Véu',
         'update.entry.v124.l1': 'A Masmorra ganhou vitrais, estandartes e tochas de bronze. Procure o mosaico na entrada de cada câmara.',
         'update.entry.v124.l2': 'Menos enfeites no caminho para você enxergar melhor os inimigos.',
@@ -7049,6 +7098,10 @@ const I18n = {
         'update.entry.v119.l2': 'Torches with animated fire on the sides of the panels; with "Less motion" on or graphics on Low, they stay still.',
         'update.entry.v119.l3': 'Close button easier to see on all panels.',
         'update.entry.v119.l4': 'The tutorial menu now has an X button to go back to the main menu.',
+        'update.entry.v127.title': 'v127 - Eyes of the Veil',
+        'update.entry.v127.l1': 'New outfits and animations for all four classes. Explore slate ruins in the Dungeon and Crypt under finer rain.',
+        'update.entry.v127.l2': 'On supported displays, heroes and enemies get 96 × 96 pixel sprites. Resolution adapts to performance as you play.',
+        'update.entry.v127.l3': 'Lighting and hit effects now take less work to draw for smoother combat.',
         'update.entry.v124.title': 'v124 - The mark of the Veil',
         'update.entry.v124.l1': 'The Dungeon now has stained glass, banners and bronze torches. Look for the mosaic at the entrance to each chamber.',
         'update.entry.v124.l2': 'Fewer decorations on the ground make enemies easier to spot.',
@@ -9538,6 +9591,10 @@ const I18n = {
         'update.entry.v119.l2': 'Antorchas con fuego animado a los lados de los paneles; con "Menos movimiento" activado o gráficos en Baja, quedan quietas.',
         'update.entry.v119.l3': 'Botón de cerrar más fácil de ver en todos los paneles.',
         'update.entry.v119.l4': 'El menú de tutorial ahora tiene un botón X para volver al menú principal.',
+        'update.entry.v127.title': 'v127 - Ojos del Velo',
+        'update.entry.v127.l1': 'Nuevos atuendos y animaciones para las cuatro clases. Explora las ruinas de pizarra de la Mazmorra y la Cripta bajo una lluvia más fina.',
+        'update.entry.v127.l2': 'En pantallas compatibles, los héroes y enemigos tienen gráficos de 96 × 96 píxeles. La resolución se ajusta al rendimiento durante la partida.',
+        'update.entry.v127.l3': 'La iluminación y los efectos de impacto consumen menos recursos para que el combate sea más fluido.',
         'update.entry.v124.title': 'v124 - La marca del Velo',
         'update.entry.v124.l1': 'La Mazmorra ahora tiene vitrales, estandartes y antorchas de bronce. Busca el mosaico en la entrada de cada cámara.',
         'update.entry.v124.l2': 'Menos adornos en el suelo para que veas mejor a los enemigos.',
@@ -15013,30 +15070,36 @@ function _drawWeatherOverlay(ctx) {
     const isStorm = weather.type === 'storm';
     const rm = !!(window.GameSettings && GameSettings.reducedMotion);
     ctx.save();
-    // Gotas de chuva em degraus pixelados (coerentes com os respingos do chão)
-    const count = isStorm ? 56 : 36;
-    const spdX = isStorm ? 7 : 4, spdY = isStorm ? 13 : 9;
+    // Camadas com ventos e comprimentos distintos. Fios de um pixel físico,
+    // distribuídos sem consumir o gerador de números da partida.
+    const count = Math.min(isStorm ? 80 : 54, Math.ceil(width*height/(isStorm ? 6200 : 10200)));
     const t = rm ? 0 : gameTime;
-    const pw = isStorm ? 2 : 1;
-    const segH = isStorm ? 5 : 4;
-    ctx.fillStyle = isStorm ? 'rgba(170,205,255,0.34)' : 'rgba(150,185,255,0.26)';
-    for (let i = 0; i < count; i++) {
-        const rx = Math.floor(((i * 37 + t * spdX) % (width + 40)) - 20);
-        const ry = Math.floor(((i * 53 + t * spdY) % (height + 40)) - 20);
-        ctx.fillRect(rx, ry, pw, segH);
-        ctx.fillRect(rx - 2, ry + segH, pw, segH);
-        if (isStorm) ctx.fillRect(rx - 4, ry + segH * 2, pw, segH);
+    const px = 1 / _cssScale;
+    for (let layer = 0; layer < 3; layer++) {
+        const speed = (isStorm ? 6 : 4) + layer * 2;
+        const wind = (isStorm ? 2 : 1) + layer * 0.5;
+        ctx.fillStyle = 'rgba(167,214,255,' + ((isStorm ? 0.16 : 0.09) + layer * 0.055) + ')';
+        for (let i = layer; i < count; i += 3) {
+            const h = Math.imul(i + 17, 0x9e3779b1) >>> 0;
+            const x = width + 10 - ((h ^ (h >>> 16)) >>> 0) % (width + 20);
+            const rx = Math.round(((x + width + 20 - (t*wind) % (width+20)) % (width+20)) * _cssScale)*px;
+            const ry = ((h >>> 13) + t * speed) % (height+20) - 12;
+            const len = (2 + layer + (h & 1)) * px;
+            ctx.fillRect(rx,ry,px,len);
+            ctx.fillRect(rx-px,ry+len,px,len);
+            if (isStorm || layer === 2) ctx.fillRect(rx-2*px,ry+2*len,px,len);
+        }
     }
 
     // Respingos pixelados determinísticos no chão (hash de índice + tempo quantizado)
     if (!rm && width > 20 && height > 20) {
-        const splashCount = isStorm ? 8 : 6;
+        const splashCount = isStorm ? 5 : 3;
         const tick = gameTime >> 2;
         const frame = (gameTime >> 1) & 1;
         ctx.fillStyle = isStorm ? 'rgba(190,220,255,0.38)' : 'rgba(170,200,255,0.30)';
         for (let i = 0; i < splashCount; i++) {
             let h = Math.imul(((i + 1) * 73856093) ^ (tick * 19349663), 0x9E3779B1) >>> 0;
-            h ^= h >>> 15;
+            h = (h ^ (h >>> 15)) >>> 0;
             const sx = (h % (width - 16)) + 8;
             const sy = ((h >>> 10) % (height - 16)) + 8;
             if (frame === 0) {
@@ -17208,16 +17271,8 @@ function drawGlow(ctx2, px, py, r, color, intensity = 0.35) {
     ctx2.globalAlpha = prevAlpha;
 }
 
-// NOTE on static-layer caching (README claim): tiles are cached in Map.buffer,
-// lighting in lightCanvas (recomputed every LIGHTING_THROTTLE frames), the
-// minimap in _mmBuffer. The light overlay + static vignette are composited into
-// worldCanvas, so the main canvas receives exactly ONE world blit per frame
-// (light/vignette scale with _autoResScale; only text/HUD/postfx rasterize at
-// full resolution - biggest per-frame raster saving on low-end). THIS function
-// is a full
-// dynamic composition (entities, bullets, particles, effects) and is
-// intentionally redrawn every frame: a camera-based dirty flag cannot skip it
-// because the player and live enemies always occupy the viewport.
+// Terreno e luz usam caches próprios. A composição do mundo segue a câmera
+// e os atores a cada quadro, depois é copiada uma vez para a tela.
 function _drawWorldLayer() {
     if (gameState === 'WORLD_MAP') {
         if (typeof WorldMap !== 'undefined') WorldMap.draw(ctx);
@@ -17510,8 +17565,7 @@ function _drawAmbientMotes(ctx) {
     ctx.restore();
 }
 
-let _airGradCanvas = null;
-let _airGradColor = null;
+let _maskTick = -1, _maskColor = null;
 // --- Escuridão/visão do herói ---
 // player.lr (raio de luz) era escrito por classe, nível, Tocha Eterna e pets, mas nunca
 // lido: a tela nunca escurecia. Aqui ele vira a máscara de escuridão do mundo. A opção
@@ -17519,7 +17573,7 @@ let _airGradColor = null;
 // bioma (full, padrão).
 let _darkMaskCanvas = null;
 let _darkMaskCtx = null;
-let _darkMaskKey = '';
+let _darkMaskKey = '', _darkMaskLights = null;
 function _playerLightRadius() {
     if (!player) return 0;
     // PetSystem.getLightBonus (Águia/Corvo) e p.lr (classe, nível, Tocha Eterna) somam.
@@ -17531,120 +17585,101 @@ function _playerLightRadius() {
 }
 function _drawDarknessMask(T) {
     const mode = (window.GameSettings && GameSettings.darknessMode) || 'full';
-    if (mode === 'off' || !player) return;
+    if (!player) return;
+    const air = (!window.GFX || GFX.tint) ? BiomeSystem.getLightColor() : null;
+    const dark = mode !== 'off';
+    if (!dark && !air) return;
     if (!_darkMaskCanvas) { _darkMaskCanvas = document.createElement('canvas'); _darkMaskCtx = _darkMaskCanvas.getContext('2d'); }
-    const bw = Math.max(1, Math.round(width * (_autoResScale || 1)));
-    const bh = Math.max(1, Math.round(height * (_autoResScale || 1)));
-    if (_darkMaskCanvas.width !== bw || _darkMaskCanvas.height !== bh) { _darkMaskCanvas.width = bw; _darkMaskCanvas.height = bh; }
+    const sc = 0.5;
+    const bw = Math.ceil(width * sc), bh = Math.ceil(height * sc);
+    if (_darkMaskCanvas.width !== bw || _darkMaskCanvas.height !== bh) {
+        _darkMaskCanvas.width = bw;
+        _darkMaskCanvas.height = bh;
+        _darkMaskKey = '';
+    }
     const D = _darkMaskCtx;
     let alpha = BiomeSystem.getLightAlpha();
     if (mode === 'soft') alpha *= 0.55;
     // Recálculo limitado a ~1/3 dos quadros (20 fps a 60): o herói andando mudaria a
     // chave todo quadro, e a máscara é barata de compor (drawImage) mas não de redesenhar.
-    if (gameTime % Math.max(1, Math.round((CONFIG.LIGHTING_THROTTLE || 15) / 5)) !== 0) {
-        T.save(); T.setTransform(1, 0, 0, 1, 0, 0); T.globalCompositeOperation = 'source-over';
-        T.drawImage(_darkMaskCanvas, 0, 0); T.restore();
-        return;
+    const sx = Math.round((player.x - camX) * sc), sy = Math.round((player.y - camY) * sc);
+    // A troca de câmara pode manter o herói e a câmera no mesmo ponto.
+    const lights = map && map.litProps;
+    if (lights !== _darkMaskLights) {
+        _darkMaskLights = lights;
+        _darkMaskKey = '';
     }
-    const px = Math.round(player.x * (_autoResScale || 1)), py = Math.round(player.y * (_autoResScale || 1));
-    const key = [bw, bh, px, py, Math.round(_playerLightRadius()), mode, Math.round(alpha * 100)].join('|');
-    const stale = key !== _darkMaskKey;
-    if (stale) {
-        _darkMaskKey = key;
+    // O relógio pode avançar vários passos por quadro. Usar o intervalo decorrido
+    // evita pular atualizações de luz quando a simulação avança de 2 em 2 ou 3 em 3.
+    const refresh = !_darkMaskKey || air !== _maskColor || gameTime < _maskTick ||
+        gameTime - _maskTick >= Math.max(1, Math.round((CONFIG.LIGHTING_THROTTLE || 15) / 5));
+    if (refresh) _maskTick = gameTime;
+    const key = !refresh ? _darkMaskKey : dark
+        ? [bw, bh, sx, sy, Math.round(camX), Math.round(camY), Math.round(_playerLightRadius()), mode, Math.round(alpha * 100)].join('|')
+        : 'off';
+    if (key !== _darkMaskKey || air !== _maskColor) {
         D.globalCompositeOperation = 'source-over';
         D.clearRect(0, 0, bw, bh);
-        D.fillStyle = `rgba(14,10,30,${alpha.toFixed(3)})`;
-        D.fillRect(0, 0, bw, bh);
-        // Buracos de luz (destination-out).
-        D.globalCompositeOperation = 'destination-out';
-        const sc = (_autoResScale || 1);
-        const r = _playerLightRadius() * sc;
-        const sx = px - camX * sc, sy = py - camY * sc;
-        // Desenhar em coordenadas de tela: a máscara é composta sobre o buffer do mundo.
-        const g = D.createRadialGradient(sx, sy, r * 0.25, sx, sy, r);
-        g.addColorStop(0, 'rgba(0,0,0,0.92)');
-        g.addColorStop(0.6, 'rgba(0,0,0,0.55)');
-        g.addColorStop(1, 'rgba(0,0,0,0)');
-        D.fillStyle = g;
-        D.beginPath(); D.arc(sx, sy, r, 0, Math.PI * 2); D.fill();
-        // Tochas/braseiros: pequenos poços de luz extra.
-        if (typeof map !== 'undefined' && map && map.litProps) {
-            const lr = 70 * sc;
-            for (let i = 0; i < map.litProps.length; i++) {
-                const lp = map.litProps[i];
-                const lx = lp.x * sc - camX * sc, ly = lp.y * sc - camY * sc;
-                if (lx < -lr || lx > bw + lr || ly < -lr || ly > bh + lr) continue;
-                const lg = D.createRadialGradient(lx, ly, 0, lx, ly, lr);
-                lg.addColorStop(0, 'rgba(0,0,0,0.8)');
-                lg.addColorStop(1, 'rgba(0,0,0,0)');
-                D.fillStyle = lg;
-                D.beginPath(); D.arc(lx, ly, lr, 0, Math.PI * 2); D.fill();
+        if (dark) {
+            D.fillStyle = `rgba(14,10,30,${alpha.toFixed(3)})`;
+            D.fillRect(0, 0, bw, bh);
+            // Buracos de luz (destination-out).
+            D.globalCompositeOperation = 'destination-out';
+            const r = _playerLightRadius() * sc;
+            // Desenhar em coordenadas de tela: a máscara é composta sobre o buffer do mundo.
+            const g = D.createRadialGradient(sx, sy, r * 0.25, sx, sy, r);
+            g.addColorStop(0, 'rgba(0,0,0,1)');
+            g.addColorStop(0.6, 'rgba(0,0,0,0.55)');
+            g.addColorStop(1, 'rgba(0,0,0,0)');
+            D.fillStyle = g;
+            D.beginPath(); D.arc(sx, sy, r, 0, Math.PI * 2); D.fill();
+            // Tochas/braseiros: pequenos poços de luz extra.
+            if (typeof map !== 'undefined' && map && map.litProps) {
+                const lr = 70 * sc;
+                for (let i = 0; i < map.litProps.length; i++) {
+                    const lp = map.litProps[i];
+                    const lx = lp.x * sc - camX * sc, ly = lp.y * sc - camY * sc;
+                    if (lx < -lr || lx > bw + lr || ly < -lr || ly > bh + lr) continue;
+                    const lg = D.createRadialGradient(lx, ly, 0, lx, ly, lr);
+                    lg.addColorStop(0, 'rgba(0,0,0,0.8)');
+                    lg.addColorStop(1, 'rgba(0,0,0,0)');
+                    D.fillStyle = lg;
+                    D.beginPath(); D.arc(lx, ly, lr, 0, Math.PI * 2); D.fill();
+                }
             }
         }
+        // O ar colorido entra atrás da sombra uma vez na máscara pequena. Assim
+        // um único desenho com transparência substitui dois passes em tela cheia.
+        if (air) {
+            D.save();
+            D.globalCompositeOperation = 'destination-over';
+            D.scale(bw, bh);
+            const glow = D.createRadialGradient(0.5, 0.5, 0, 0.5, 0.5, Math.SQRT1_2);
+            glow.addColorStop(0, air + '14');
+            glow.addColorStop(0.45, air + '08');
+            glow.addColorStop(1, air + '00');
+            D.fillStyle = glow;
+            D.fillRect(0, 0, 1, 1);
+            D.restore();
+        }
         D.globalCompositeOperation = 'source-over';
+        _darkMaskKey = key;
+        _maskColor = air;
     }
     T.save();
-    // O buffer do mundo chega com transform de auto-res: a máscara é desenhada em
-    // pixels físicos (1:1), sem aplicar a escala duas vezes.
-    T.setTransform(1, 0, 0, 1, 0, 0);
+    // A penumbra já é gradual. Amostrar na grade de dois pixels lógicos
+    // evita filtrar a tela inteira a cada quadro no caminho por software.
+    T.imageSmoothingEnabled = false;
     T.globalCompositeOperation = 'source-over';
-    T.drawImage(_darkMaskCanvas, 0, 0);
+    T.drawImage(_darkMaskCanvas, 0, 0, bw / sc, bh / sc);
     T.restore();
 }
 let _particleBatch = Object.create(null);
 let _particleBatchFrame = 0;
 let _cachedAliveEnemies = 0;
 function _drawLightingLayer() {
-    try {
-        // Composite the light overlay + static vignette into the WORLD buffer
-        // (low-res, follows _autoResScale) so the full-res main canvas gets a
-        // single world blit per frame instead of separate light/vignette
-        // full-canvas raster ops. WORLD_MAP keeps the old path (ctx) because
-        // the map screen draws directly on the main canvas.
-        const T = (gameState === 'WORLD_MAP') ? ctx : wctx;
-        // Quadros em cache também precisam receber tint, "ar" colorido e raios abaixo:
-        // pular essa parte fazia a cena clarear só a cada LIGHTING_THROTTLE quadros (flash periódico).
-        // Ambient biome tint (color grade the whole scene)
-        if (window.GFX === undefined || window.GFX.tint) {
-            const tint = BiomeSystem.getAmbientTint();
-            if (tint) {
-                T.save();
-                T.globalCompositeOperation = 'overlay';
-                T.globalAlpha = tint.alpha;
-                T.fillStyle = tint.color;
-                T.fillRect(0, 0, width, height);
-                T.restore();
-            }
-            // Soft colored "air": ONE cheap fullscreen radial 'lighter' gradient
-            // in the biome's light color, so even unlit rooms keep a faint
-            // colored atmosphere (single gradient + fill per recompose, gated
-            // exactly like the tint pass above).
-            const lc = BiomeSystem.getLightColor();
-            if (!_airGradCanvas || _airGradColor !== lc) {
-                if (!_airGradCanvas) {
-                    _airGradCanvas = document.createElement('canvas');
-                    _airGradCanvas.width = 64;
-                    _airGradCanvas.height = 64;
-                }
-                const ac = _airGradCanvas.getContext('2d');
-                ac.clearRect(0, 0, 64, 64);
-                const lr_ = parseInt(lc.slice(1, 3), 16), lg_ = parseInt(lc.slice(3, 5), 16), lb_ = parseInt(lc.slice(5, 7), 16);
-                const agrad = ac.createRadialGradient(32, 32, 0, 32, 32, 45.26);
-                agrad.addColorStop(0, `rgba(${lr_},${lg_},${lb_},0.08)`);
-                agrad.addColorStop(0.45, `rgba(${lr_},${lg_},${lb_},0.03)`);
-                agrad.addColorStop(1, `rgba(${lr_},${lg_},${lb_},0)`);
-                ac.fillStyle = agrad;
-                ac.fillRect(0, 0, 64, 64);
-                _airGradColor = lc;
-            }
-            T.save();
-            T.globalCompositeOperation = 'lighter';
-            T.drawImage(_airGradCanvas, 0, 0, width, height);
-            T.restore();
-        }
-        // Escuridão/visão do herói (player.lr + pets, chuva e bioma). Fora do mapa.
-        if (gameState === 'PLAYING' && !_anyPanelOpen()) _drawDarknessMask(T);
-    } catch(e) {}
+    // A cor do piso já está no cenário estático. Só a luz acompanha a câmera.
+    if (gameState === 'PLAYING' && !_anyPanelOpen()) _drawDarknessMask(wctx);
 }
 
 function _drawInWorldHUD() {
@@ -17657,6 +17692,7 @@ function _drawInWorldHUD() {
             }
         }
     }
+    if (_hudLayoutDirty) _pumpHudLayout();
     let eventH = 0;
     if (currentEvent) {
         // Abaixo do HUD do topo e, em luta de chefe, abaixo da barra dele
@@ -17676,7 +17712,7 @@ function _drawScreenSpaceHUD() {
         _drawNavArrows(ctx);
         Input.drawJoystick(ctx, Input.left, "left"); Input.drawJoystick(ctx, Input.right, "right");
     }
-    if (!_anyPanelOpen()) Debug.time('postfx', () => ScreenEffects.drawPostProcess(ctx, lightCanvas));
+    if (!_anyPanelOpen()) Debug.time('postfx', () => ScreenEffects.drawPostProcess(ctx));
     // Minimap throttled to every 3rd frame (dots move slowly; static tile buffer is cached)
     if (!_npcOpen && gameTime % 3 === 0) drawMinimap();
     // Expanded minimap overlay drawn every frame (needs to stay stable, not blink)
@@ -17875,9 +17911,9 @@ function draw() {
             if (gameState !== 'WORLD_MAP') {
                 ctx.save();
                 // Buffer maior que o destino (res > _cssScale) precisa de filtro na redução;
-                // upscale (res <= 1) continua nearest, igual a hoje.
+                // No aumento, repetir pixels inteiros mesmo com dimensões ímpares.
                 ctx.imageSmoothingEnabled = worldCanvas.width > canvas.width * 1.02;
-                ctx.drawImage(worldCanvas, 0, 0, width, height);
+                ctx.drawImage(worldCanvas, 0, 0, worldCanvas.width / _autoResScale, worldCanvas.height / _autoResScale);
                 ctx.restore();
             }
         });
@@ -19146,31 +19182,7 @@ function loop(timestamp) {
                     _setAutoPerf(false);
                 }
                 _autoQualityStep(fps);
-                // Degraus inteiros apenas: só reduz de 1 para 0.5 após 2 blocos seguidos com fps < 38,
-                // e volta para 1 após 15 blocos seguidos com fps >= 55.
-                // Com ?res=N a resolução fica FIXA: nem cai nem sobe (o teste se perderia).
-                if (!_resFixa) {
-                    if (fps < 38) {
-                        _autoResStable = 0;
-                        if (_autoResScale > _autoResMin && ++_autoResLow >= 2) {
-                            _autoResScale = _autoResMin;
-                            _autoResLow = 0;
-                            _autoResStable = 0;
-                            _resizeWorldBuffers();
-                        }
-                    } else {
-                        _autoResLow = 0;
-                        if (fps >= 55 && _autoResScale < 1) {
-                            if (++_autoResStable >= 15) {
-                                _autoResScale = 1;
-                                _autoResStable = 0;
-                                _resizeWorldBuffers();
-                            }
-                        } else if (fps < 55) {
-                            _autoResStable = 0;
-                        }
-                    }
-                }
+                _stepWorldResolution(fps);
             }
         }
         _fpsFrames = 0;
@@ -26716,7 +26728,6 @@ const ScreenEffects = {
     _bloodSplatterColor: '#ff0000',
     _bloodSplatterTimer: 0,
     _splatterSeed: 1,
-    _grainPattern: null,
     
     triggerShake(intensity, dx, dy) {
         if (window.GameSettings && GameSettings.reducedMotion) return;
@@ -27235,24 +27246,33 @@ const ScreenEffects = {
         ctx.restore();
     },
 
+    // Três vinhetas pequenas. O perfil radial é fixo, só a intensidade pulsa.
+    _drawVignette(ctx, kind, alpha) {
+        const cache = this._vignettes || (this._vignettes = Object.create(null));
+        const w = Math.ceil(width / 2), h = Math.ceil(height / 2);
+        let cv = cache[kind];
+        if (!cv || cv.width !== w || cv.height !== h) {
+            cv = cache[kind] = document.createElement('canvas');
+            cv.width = w;
+            cv.height = h;
+            const c = cv.getContext('2d');
+            const x = w / 2, y = h / 2, r = Math.hypot(x, y) * 1.2;
+            const boss = kind === 'boss';
+            const inner = boss ? 0.76 : kind === 'hurt' ? 0.35 : 0.30;
+            const grad = c.createRadialGradient(x, y, inner * r, x, y, r);
+            grad.addColorStop(0, boss ? '#09071200' : '#ff000000');
+            grad.addColorStop(1, boss ? '#090712' : '#ff0000');
+            c.fillStyle = grad;
+            c.fillRect(0, 0, w, h);
+        }
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(cv, 0, 0, width, height);
+        ctx.restore();
+    },
+
     drawPostProcess(ctx) {
-        // Lazy-init film grain noise canvas (pre-rendered once)
-        if (!this._grainCanvas) {
-            const gc = document.createElement('canvas');
-            gc.width = 128; gc.height = 128;
-            const gg = gc.getContext('2d');
-            const img = gg.createImageData(128, 128);
-            for (let gi = 0; gi < img.data.length; gi += 4) {
-                const v = Math.floor(Math.random() * 255);
-                img.data[gi] = v; img.data[gi+1] = v; img.data[gi+2] = v; img.data[gi+3] = 255;
-            }
-            gg.putImageData(img, 0, 0);
-            this._grainCanvas = gc;
-            this._grainPattern = null;
-        }
-        if (this._grainCanvas && !this._grainPattern) {
-            this._grainPattern = ctx.createPattern(this._grainCanvas, 'repeat');
-        }
         // Flash overlay
         if (this._flashAlpha > 0.01) {
             ctx.save();
@@ -27265,66 +27285,41 @@ const ScreenEffects = {
         // Vinheta dinâmica na tela principal (morte de chefe/transições).
         // A vinheta ambiente permanente foi removida: não era usada.
         if (this._vignetteAlpha > 0.01) {
-            const vx = width / 2, vy = height / 2;
-            const vrad = Math.sqrt(vx * vx + vy * vy) * 1.2;
-            const vAlpha = this._vignetteAlpha;
-            {
-                const grad = ctx.createRadialGradient(vx, vy, vrad * 0.4, vx, vy, vrad);
-                grad.addColorStop(0, 'rgba(9,7,18,0)');
-                grad.addColorStop(0.6, 'rgba(9,7,18,0)');
-                grad.addColorStop(1, `rgba(9,7,18,${vAlpha})`);
-                ctx.save();
-                ctx.fillStyle = grad;
-                ctx.fillRect(0, 0, width, height);
-                ctx.restore();
-            }
+            this._drawVignette(ctx, 'boss', this._vignetteAlpha);
             // Low-HP red pulse vignette
             const _lowHp = typeof player !== 'undefined' && player && player.alive && player.maxHp > 0 && player.hp < player.maxHp * 0.30;
             if (_lowHp) {
                 const danger = 1 - player.hp / (player.maxHp * 0.30);
                 const pulse = (window.GameSettings && GameSettings.reducedMotion) ? 0.6 : 0.5 + Math.sin(gameTime * 0.1) * 0.5;
-                const dgrad = ctx.createRadialGradient(vx, vy, vrad * 0.3, vx, vy, vrad);
-                dgrad.addColorStop(0, 'rgba(255,0,0,0)');
-                dgrad.addColorStop(1, `rgba(255,0,0,${0.20 * danger * pulse})`);
-                ctx.save();
-                ctx.fillStyle = dgrad;
-                ctx.fillRect(0, 0, width, height);
-                ctx.restore();
+                this._drawVignette(ctx, 'danger', 0.20 * danger * pulse);
             }
         }
         // Dano recebido: vinheta vermelha curta que some em 12 ticks (onPlayerHurt)
         if (this._hurtTimer > 0 && (window.GFX === undefined || window.GFX.vignette) && !(window.GameSettings && GameSettings.reducedMotion)) {
-            const hx = width / 2, hy = height / 2;
-            const hrad = Math.sqrt(hx * hx + hy * hy) * 1.2;
-            const hA = this._hurtAlpha * (this._hurtTimer / 12);
-            const hgrad = ctx.createRadialGradient(hx, hy, hrad * 0.35, hx, hy, hrad);
-            hgrad.addColorStop(0, 'rgba(255,0,0,0)');
-            hgrad.addColorStop(1, `rgba(255,0,0,${hA})`);
-            ctx.save();
-            ctx.fillStyle = hgrad;
-            ctx.fillRect(0, 0, width, height);
-            ctx.restore();
+            this._drawVignette(ctx, 'hurt', this._hurtAlpha * (this._hurtTimer / 12));
         }
         
         // Aberração cromática real (canal vermelho deslocado sem lavar a tela de branco + franja ciano lateral)
         if (this._chromaIntensity > 1 && (window.GFX === undefined || window.GFX.chroma) && !(window.GameSettings && GameSettings.reducedMotion)) {
             const shift = Math.round(Math.min(this._chromaIntensity * 1.4, 8));
-            // Copia o buffer do mundo (que já segue o auto-res) em vez do canvas
-            // principal em DPR nativo: menos pixels copiados por quadro e o custo
-            // cai junto com a resolução dinâmica. O HUD fica fora do efeito.
+            // Só a franja de cor deslocada precisa de uma cópia. Limitar a
+            // cópia preserva o quadro original em HD e deixa o HUD de fora.
             const src = (typeof worldCanvas !== 'undefined' && worldCanvas) ? worldCanvas : ctx.canvas;
             if (!this._chromaCanvas) {
                 this._chromaCanvas = document.createElement('canvas');
                 this._chromaCtx = this._chromaCanvas.getContext('2d');
             }
-            if (this._chromaCanvas.width !== src.width || this._chromaCanvas.height !== src.height) {
-                this._chromaCanvas.width = src.width;
-                this._chromaCanvas.height = src.height;
+            const scale = Math.min(1, Math.sqrt(100000 / (src.width * src.height)));
+            const cw = Math.max(1, Math.round(src.width * scale));
+            const ch = Math.max(1, Math.round(src.height * scale));
+            if (this._chromaCanvas.width !== cw || this._chromaCanvas.height !== ch) {
+                this._chromaCanvas.width = cw;
+                this._chromaCanvas.height = ch;
             }
             const cctx = this._chromaCtx;
-            cctx.globalCompositeOperation = 'source-over';
-            cctx.clearRect(0, 0, this._chromaCanvas.width, this._chromaCanvas.height);
-            cctx.drawImage(src, 0, 0);
+            cctx.globalCompositeOperation = 'copy';
+            cctx.imageSmoothingEnabled = false;
+            cctx.drawImage(src, 0, 0, cw, ch);
             cctx.globalCompositeOperation = 'multiply';
             cctx.fillStyle = '#ff2848';
             cctx.fillRect(0, 0, this._chromaCanvas.width, this._chromaCanvas.height);
@@ -27332,6 +27327,7 @@ const ScreenEffects = {
             ctx.save();
             ctx.globalCompositeOperation = 'lighter';
             ctx.globalAlpha = 0.26;
+            ctx.imageSmoothingEnabled = false;
             ctx.drawImage(this._chromaCanvas, shift, 0, width, height);
             const edgeW = Math.max(12, shift * 4);
             const lg = ctx.createLinearGradient(0, 0, edgeW, 0);
@@ -27430,20 +27426,6 @@ const ScreenEffects = {
                 ctx.fillRect(-tw / 2, 10, tw, 2);
                 ctx.fillText(st.text, 0, -1, tw - 12);
                 ctx.restore();
-            }
-            ctx.restore();
-        }
-        // Film grain (pre-generated noise canvas, tiled across full viewport with low alpha)
-        if ((window.GFX === undefined || window.GFX.grain) && this._grainCanvas) {
-            ctx.save();
-            ctx.globalAlpha = 0.035;
-            const gOff = (typeof gameTime !== 'undefined') ? Math.round(Math.sin(gameTime * 0.01) * 4 - 4) : 0;
-            if (this._grainPattern) {
-                ctx.translate(gOff, 0);
-                ctx.fillStyle = this._grainPattern;
-                ctx.fillRect(-gOff, 0, width + 8, height);
-            } else {
-                ctx.drawImage(this._grainCanvas, gOff, 0);
             }
             ctx.restore();
         }
@@ -28184,19 +28166,9 @@ const BiomeSystem = {
         const h = (tx * 374761393 + ty * 668265263) & 0xFFFF;
         const A = MapTileArt;
 
+        if (this.currentBiome === 'dungeon') return; // Musgo e trincas já estão nas lajes.
         ctx.save();
-        if (this.currentBiome === 'dungeon') {
-            // Juntas das lajes vêm do tile base; aqui só musgo/trinca ocasional
-            if (h % 100 < 9) {
-                A.pxLine(ctx, px, py, Math.floor(((h >> 4) % 50) * 0.16), Math.floor(((h >> 8) % 50) * 0.16), 10, 9, '#000000', 0.35);
-            } else if (h % 100 < 14) {
-                A.px3(ctx, px, py, 11, 5, '#35604f', 0.18);
-                if (((h >> 10) % 3) === 0) {
-                    A.px3(ctx, px, py, 12, 5, '#35604f', 0.18);
-                    A.px3(ctx, px, py, 11, 6, '#35604f', 0.18);
-                }
-            }
-        } else if (this.currentBiome === 'lavaCave') {
+        if (this.currentBiome === 'lavaCave') {
             // Brilho/veias de magma só em ~12% dos pisos (determinístico no bake estático)
             if (h % 100 >= 12) { ctx.restore(); return; }
             const glow = 0.24 + ((h & 15) / 15) * 0.12;
@@ -30671,8 +30643,8 @@ const MapTileArt = (() => {
             x: m('#141020', 0.55, 'x'), e: m('#1a1228', 0.4, 'e'), p: m('#5a5278', 0.12, 'p'), q: m('#2a2440', 0.14, 'q'),
             L: m('#f4e2b4', 0.32, 'L'),
             // Vidro frio, tecido carmesim, latão e musgo nas juntas.
-            i: '#4388ab', c: '#a6e3eb', t: '#344978',
-            R: '#aa4053', r: '#782641', d: '#401934', G: '#e6b869', a: '#885332', g: '#c38751',
+            i: '#419dc3', c: '#a2f4ff', t: '#37599a',
+            R: '#c74751', r: '#922843', d: '#481935', G: '#ffcc69', a: '#885332', g: '#c38751',
             M: '#3d4a2a', m: '#566b34', N: '#2c3f24'
         });
     };
@@ -30682,46 +30654,90 @@ const MapTileArt = (() => {
         h ^= h >>> 15; h = Math.imul(h, 0x2C1B3C6D); h ^= h >>> 12;
         return h >>> 0;
     };
-    // Musgo em manchas: ~35% dos tiles; cada mancha nasce numa borda/canto e cresce por um passeio
-    // de 4-8 passos (carimbo 2x2 por passo). Só cobre juntas e faces de pedra (nunca contorno
-    // escuro nem lasca clara 'w'). Mancha com menos de 2 células em largura ou altura é descartada.
-    // Tile de luz (moss = false) fica limpo.
-    const mossify = (g, v, moss) => {
-        if (!moss || (mh(v, 101, 0) % 100) >= 35) return;
-        const EDGE = [0, 1, N - 2, N - 1], DX = [1, -1, 0, 0], DY = [0, 0, 1, -1];
-        const ok = c => c === 'j' || c === 'b' || c === 'l' || c === 'p' || c === 'q';
-        const seeds = 1 + (mh(v, 102, 0) & 1);
-        for (let s = 0; s < seeds; s++) {
-            const hs = mh(v, 110 + s, 1);
-            let x, y;
-            if (hs & 1) { x = EDGE[(hs >> 1) & 3]; y = (hs >>> 3) % N; }
-            else { y = EDGE[(hs >> 1) & 3]; x = (hs >>> 3) % N; }
-            x = Math.min(x, N - 2); y = Math.min(y, N - 2);
-            const len = 4 + (mh(v, 120 + s, 2) % 5);
-            const cells = new Set();
-            for (let st = 0; st < len; st++) {
-                for (let ay = 0; ay < 2; ay++) for (let ax = 0; ax < 2; ax++) {
-                    const cx = x + ax, cy = y + ay;
-                    if (ok(g[cy][cx])) cells.add(cy * N + cx);
+    // Lajedo da masmorra e da cripta. Três fiadas com juntas em degraus,
+    // alinhadas apenas nas extremidades para conectar variantes diferentes.
+    // O desenho de 24 × 24 é ampliado 2× uma única vez por chave.
+    const slate = (key, color, mask, v, moss) => {
+        const g = Array.from({length:24}, () => Array(24).fill('j'));
+        for (let i = 0; i < 3; i++) {
+            const seed = mh(v, i, 39);
+            const start = 2 + seed % 9;
+            const end = start + 7 + (seed >>> 4) % 6;
+            const offset = (seed >>> 8) % 3 - 1;
+            const face = 'bpqb'[(seed >>> 11) & 3];
+            const chip = (seed >>> 15) % 4;
+            for (let y = 0; y < 8; y++) {
+                const row = g[8 * i + y];
+                const joint = start + (y >= 5 ? offset : 0);
+                const joint2 = end - (y <= 2 ? offset : 0);
+                for (let x = 0; x < 24; x++) {
+                    if (x === joint || x === joint2) continue;
+                    const u = x - (x < joint ? -5 : x < joint2 ? joint : joint2);
+                    const d = (x < joint ? joint : x < joint2 ? joint2 : 29) - x;
+                    const centre = x > joint && x < joint2;
+                    const base = centre ? face : 'b';
+                    let c = base;
+                    if (y === 0) c = u < 3 || d < 3 || chip === 1 ? 'j' : 's';
+                    else if ((y === 1 && u === 1 && chip !== 3) || (y === 7 && d === 1)) c = 'j';
+                    else if (y === 1 && d > 1) c = u <= 2 + chip ? 'l' : chip ? 'p' : 'b';
+                    else if (u === 1 && y < 3 + chip) c = y === 2 && chip ? 'l' : 'p';
+                    else if (d === 1 || y === 7) c = 's';
+                    else if (d + (7 - y) <= 3 + chip) c = 'q';
+                    else if (centre && u + 2 * y <= 7 + chip) c = 'p';
+                    row[x] = c;
                 }
-                const d = mh(v, x * 31 + y, st) & 3;
-                x = Math.max(0, Math.min(N - 2, x + DX[d]));
-                y = Math.max(0, Math.min(N - 2, y + DY[d]));
             }
-            if (cells.size < 4) continue;
-            let x0 = N, x1 = -1, y0 = N, y1 = -1;
-            for (const k of cells) {
-                const cx = k % N, cy = (k - cx) / N;
-                x0 = Math.min(x0, cx); x1 = Math.max(x1, cx); y0 = Math.min(y0, cy); y1 = Math.max(y1, cy);
-            }
-            if (x1 - x0 < 1 || y1 - y0 < 1) continue; // nunca fio de 1 célula
-            for (const k of cells) {
-                const cx = k % N, cy = (k - cx) / N;
-                const inner = cx > 0 && cy > 0 && cx < N - 1 && cy < N - 1 &&
-                    cells.has(k - 1) && cells.has(k + 1) && cells.has(k - N) && cells.has(k + N);
-                g[cy][cx] = inner ? 'M' : 'm';
+            if (i === 1 && v % 3 === 0) {
+                // Lasca no chanfro e uma veia que se perde na pedra.
+                const x = start + 4;
+                g[9][x] = g[10][x] = g[10][x-1] = g[11][x-2] = g[12][x-2] = 'j';
+                g[11][x-1] = 'l';
             }
         }
+        // Desníveis nas juntas internas. As pontas voltam à cota do próximo tile.
+        for (let i = 1; i <= 2; i++) {
+            const seed = mh(v, 73, i);
+            const rise = seed & 1 ? 1 : -1;
+            const a = 2 + (seed >>> 4) % 7, b = 15 + (seed >>> 9) % 7;
+            for (let x = a; x < b; x++) {
+                const d = x === a || x === b - 1 ? 1 : 2;
+                for (let n = 0; n < d; n++) {
+                    const y = 8 * i + rise * n;
+                    if (rise === 1) {
+                        g[y+2][x] = g[y+1][x];
+                        g[y+1][x] = g[y][x];
+                        g[y][x] = g[y-1][x];
+                    } else {
+                        g[y-1][x] = g[y][x];
+                        g[y][x] = g[y+1][x];
+                        g[y+1][x] = g[y+2][x];
+                    }
+                }
+            }
+        }
+        // Oclusão em camadas evita um quadrado preto na junção de duas paredes.
+        for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) {
+            const d = Math.min(mask & 1 ? y - 2 : 24, mask & 2 ? 23 - y : 24,
+                mask & 4 ? x - 1 : 24, mask & 8 ? 23 - x : 24);
+            if (d < 1) g[y][x] = 'x';
+            else if (d < 3) g[y][x] = g[y][x] === 'j' ? 'x' : 'j';
+            else if (d === 3 && (x + y) % 2) g[y][x] = 's';
+        }
+        // Folhas, pequenos talos e sombra rente à pedra, ausentes sob as tochas.
+        if (moss && ((mask && v < 4) || v === 4)) {
+            const x = mask & 4 ? 1 : mask & 8 ? 15 : 2 + v * 2;
+            const y = mask & 1 ? 2 : mask & 2 ? 18 : v & 1 ? 6 : 13;
+            const tuft = ['.m...M..', '..M.m..m', 'm.MmM.M.', '.MNNMMMm', '..NNNN..'];
+            for (let j = 0; j < tuft.length; j++) for (let i = 0; i < 8; i++) {
+                if (tuft[j][i] !== '.') g[y+j][x+i] = tuft[j][i];
+            }
+        }
+        const tone = hex => mixHex(color, hex, 0.68);
+        return PixelFX.bake(key, g, {
+            x:tone('#0d1125'), j:tone('#1e2b40'), s:tone('#2c4052'), q:tone('#354c61'),
+            b:tone('#405872'), p:tone('#486983'), l:tone('#6c8593'),
+            N:'#172f39', M:'#2a5650', m:'#568065'
+        }, 2);
     };
     const grid = () => Array.from({ length: N }, () => new Array(N).fill('.'));
     const toRows = g => g.map(r => r.join(''));
@@ -30772,12 +30788,11 @@ const MapTileArt = (() => {
                 }
             }
         } else {
-            // Alvenaria em corte. O interior fica em sombra, as bordas expostas recebem luz.
+            // Interior em sombra fria e face exposta recuada entre cornija e plinto.
             for (let y = 0; y < N; y++) {
                 const row = y >> 2, off = (row & 1) * 5;
                 for (let x = 0; x < N; x++) {
-                    const u = (x + off) & 7;
-                    const k = mh(v, row, (x + off) >> 3);
+                    const u = (x + off) & 7, k = mh(v, row, (x + off) >> 3);
                     const edge = ((mask & 4) && x < 4) || ((mask & 8) && x > 11) ||
                         ((mask & 1) && y < 4) || ((mask & 2) && y >= 4);
                     const seam = !u || !(y & 3);
@@ -30787,34 +30802,22 @@ const MapTileArt = (() => {
                 }
             }
             if (mask & 2) {
-                // Cornija, fiada de pedras e rodapé
-                g[4].fill('x');
-                g[5].fill('p');
-                g[6].fill('b');
-                g[7].fill('o');
-                g[11].fill('x');
-                g[14].fill('s');
-                g[15].fill('o');
                 for (let x = 0; x < N; x++) {
-                    if (x % 8 === 0) g[5][x] = g[6][x] = 's';
-                    else if (x % 8 < 5) g[5][x] = 'l';
-                    if (x % 4 === 0) g[8][x] = g[9][x] = 's';
+                    const u = (x + 3 * v) & 7;
+                    g[4][x] = u ? 'p' : 'x';
+                    g[5][x] = u === 1 ? 'L' : u && u < 6 ? 'w' : 'j';
+                    g[6][x] = u ? 'q' : 's';
+                    g[7][x] = 'o';
+                    g[8][x] = 'x';
+                    g[13][x] = 'o';
+                    g[14][x] = u ? 'q' : 's';
+                    g[15][x] = 'x';
                 }
-                // Janelas ogivais e estandartes encaixados na própria parede.
-                if (v === 0 || v === 1) {
-                    const relief = v === 0 ? [
-                        '....ll....','...lxxb...','..lxiixb..','.lxiccixb.',
-                        'lxiicciixb','bxciooicxs','bxioiioixs','bxcoiiocxs',
-                        'bxioiioixs','bxtottotxs','lppbbbbbbj','sxxxxxxxxo'
-                    ] : [
-                        'aGGGGGGGGa','xRrRrrRrdx','xRrrGGrrdx','xRrGrrGrdx',
-                        'xRrrGGrrdx','xRrrggrrdx','xRrrggrrdx','xrrrddrrdx',
-                        'xdrd..rdx.','xd....dx..'
-                    ];
-                    for (let y = 0; y < relief.length; y++) for (let x = 0; x < 10; x++) {
-                        const c = relief[y][x];
-                        if (c !== '.') g[y + (v ? 5 : 3)][x + 3] = c;
-                    }
+                if (v === 2) {
+                    // Nicho cego entre duas nervuras.
+                    const niche = ['sbjjssoooossjjbs','slqssoxxxxossqls','slqssoxssxossqls',
+                        'sbjssoxssxossjbs','sbjssoxxxxossjbs','sjjssssssssssjjs'];
+                    for (let i = 0; i < niche.length; i++) g[8 + i] = niche[i].split('');
                 }
             }
             if (mask & 4) for (let y = 0; y < 15; y++) {
@@ -30840,8 +30843,8 @@ const MapTileArt = (() => {
         return toRows(g);
     };
 
-    // Piso por bioma: lajes de pedra (stone), terra musgosa orgânica (forest) ou obsidiana rachada (lavaCave).
-    const floorRows = (mask, v, kind = 'stone', moss = true) => {
+    // Demais pisos: terra musgosa (forest) e obsidiana rachada (lavaCave).
+    const floorRows = (mask, v, kind) => {
         const g = grid();
         if (kind === 'forest') {
             // Solo musgoso com manchas orgânicas e pedrinhas esparsas (sem grade de tijolos)
@@ -30869,36 +30872,7 @@ const MapTileArt = (() => {
                     else g[y][x] = 'b';
                 }
             }
-        } else {
-            // Lajes corridas entre tiles. As juntas chegam a y=0 e 8 nas duas
-            // bordas, mas às vezes contornam uma pedra comprida no meio.
-            const a = [3, 9, 6, 11, 4, 7, 12, 5][v];
-            const b = [11, 4, 12, 6, 9, 3, 5, 10][v];
-            const tall = v === 0 || v === 6;
-            const left = Math.min(a, b), right = Math.max(a, b);
-            for (let y = 0; y < N; y++) {
-                const cut = y < 8 ? a : b;
-                for (let x = 0; x < N; x++) {
-                    const bridge = tall && x > left && x < right;
-                    const row = bridge ? y : y & 7;
-                    const dx = tall ? (x > left + 3 ? x - right : x - left) : x - cut;
-                    let c = 'b';
-                    if (!row || !dx) c = 'j';
-                    else if (row === 1 && dx === 1) c = 'x'; // canto quebrado
-                    else if (row === 1 && dx >= 2 && dx <= 5) c = 'p';
-                    else if (row === 2 && dx === 1) c = 'l';
-                    else if (dx === 1 && row <= 4) c = 'p';
-                    else if (dx === -1 || row === (bridge ? 15 : 7)) c = 'q';
-                    g[y][x] = c;
-                }
-            }
-            if (v === 2) {
-                // Trinca curta vinda da junta, com uma lasca na ponta.
-                g[8][9] = g[9][9] = g[9][8] = g[10][8] = g[11][7] = 'x';
-                g[11][8] = 'p';
-            }
         }
-        if (kind === 'stone' && mask) mossify(g, v, moss);
         if (mask & 1) {
             for (let x = 0; x < N; x++) {
                 g[0][x] = 'x';
@@ -30934,21 +30908,77 @@ const MapTileArt = (() => {
         return toRows(g);
     };
 
+    // Meio vitral e meio estandarte. Cada ponto ocupa 2 px, contra 3 px
+    // na alvenaria. O desenho só é composto ao criar o tile em cache.
+    const reliefs = [
+        [
+            '........oo',
+            '.......osL',
+            '......osLb',
+            '.....osLbo',
+            '....osLboi',
+            '...osLboic',
+            '..osLboico',
+            '..oLboicto',
+            '.osboittoG',
+            '.oLboitoGc',
+            '.oboicoGcw',
+            '.oboitooGc',
+            '.obotitooG',
+            '.oboicotio',
+            '.oboitocio',
+            '.obottotio',
+            '.oboototto',
+            'osLbbbbbbb',
+            'obssssssss',
+            '.ooooooooo'
+        ],
+        [
+            '....oo..oo',
+            '.oooggoogg',
+            'oGggGGggGG',
+            'oaooaaooaa',
+            '..oRrrRrrR',
+            '..oRrdrRrr',
+            '..oRrdrrrg',
+            '..oRrdrrgG',
+            '..oRrdrgGr',
+            '..oRrgGrrG',
+            '..oRrdgGrg',
+            '..oRrdrgGr',
+            '..oRrdrrgG',
+            '..oRrdrrrg',
+            '..oRrdrrrr',
+            '..oRrdrrrd',
+            '..oRrdrdo.',
+            '..ogrdo...',
+            '..odo.....',
+            '..o.......'
+        ]
+    ].map(half => half.map(row => row + row.split('').reverse().join('')));
     const wall = (color, mask, v, kind = 'stone') => {
         const key = 'tile|w|' + kind + '|' + color + '|' + mask + '|' + v;
-        return PixelFX.get(key) || PixelFX.bake(key, wallRows(mask, v, kind), kind === 'stone' ? palStone(color) : pal(color), P);
+        const cached = PixelFX.get(key);
+        if (cached) return cached;
+        const colors = kind === 'stone' ? palStone(color) : pal(color);
+        const tile = PixelFX.bake(key, wallRows(mask, v, kind), colors, P);
+        if (kind === 'stone' && !mask) {
+            const ctx = tile.getContext('2d');
+            ctx.fillStyle = 'rgba(4,8,20,0.46)';
+            ctx.fillRect(0,0,tile.width,tile.height);
+        }
+        if (kind === 'stone' && (mask & 2) && v < 2) {
+            const art = PixelFX.bake('relief|' + color + '|' + v, reliefs[v], colors, 2);
+            tile.getContext('2d').drawImage(art, 4, 6);
+        }
+        return tile;
     };
     const floor = (color, mask, v, kind = 'stone', moss = true) => {
         const key = 'tile|f|' + kind + '|' + color + '|' + mask + '|' + v + (moss ? '' : '|L');
         const cached = PixelFX.get(key);
         if (cached) return cached;
-        // Musgo baixo e chanfro fosco no piso. A parede usa a mesma paleta
-        // base, por isso não alteramos o objeto compartilhado.
-        const colors = kind === 'stone' ? { ...palStone(color),
-            l: mixHex(color, '#dec69e', 0.10), M: mixHex(color, '#374d42', 0.42),
-            m: mixHex(color, '#577457', 0.40), N: mixHex(color, '#22322e', 0.5)
-        } : pal(color);
-        return PixelFX.bake(key, floorRows(mask, v, kind, moss), colors, P);
+        if (kind === 'stone') return slate(key, color, mask, v, moss);
+        return PixelFX.bake(key, floorRows(mask, v, kind), pal(color), P);
     };
     const rock = (wallColor, floorColor) => {
         const key = 'tile|rock|' + wallColor + '|' + floorColor;
@@ -31082,18 +31112,6 @@ const MapTileArt = (() => {
             }
             return '.';
         }
-        if (ob === 'column' || ob === 'pillar') {
-            if (y < 2 || y > 14) return '.';
-            const isCap = y <= 3, isBase = y >= 12;
-            const xMin = isBase ? 3 : (isCap ? 4 : 5);
-            const xMax = isBase ? 12 : (isCap ? 11 : 10);
-            if (x < xMin || x > xMax) return '.';
-            if (x === xMin || x === xMax || y === 2 || y === 14) return 'o';
-            if ((isCap && y === 3) || (isBase && y === 12)) return ob === 'pillar' ? 'a' : 'l';
-            if (x >= 9) return 's';
-            if (x <= 6) return 'l';
-            return ob === 'pillar' && (x === 7 || x === 8) && (y & 1) ? 'a' : 'b';
-        }
         if (ob === 'altar') {
             if (y < 3 || y > 14 || x < 2 || x > 13) return '.';
             if (y >= 7 && y <= 10 && (x < 4 || x > 11)) return '.';
@@ -31156,15 +31174,38 @@ const MapTileArt = (() => {
         const mat = BiomeSystem._mixHex(spec.mat, th.tint, 0.15);
         const key = 'theme|obst|' + spec.ob + '|' + mat;
         if (PixelFX.get(key)) return PixelFX.get(key);
-        // Pilar quebrado da entrada. A base larga marca o espaço bloqueado.
-        if (spec.ob === 'wall') return PixelFX.bake(key, [
-            '................','....ooooooo.....','..oowlllbboooo..',
-            '..olllbbboqboo..','..olbbboobqqso..','..obbbbqqqssoo..',
-            '..ojjjoojjjjxo..','..oxxxxxxxxxoo..','...oljbbsqsxo...',
-            '...obqbbsqsxo...','...oqjbbsqsxo...','...oxssssxxxo...',
-            '..olbbbbsqqjxo..','.olbbbbqqjjjxxo.','.oxssssssxxxxoo.',
-            '..oooooooooooo..'
-        ], palStone(mat), P);
+        // Pilar de ardósia partido. O topo lascado destaca o plano de cima,
+        // as caneluras apontam para a base que ocupa a área de colisão.
+        if (spec.ob === 'wall' || spec.ob === 'column' || spec.ob === 'pillar') return PixelFX.bake(key, [
+            '........oooo............',
+            '......ooLLbloooo........',
+            '.....oLllboqblblooo.....',
+            '...ooLllbsobbbblqso.....',
+            '...olllbooobbbbqqqoo....',
+            '...obbbqqqqbbbbqqsso....',
+            '...oqlbbbbbbqqqsssxo....',
+            '...oxsqqqqqssssxxxo.....',
+            '...oGGgggggaggggaaao....',
+            '....oagGGgacgaaaaxo.....',
+            '....oxaaatCTtaaxxxo.....',
+            '.....olbsatTasssxo......',
+            '.....owlslbbqsbsxo......',
+            '.....olbslbqqsbsxo......',
+            '.....olbsbbqqsxqxo......',
+            '.....obbsbbqqsxqxo......',
+            '....oassssssssssxxo.....',
+            '...olbbgggaaaagaaaso....',
+            '..oLlbbbbbqqqqqqsssxo...',
+            '..obbbbbbbbbqqssssxxo...',
+            '..osqqqqqqqqqsssxxxxo...',
+            '..oxxsssssssxxxxxxxxo...',
+            '...ooooooooooooooooo....',
+            '........................'
+        ], {
+            o:'#101224', x:'#1d2134', s:'#2e384f', q:mixHex(mat, '#435870', 0.75),
+            b:mixHex(mat, '#688399', 0.75), l:'#91aabc', w:'#b1c4c4', L:'#d0d3be',
+            a:'#6a4635', g:'#b28049', G:'#f7ce79', t:'#17646a', T:'#37c3bc', c:'#54cbc2', C:'#c1fff4'
+        }, 2);
         const rows = [];
         for (let y = 0; y < 16; y++) {
             let row = '';
@@ -31204,6 +31245,49 @@ const MapTileArt = (() => {
             b:'#554239', g:'#997344', d:'#0e0e1a', c:'#486476'
         }, P);
     };
+    // Rosácea do Véu entre dois contrafortes. Só ocupa alvenaria maciça,
+    // acima da cornija. Vitral, nervuras e colunas são gravados no mesmo cache.
+    const rose = crypt => {
+        const key = 'tile|rose|' + Number(crypt);
+        const cached = PixelFX.get(key);
+        if (cached) return cached;
+        const rows = [];
+        for (let y=0; y<48; y++) {
+            let half = '';
+            for (let x=0; x<36; x++) {
+                const dx=35.5-x, dy=y-26.5, r=Math.hypot(dx,dy);
+                const arch = Math.hypot(dx+9, Math.min(0,y-33));
+                let c='.';
+                if (arch<33) c='o';
+                if (arch>=25 && arch<33) c='oslpsohs'[Math.floor(arch)-25];
+                if (y>30 && x>=7 && x<19) {
+                    c='osblspoossho'[x-7];
+                    if(y<35 || y>44) c='slpos'[y<35 ? y-31 : y-45];
+                    if((y===33 || y===45) && x>9 && x<16) c='g';
+                }
+                if (r<19.3) {
+                    const a = Math.atan2(dy,dx);
+                    const t = Math.abs(Math.sin(4*a)), lead = t*r;
+                    if(r>15) c=lead<1.5 ? 'o' : 'hlbso'[Math.floor(r-15)];
+                    else if(r>13) c=r>14 ? 'o' : 'g';
+                    else if(r<4) c=r<1.6 ? 'w' : r<2.8 ? 'G' : 'o';
+                    else {
+                        const petal = Math.hypot(r-8,lead*0.43);
+                        c=petal>4.3 ? (t<0.33 ? 'o' : 'i') :
+                            petal>3.2 ? 'o' : petal>2.2 ? 'b' : r<8 ? 'w' : 'c';
+                    }
+                }
+                if (y>40 && x<5 && (x===1 || x===3)) c='s';
+                half+=c;
+            }
+            rows.push(half + half.split('').reverse().join(''));
+        }
+        return PixelFX.bake(key,rows,{
+            o:'#090d1c', s:'#162039', p:'#24304b', h:'#384765', l:'#495776',
+            g:'#955f42', G:'#ffd075', w:'#adeffd', b:crypt?'#643b8a':'#224680',
+            c:crypt?'#b58ae8':'#46bbde', i:crypt?'#9150be':'#297cae'
+        },2);
+    };
     // Só duas alturas possíveis. O feixe se desfaz antes da próxima parede.
     const shaft = long => {
         const key = long ? 'tile|shaft30' : 'tile|shaft16';
@@ -31217,7 +31301,7 @@ const MapTileArt = (() => {
         }
         return PixelFX.bake(key, rows, colors, P);
     };
-    return { wall, floor, rock, entrySeal, shaft, variant: (x, y) => mh(x, y) & 7, wallCrack, floorDetail, px3, pxLine, pxArc, flameFrame, themeProp, THEME_DECALS, obstacle };
+    return { wall, floor, rock, entrySeal, shaft, rose, variant: (x, y) => mh(x, y) & 7, wallCrack, floorDetail, px3, pxLine, pxArc, flameFrame, themeProp, THEME_DECALS, obstacle };
 })();
 
 class Map {
@@ -32043,7 +32127,11 @@ class Map {
     }
 
     draw(ctx, cx, cy) {
-        if (this.needsRedraw) {
+        // Trocas automáticas por FPS só mudam a cor estática no próximo bake.
+        // Reconstruir todas as lajes durante uma queda agravaria o engasgo.
+        // Uma escolha manual entra em vigor já no próximo quadro.
+        const tintEnabled = window.GFX === undefined || !!window.GFX.tint;
+        if (this.needsRedraw || (window.GameSettings && GameSettings.userSetQuality && this._tintEnabled !== tintEnabled)) {
             this.bufferCtx.clearRect(0, 0, this.buffer.width, this.buffer.height);
             this._flameFrames = null;
             this._flames = []; // chamas animadas registradas pelo bake de _drawLightProp
@@ -32054,7 +32142,7 @@ class Map {
             const biomeKind = (BiomeSystem.currentBiome === 'forest' || BiomeSystem.currentBiome === 'lavaCave') ? BiomeSystem.currentBiome : 'stone';
             const bctx = this.bufferCtx;
             
-            const litTiles = [], windows = [];
+            const litTiles = [], windows = [], roses = [];
             const stone = biomeKind === 'stone'; // Masmorra e Cripta
             for(let x=0; x<this.width; x++) for(let y=0; y<this.height; y++) {
                 let px=x*ts, py=y*ts;
@@ -32067,8 +32155,24 @@ class Map {
                     const fW = x > 0 && this.tiles[x-1][y].t !== 1;
                     const fE = x < this.width-1 && this.tiles[x+1][y].t !== 1;
                     const wmask = (fN ? 1 : 0) | (fS ? 2 : 0) | (fW ? 4 : 0) | (fE ? 8 : 0);
-                    PixelFX.draw(bctx, MapTileArt.wall(wallColor, wmask, variant & 3, biomeKind), px + ts/2, py + ts/2);
-                    if (stone && fS && (variant & 3) === 0) {
+                    let relief = variant & 3;
+                    if (stone && fS) {
+                        // Intervalos de pedra entre os vãos. O relevo maior exige
+                        // duas fiadas cegas e três colunas sem passagens.
+                        if ((x+y)%2) relief = 2+(variant&1);
+                        if ((x+y)%4===0 && x>0 && x+1<this.width && y>=3) {
+                            let solid=true;
+                            for(let dx=-1; dx<=1; dx++) for(let dy=0; dy<=3; dy++) {
+                                if(this.tiles[x+dx][y-dy].t!==1) solid=false;
+                            }
+                            if (solid) {
+                                roses.push([x,y]);
+                                relief = 2;
+                            }
+                        }
+                    }
+                    PixelFX.draw(bctx, MapTileArt.wall(wallColor, wmask, relief, biomeKind), px + ts/2, py + ts/2);
+                    if (stone && fS && relief === 0) {
                         windows.push([x, y]);
                     } else if (!stone || !fS) {
                         MapTileArt.wallCrack(bctx, wallColor, px, py, h1);
@@ -32138,6 +32242,9 @@ class Map {
                     }
                 }
             }
+            for (const [x,y] of roses) {
+                bctx.drawImage(MapTileArt.rose(BiomeSystem.currentBiome==='crypt'), (x-1)*ts, (y-2)*ts);
+            }
             // A luz das ogivas fica no buffer. Só atravessa lajes livres sob a janela.
             if (!window.GFX || window.GFX.glows !== false) {
                 bctx.save();
@@ -32155,6 +32262,20 @@ class Map {
                 const lt = litTiles[li];
                 this._drawLightProp(bctx, lt[0], lt[1], ts, lt[2], lt[3]);
             }
+            // A cor ambiente se aplica ao cenário pronto. As chamas animadas
+            // e os personagens são desenhados depois, com suas próprias cores.
+            if (tintEnabled) {
+                const tint = BiomeSystem.getAmbientTint();
+                if (tint) {
+                    bctx.save();
+                    bctx.globalCompositeOperation = 'overlay';
+                    bctx.globalAlpha = tint.alpha * 0.72;
+                    bctx.fillStyle = tint.color;
+                    bctx.fillRect(0, 0, this.buffer.width, this.buffer.height);
+                    bctx.restore();
+                }
+            }
+            this._tintEnabled = tintEnabled;
             this.needsRedraw = false;
         }
 
@@ -43862,7 +43983,7 @@ function _detectGraphicsQuality() {
         if (mobile) score *= 0.6;
         if (dpr >= 3) score *= 0.85;
         // Celular nunca começa em 'high': aberração cromática (3 cópias da tela inteira em
-        // resolução nativa), granulado e raios de luz pesavam demais em aparelhos médios.
+        // resolução nativa) e raios de luz pesavam demais em aparelhos médios.
         // O jogador ainda pode escolher 'Alta' nas Configurações.
         if (mobile) {
             if (score >= 12) return 'medium';
@@ -44090,7 +44211,6 @@ var GameSettings = {
             glows:     q !== 'low',
             tint:      q !== 'low',
             lightRays: q === 'high',
-            grain:     q === 'high',
             vignette:  q !== 'low',
             zoom:      q !== 'low',
             // Chromatic aberration does 3 full-screen canvas copies per frame
@@ -44104,6 +44224,7 @@ var GameSettings = {
         };
         window.GFX.detected = _detectGraphicsQuality();
         window.GFX.tier = q;
+        if (_syncWorldResolution()) _resizeWorldBuffers();
         // Fonte/UI scale/movimento reduzido/cores mudam texto em canvas e tamanho do HUD:
         // um quadro novo e remedida do layout (vale também com painel aberto).
         _frameStale = true;
@@ -52590,8 +52711,11 @@ Input.init();
        current MUST stay in sync with the SW CACHE_VERSION suffix (sw.js).
     */
     window.UPDATE_LOG = {
-        current: 'v124',
+        current: 'v127',
         entries: [
+            { v: 'v127', date: '2026-12-13', titleKey: 'update.entry.v127.title', title: 'v127 — Olhos do Véu',
+              linesKeys: ['update.entry.v127.l1', 'update.entry.v127.l2', 'update.entry.v127.l3'],
+              lines: ['As quatro classes ganharam novos trajes e animações. Explore as ruínas de ardósia da Masmorra e da Cripta sob uma chuva mais fina.', 'Em telas compatíveis, heróis e inimigos ganham quadros de 96 × 96 pixels. A resolução se ajusta ao desempenho durante o jogo.', 'A iluminação e os efeitos de impacto ficaram mais leves para manter o jogo fluido durante os combates.'] },
             { v: 'v124', date: '2026-12-13', titleKey: 'update.entry.v124.title', title: 'v124 — A marca do Véu',
               linesKeys: ['update.entry.v124.l1', 'update.entry.v124.l2'],
               lines: ['A Masmorra ganhou vitrais, estandartes e tochas de bronze. Procure o mosaico na entrada de cada câmara.', 'Menos enfeites no caminho para você enxergar melhor os inimigos.'] },
