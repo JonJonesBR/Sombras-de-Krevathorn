@@ -1230,6 +1230,9 @@ body.controls-left #actions-right { transform-origin: bottom left; }
         <div class="cin-bar bot" aria-hidden="true"></div>
         <div class="cin-top-ui">
             <span id="cin-chapter" class="cin-chapter"></span>
+            <button id="cin-voice" type="button" class="cin-skip" style="margin-left:auto;flex-shrink:0;width:40px;height:40px;padding:8px;color:#ffdb91" data-i18n-aria="settings.voiceReplay" aria-label="Ouvir de novo">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6M19 5q7 7 0 14"/></svg>
+            </button>
             <button id="cin-skip" type="button" class="cin-skip">Pular</button>
         </div>
         <div class="cin-body">
@@ -2696,6 +2699,8 @@ const StorageManager = {
             controlType: 'touch',
             joystickMode: 'fixed',
             sfxEnabled: true,
+            dialogSounds: true,
+            voiceVolume: 1,
             musicEnabled: true,
             language: 'pt',
             _migratedAt: null
@@ -3030,7 +3035,7 @@ const SaveSystem = {
         chainLightning: false, slowAura: false, pierce: false, poison: false, spellEcho: false,
         damageBoost: 0, critChance: 0, damageMult: 1, lr: null,
         runBoons: [], damageTakenMult: 1, runRegen: 0, goldMult: 1, multiShot: 0, thornPct: 0,
-        critBoost: 0, shopDiscountTimer: 0, regenerating: false, greedBonus: false, heatMaxBonus: 0,
+        critBoost: 0, shopDiscountTimer: 0, permanentDiscount: 0, regenerating: false, greedBonus: false, heatMaxBonus: 0,
         veilSurge: 0, overdriveTimer: 0,
         objective: null, campState: null,
         dungeonLevel: 1, gameMode: 'dungeon', dungeonKills: 0, dungeonKillTarget: 18,
@@ -3127,6 +3132,7 @@ const SaveSystem = {
             thornPct: player.thornPct || 0,
             critBoost: player.critBoost || 0,
             shopDiscountTimer: player.shopDiscountTimer || 0,
+            permanentDiscount: player.permanentDiscount || 0,
             regenerating: !!player.regenerating,
             greedBonus: !!player.greedBonus,
             heatMaxBonus: player.heatMaxBonus || 0,
@@ -3448,7 +3454,7 @@ const SaveSystem = {
             // teto de 1 aqui reprovava o save e matava o autosave.
             damageBoost: [0, 1e6], critChance: [0, 10], damageMult: [0, 1000], lr: [0, 10000],
             damageTakenMult: [0.01, 1000], runRegen: [0, 10000], goldMult: [0, 1000], multiShot: [0, 100],
-            thornPct: [0, 1], critBoost: [0, 1e6], shopDiscountTimer: [0, 1e8], heatMaxBonus: [0, 1e6]
+            thornPct: [0, 1], critBoost: [0, 1e6], shopDiscountTimer: [0, 1e8], permanentDiscount: [0, 1], heatMaxBonus: [0, 1e6]
         };
         for (const [key, [min, max]] of Object.entries(integerRanges)) {
             if (data[key] !== undefined && (!Number.isSafeInteger(data[key]) || data[key] < min || data[key] > max)) return false;
@@ -3546,6 +3552,11 @@ const SaveSystem = {
         p.relicLevels = (data.relicLevels && typeof data.relicLevels === 'object' && !Array.isArray(data.relicLevels)) ? Object.assign({}, data.relicLevels) : {};
         p.critBoost = data.critBoost || 0;
         p.shopDiscountTimer = data.shopDiscountTimer || 0;
+        // Antes da v135 apenas a decisão do trio ficava registrada. O valor
+        // novo já inclui esse benefício e o da conquista Rico.
+        const ss = data.sceneState;
+        const trio = Array.isArray(ss?.done) && ss.done.includes('floor.8') && ss.choices?.['floor.8'] === 'go';
+        p.permanentDiscount = data.permanentDiscount || (trio ? 0.15 : 0);
         // Teto de habilidades por andar: save antigo (sem os campos) recomeça com 0.
         // A contagem só vale no andar a que pertence (SkillTree.floorPurchasesUsed confere).
         p.floorPurchasesCount = (Number.isSafeInteger(data.floorPurchasesCount) && data.floorPurchasesCount > 0) ? Math.min(99, data.floorPurchasesCount) : 0;
@@ -4097,6 +4108,10 @@ const I18n = {
             'settings.musicOn': 'Ligada',
             'settings.musicOff': 'Desligada',
             'settings.musicVolume': 'Volume da música',
+            'settings.dialogSounds': 'Vozes',
+            'settings.voiceVolume': 'Volume das vozes',
+            'settings.voiceSample': 'Ouvir exemplo',
+            'settings.voiceReplay': 'Ouvir de novo',
             'settings.sfxVolume': 'Volume dos efeitos',
             'settings.vibration': 'Vibração',
             'settings.close': 'Fechar',
@@ -4637,6 +4652,10 @@ const I18n = {
         'tutorial.chill': 'Esfriando',
         'tutorial.heatMeter': 'Calor',
         'tutorial.comboMeter': 'Combo',
+        'update.entry.v135.title': 'v135 — Vozes da torre',
+        'update.entry.v135.l1': 'Cada encontro ganha seu tema musical. Ao sair, a trilha da exploração continua de onde parou.',
+        'update.entry.v135.l2': 'Novos diálogos nos dez pisos. Algumas respostas voltam em conversas futuras.',
+        'update.entry.v135.l3': 'Falas sintetizadas em português para diálogos e combate. Em Áudio, ouça um exemplo e ajuste o volume das vozes.',
         'update.entry.v134.title': 'v134 — O primeiro toque',
         'update.entry.v134.l1': 'Treine a esquiva no sino da torre e aprenda a controlar o calor da arma.',
         'update.entry.v134.l2': 'Uma nova melodia acompanha o treino. Os efeitos e a música respeitam seus ajustes desde o primeiro toque.',
@@ -6674,6 +6693,10 @@ const I18n = {
             'settings.musicOn': 'On',
             'settings.musicOff': 'Off',
             'settings.musicVolume': 'Music volume',
+            'settings.dialogSounds': 'Voices',
+            'settings.voiceVolume': 'Voice volume',
+            'settings.voiceSample': 'Play sample',
+            'settings.voiceReplay': 'Replay voice',
             'settings.sfxVolume': 'Sound effects volume',
             'settings.vibration': 'Vibration',
             'settings.close': 'Close',
@@ -7214,6 +7237,10 @@ const I18n = {
         'tutorial.chill': 'Cooling',
         'tutorial.heatMeter': 'Heat',
         'tutorial.comboMeter': 'Combo',
+        'update.entry.v135.title': 'v135 — Voices of the Tower',
+        'update.entry.v135.l1': 'Each encounter has its own theme. Exploration music picks up where it left off.',
+        'update.entry.v135.l2': 'New dialogue on all ten floors. Some answers echo in later conversations.',
+        'update.entry.v135.l3': 'Dialogue and battle voices use your device’s local English speech. Adjust voice volume in Audio.',
         'update.entry.v134.title': 'v134 — The First Chime',
         'update.entry.v134.l1': 'Practice dodging at the tower bell and learn to manage weapon heat.',
         'update.entry.v134.l2': 'A new melody accompanies training. Music and effects follow your settings from the first tap.',
@@ -9251,6 +9278,10 @@ const I18n = {
             'settings.musicOn': 'Activada',
             'settings.musicOff': 'Desactivada',
             'settings.musicVolume': 'Volumen de la música',
+            'settings.dialogSounds': 'Voces',
+            'settings.voiceVolume': 'Volumen de voces',
+            'settings.voiceSample': 'Escuchar ejemplo',
+            'settings.voiceReplay': 'Volver a escuchar',
             'settings.sfxVolume': 'Volumen de los efectos',
             'settings.vibration': 'Vibración',
             'settings.close': 'Cerrar',
@@ -9791,6 +9822,10 @@ const I18n = {
         'tutorial.chill': 'Enfriando',
         'tutorial.heatMeter': 'Calor',
         'tutorial.comboMeter': 'Combo',
+        'update.entry.v135.title': 'v135 — Voces de la torre',
+        'update.entry.v135.l1': 'Cada encuentro tiene su tema. Al salir, la música de exploración se reanuda donde quedó.',
+        'update.entry.v135.l2': 'Nuevos diálogos en los diez pisos. Algunas respuestas vuelven en conversaciones futuras.',
+        'update.entry.v135.l3': 'Los diálogos y el combate usan la voz local en español de tu dispositivo. Ajusta su volumen en Audio.',
         'update.entry.v134.title': 'v134 — El primer tañido',
         'update.entry.v134.l1': 'Practica la esquiva con la campana de la torre y aprende a controlar el calor del arma.',
         'update.entry.v134.l2': 'Una nueva melodía acompaña el entrenamiento. Música y efectos respetan tus ajustes desde el primer toque.',
@@ -11625,6 +11660,7 @@ const I18n = {
 
     setLang(code) {
         if (!this.STRINGS[code]) return;
+        if (this.lang !== code) window.GameVoices?.stop();
         this.lang = code;
         try { StorageManager.setRaw('lang', code); } catch(e) {}
         // Re-render settings panel if open
@@ -13114,8 +13150,11 @@ function _closeAll() {
 }
 
 function isAnyPanelOpen() {
-    return (typeof NPCInteractionPanel !== 'undefined' && NPCInteractionPanel.visible) ||
-           merchantActive || skillTreeOpen || statsOpen || achievementsOpen ||
+    return (typeof NPCInteractionPanel !== 'undefined' && NPCInteractionPanel.visible) || _nonNpcPanelOpen();
+}
+
+function _nonNpcPanelOpen() {
+    return merchantActive || skillTreeOpen || statsOpen || achievementsOpen ||
            (typeof NarrativeSystem !== 'undefined' && NarrativeSystem.uiOpen) ||
            (typeof CinemaEngine !== 'undefined' && CinemaEngine.active) ||
            (typeof MemoryEchoSystem !== 'undefined' && MemoryEchoSystem.open) ||
@@ -13992,8 +14031,206 @@ const ENDING_ART_CREDITS =
 
 // ============================================================
 // CINEMA ENGINE — Motor unificado de cutscenes cinematográficas
-// Ritmo controlado pelo jogador, camadas CSS/SVG + .webp locais,
-// typewriter cadenciado com voice ticks e pads/stings WebAudio.
+// Ritmo controlado pelo jogador, camadas CSS/SVG + .webp locais.
+// Vozes em português geradas previamente com Kokoro. O aparelho só decodifica
+// a fala atual. O identificador inclui o falante e o texto exato para que
+// uma revisão da legenda nunca reproduza uma gravação antiga do cache.
+const GameVoices = {
+    clips: new Set((
+        '361cbe1f f0dc8ac6 ac039455 f8023ec4 dc63be0e d5e63acd 23658362 3ae20c42 58e668a7 35792a62 ' +
+        '564a766c ff45fa45 4c4fafa2 194d39b3 1bf75a39 95464398 f4e8c66e 1357ba6e faef2d8c d225d7bd ' +
+        '83826596 22ad2d6b b45f1f05 fd486efd fbcd112c 78197fa2 05da569d 5a788209 7f5e3563 296f17e2 ' +
+        'dbb595f0 f0b58f29 7a5d9880 3c353d8d be9dc15d ddd116e6 da1235ea 1d20872c 1368d233 b96d2cf3 ' +
+        'd20f8aae 91af6eaf 9d8413d2 1fe3167b 7d447728 ad06d210 d1310196 0a2e7b23 114feb4a a0b38f20 ' +
+        '8996e773 1df0d6a5 962840c3 94992dda ac7a5f4d 3ce0bc88 c0fde3a7 ae3b576d da886028 74a5b064 ' +
+        '6afea33a 55198f76 cfb3e19b f2ad7eb7 ae36ee20 9de7549c cdea363d 2ed6858c ca70b9de 20664da9 ' +
+        '1ace124f 700633ab 8286b213 5626a888 1817aef6 b6289719 117d7a1f 89d6508b c0402c6e 647a1951 ' +
+        'f4c19697 b0e760a5 5498e6c4 2f82ab86 9abb599a f6f1faaf 1bdb6ada 84cd3763 1432fe97 c83f3b28 ' +
+        '7eb7ebe0 a1c23148 7a3c1116 ffef2ab4 febfd6da 1be0f7c3 9db15c3a 3f481314 8d2a1654 f20494e2 ' +
+        'eb40fbb6 78e60e4f 4181318b 04c60518 abd0f6c3 ee302d43 ae4c3224 173be986 59019237 335f6625 ' +
+        'cb93fdf9 4d51052f afe99f6c b88cd821 7c7a9f94 7948e0b0 1fabe6b7 255432db 3b64c21a 1f817e19 ' +
+        'cb9b6783 690b5547 2b8062c1 2b53039f 64fc2ae3 3b2c1913 452373db 08b046bc f1b5584d 5cc317d9 ' +
+        'd88dcebf fa90fff8 9d61a677 8188470c bf121731 039aa834 0cc05e1e a4f540e0 04e9b5f1 3d30e9c6 ' +
+        '31283cbf 379b3c5b ea5c6f02 e9c60943 0f93966c 2c3026af af75a77c 49c5a777 cc2c9398 64cfb2f4 ' +
+        'c0d6cfb4 bee1613f 461c79a8 be175d0f e3328ac2 c7e0109e 042af618 06603e49 11a7942f 0dc8fd59 ' +
+        '35da5404 f06efd94 31f055c0 75fa7079 c74177d8 2264362e 7ec02560 60a667b7 1564d3b5 1a42b881 ' +
+        '5c86177f e24c1d37 16c7aa49 ded1d920 b6edf30a 456d865d dfda3279 3d57fb74 f441f147 4f990db1 ' +
+        'd1cf246e ca1ecb2c a5895a88 99b68a4e 0ac8aa41 9fb1d022 65396acf 6b325fef 4ad4dab4 1de4f6d3 ' +
+        'bb71e17f d224c1eb 9275b52e d70a2195 022770f9 1c6a533d 7eca7abc 06ed1cb2 a91c1f03 592ff251 ' +
+        'b41d3691 895a7f8d ae57af6e de454f6f 43588e54 df3e3442 8131c9d8 80ba5d19 eff8125c ff3fdd4b ' +
+        '7ff0b0f1 e27aa4d5 43450ced 6dfcc8a7 4e32251c 780fa20e a1edec2b 5b07d17f 283ec344 86f687a5 ' +
+        '1b26559a 94b35596 c453c0f9 f3c5adf8 6dbf19e0 15329ea6 1f5b44e9 e9d89966 3c06bdec f69f2e78 ' +
+        '1b107cca 4dd62bf3 1c5c9976 2e6041fd b62a64c7 711d93a7 9e67539d adf08566 9bce64ac 5fecc8a7 ' +
+        '814ebe5d f73895e2 3081e0c2 05572929 b81541a1 be9a7676 b9d9162c 9c9d343f 3d84335e c02235b0 ' +
+        '8a377597 3c362387 02267537 9d3544be a1a8a78d cb58d6a2 132ed0a4 2829e184 6fcc5d24 5f76fb3d ' +
+        '90e368c5 6296c61b 7c822840'
+    ).split(' ')),
+    current: null,
+    nextBark: 0,
+
+    clipId(who, text) {
+        let h = 2166136261;
+        const key = who + '|' + text.trim();
+        for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
+        return (h >>> 0).toString(16).padStart(8, '0');
+    },
+    volume() {
+        return window.GameSettings?.dialogSounds === false ? 0 : (window.GameSettings?.voiceVolume ?? 1);
+    },
+    setVolume() {
+        const value = this.volume();
+        if (!value) return this.stop();
+        const line = this.current;
+        if (line?.gain) line.gain.gain.setTargetAtTime(value, SND.ctx.currentTime, 0.015);
+        if (line?.utterance) line.utterance.volume = value;
+    },
+    _duck(talking) {
+        // Não sobrescreve a automação de combate ou o mudo do jogador.
+        const bus = window.SND?._dialogMusicGain;
+        if (bus) bus.gain.setTargetAtTime(talking ? 0.39 : 1, SND.ctx.currentTime, talking ? 0.045 : 0.22);
+    },
+    after(owner, fn) {
+        // Uma troca de página pode substituir o áudio enquanto o efeito aguarda.
+        const line = this.current;
+        if (line?.owner === owner && line.started) line.onStop = () => this.after(owner, fn);
+        else fn();
+    },
+    stop(owner) {
+        const line = this.current;
+        if (!line || (owner && line.owner !== owner)) return;
+        this.current = null;
+        clearTimeout(line.timer);
+        line.request?.abort();
+        line.unlisten?.();
+        if (line.onStop) queueMicrotask(line.onStop);
+        if (line.source) {
+            line.source.onended = null;
+            if (line.playing) line.source.stop();
+            line.source.disconnect();
+            line.gain.disconnect();
+        }
+        if (line.utterance) {
+            line.utterance.onend = line.utterance.onerror = null;
+            window.speechSynthesis.cancel();
+        }
+        this._duck(false);
+    },
+    bark(who, text) {
+        const boss = who.startsWith('boss:');
+        if (window.SND?.ctx?.state !== 'running' || gameState !== 'PLAYING' || isAnyPanelOpen() || TutorialSystem.active ||
+            this.current || (!boss && performance.now() < this.nextBark)) return false;
+        if (!this.say('combat', who, text)) return false;
+        this.nextBark = performance.now() + 6500;
+        return true;
+    },
+    say(owner, who, text) {
+        this.stop();
+        if (!text?.trim() || !this.volume() || document.hidden) return false;
+        const lang = window.I18n?.lang || 'pt';
+        const line = this.current = { owner, who, text, lang };
+        // A abertura pode surgir antes de o navegador liberar o áudio.
+        // O primeiro gesto só inicia a página que ainda está na tela.
+        if (window.SND?.ctx) this.start(line);
+        return this.current === line;
+    },
+    start(line) {
+        if (!line || line !== this.current || line.started) return;
+        line.started = true;
+        const id = this.clipId(line.who, line.text);
+        if (line.lang !== 'pt' || !this.clips.has(id)) return this._device(line);
+        this._recording(line, id);
+    },
+    async _recording(line, id) {
+        const ctx = SND.ctx;
+        const request = line.request = new AbortController();
+        const combat = line.owner === 'combat';
+        line.timer = setTimeout(() => request.abort(), combat ? 1600 : 6000);
+        try {
+            const res = await fetch('art/voices/' + id + '.mp3', { signal: request.signal });
+            if (!res.ok) throw new Error('voice ' + res.status);
+            const bytes = await res.arrayBuffer();
+            if (this.current !== line) return;
+            const buffer = await ctx.decodeAudioData(bytes);
+            if (this.current !== line) return;
+            clearTimeout(line.timer);
+            if ((combat && (request.signal.aborted || gameState !== 'PLAYING' || isAnyPanelOpen())) ||
+                !this.volume() || document.hidden) return this.stop();
+            const gain = line.gain = ctx.createGain();
+            gain.gain.value = this.volume();
+            gain.connect(SND._masterGain);
+            const source = line.source = ctx.createBufferSource();
+            source.buffer = buffer;
+            source.connect(gain);
+            source.onended = () => { if (line === this.current) this.stop(); };
+            this._duck(true);
+            source.start();
+            line.playing = true;
+        } catch (_) {
+            if (this.current !== line) return;
+            clearTimeout(line.timer);
+            if (combat && request.signal.aborted) return this.stop();
+            this._device(line);
+        }
+    },
+    _device(line) {
+        // Outros idiomas ou fala ainda indisponível offline. Só vozes locais,
+        // sem enviar o texto para serviços de síntese externos.
+        try {
+            const synth = window.speechSynthesis;
+            const voices = synth?.getVoices().filter(v => v.localService && v.lang.toLowerCase().split(/[-_]/)[0] === line.lang);
+            if (!voices?.length && synth?.addEventListener && !line.waited) {
+                line.waited = true;
+                const retry = () => {
+                    if (this.current !== line) return;
+                    clearTimeout(line.timer);
+                    line.unlisten();
+                    this._device(line);
+                };
+                line.unlisten = () => synth.removeEventListener('voiceschanged', retry);
+                synth.addEventListener('voiceschanged', retry);
+                line.timer = setTimeout(retry, 1400);
+                return;
+            }
+            if (!voices?.length || document.hidden || !this.volume() ||
+                (line.owner === 'combat' && (gameState !== 'PLAYING' || isAnyPanelOpen()))) return this.stop();
+            const u = new SpeechSynthesisUtterance(line.text);
+            const high = ['seraphina', 'elf', 'archer', 'eiran'].includes(line.who);
+            const low = line.who.startsWith('boss:') || ['veil', 'aldric', 'vael'].includes(line.who);
+            u.voice = voices[high && voices.length > 1 ? 1 : 0];
+            u.lang = u.voice.lang;
+            u.pitch = line.who === 'eiran' ? 1.26 : high ? 1.08 : low ? 0.8 : 0.98;
+            u.rate = low ? 0.94 : 1;
+            u.volume = this.volume();
+            u.onstart = () => { if (this.current === line) this._duck(true); };
+            u.onend = u.onerror = () => {
+                if (this.current !== line) return;
+                line.utterance = null;
+                this.stop();
+            };
+            line.utterance = u;
+            line.timer = setTimeout(() => { if (this.current === line) this.stop(); }, 5000 + line.text.length * 160);
+            synth.speak(u);
+        } catch (_) { this.stop(); }
+    },
+    preview() {
+        this.say('preview', 'seraphina', FLOOR_SCENES[0].pages[0].text[I18n.lang]);
+    }
+};
+window.GameVoices = GameVoices;
+document.addEventListener('visibilitychange', () => {
+    // O AudioContext pausa o MP3 automaticamente. O sintetizador do aparelho
+    // e pedidos de combate não devem continuar em segundo plano.
+    if (document.hidden && (GameVoices.current?.utterance || GameVoices.current?.owner === 'combat')) GameVoices.stop();
+});
+window.addEventListener('pagehide', () => GameVoices.stop());
+
+const DIALOG_PACE = { seraphina: 17, dorian: 15, vael: 22, eiran: 20, aldric: 22, veil: 19, narrator: 18 };
+function _dialogPause(ch) {
+    if (ch === '…' || ch === '\n') return 190;
+    if ('.!?'.includes(ch)) return 130;
+    return ',;:—'.includes(ch) ? 68 : 0;
+}
+
 // ============================================================
 const CinemaEngine = {
     active: false,
@@ -14067,6 +14304,10 @@ const CinemaEngine = {
                 self.advance();
             });
         }
+        this._el('cin-voice')?.addEventListener('click', e => {
+            e.stopPropagation();
+            if (self.active && self._spoken) GameVoices.say('cinema', self._voice, self._spoken);
+        });
         const sk = this._el('cin-skip');
         if (sk) sk.addEventListener('click', e => { e.stopPropagation(); self.skip(); });
         const cta = this._el('cin-cta');
@@ -14243,10 +14484,19 @@ const CinemaEngine = {
         this._fullText = txt;
         this._charIdx = 0;
         this._distorted = false;
+        const replay = this._el('cin-voice');
+        if (replay) {
+            replay.style.display = GameVoices.volume() && txt && !b.credits ? '' : 'none';
+            replay.setAttribute('aria-label', this._tr('settings.voiceReplay', 'Ouvir de novo'));
+        }
+        this._voice = b.voice || 'narrator';
+        this._spoken = b.credits ? '' : b.spoken || txt;
+        GameVoices.say('cinema', this._voice, this._spoken);
         if (this._reduced() || !txt.length) {
             this._revealing = false;
             tEl.textContent = b.distortTo ? (txt + '\n\n' + b.distortTo) : txt;
-            this._distorted = !!b.distortTo;
+            this._distorted = false;
+            if (b.distortTo) this._afterVoice(b);
             this._markReady();
             return;
         }
@@ -14256,29 +14506,30 @@ const CinemaEngine = {
         const voice = b.voice || 'narrator';
         const step = () => {
             if (!self.active || !self._revealing) return;
-            self._charIdx = Math.min(self._fullText.length, self._charIdx + 2);
-            const slice = self._fullText.slice(0, self._charIdx);
-            tEl.textContent = slice;
-            const ch = slice.charAt(slice.length - 1);
-            if (ch && ch !== ' ' && ch !== '\n' && (self._charIdx % 4 === 0)) {
-                if (window.SND && SND.playCinemaVoice) SND.playCinemaVoice(voice);
-            }
+            // Nunca pule uma pausa que caia no primeiro caractere do par.
+            let ch = txt[self._charIdx++];
+            if (!_dialogPause(ch) && self._charIdx < txt.length) ch = txt[self._charIdx++];
+            tEl.textContent = txt.slice(0, self._charIdx);
             if (self._charIdx >= self._fullText.length) {
                 self._revealing = false;
                 if (b.distortTo && !self._distorted) {
-                    self._distTimer = setTimeout(() => self._triggerDistort(b.distortTo), 850);
+                    self._distTimer = setTimeout(() => self._afterVoice(b), 850);
                 } else {
                     self._markReady();
                 }
                 return;
             }
-            let delay = 26;
-            if (ch === '\n') delay = 190;
-            else if (ch === '.' || ch === '!' || ch === '?' || ch === '…') delay = 155;
-            else if (ch === ',' || ch === ';' || ch === ':' || ch === '—') delay = 85;
+            const delay = _dialogPause(ch) || (DIALOG_PACE[voice] || DIALOG_PACE.narrator) * 1.5;
             self._revTimer = setTimeout(step, delay);
         };
         step();
+    },
+
+    _afterVoice(beat) {
+        GameVoices.after('cinema', () => {
+            if (!this.active || this._distorted || this._spec.beats[this._beat] !== beat) return;
+            this._triggerDistort(beat.distortTo);
+        });
     },
 
     _triggerDistort(newText) {
@@ -14286,14 +14537,22 @@ const CinemaEngine = {
         this._distorted = true;
         const tEl = this._el('cin-text');
         if (!tEl) return;
-        tEl.classList.add('cin-glitch');
-        if (window.SND && SND.playWhisperGlitch) SND.playWhisperGlitch();
-        setTimeout(() => {
-            if (!this.active) return;
-            tEl.textContent = newText;
+        const reduced = this._reduced();
+        if (!reduced) {
+            tEl.classList.add('cin-glitch');
+            window.SND?.playWhisperGlitch?.();
+        }
+        const beat = this._spec.beats[this._beat];
+        clearTimeout(this._distTimer);
+        this._distTimer = setTimeout(() => {
+            if (!this.active || this._spec.beats[this._beat] !== beat) return;
+            if (!reduced) tEl.textContent = newText;
+            this._voice = 'veil';
+            this._spoken = newText.replace(/^[^“]+(?=“)/, '');
+            GameVoices.say('cinema', this._voice, this._spoken);
             this._fullText = newText;
             this._markReady();
-        }, 210);
+        }, reduced ? 0 : 210);
     },
 
     _markReady() {
@@ -14335,6 +14594,8 @@ const CinemaEngine = {
         }
         // 2º toque: avança para próxima batida ou conclui
         if (this._beat < this._spec.beats.length - 1) {
+            this._clearTimers();
+            GameVoices.stop('cinema');
             this._beat++;
             if (window.SND && SND.playUI) SND.playUI();
             const tEl = this._el('cin-text');
@@ -14356,6 +14617,7 @@ const CinemaEngine = {
     },
 
     _close(skipped) {
+        GameVoices.stop('cinema');
         const spec = this._spec;
         const focus = this._returnFocus;
         const prevState = this._prevGameState;
@@ -14541,7 +14803,7 @@ const EndingSystem = {
         const eiranParts = this._T(ENDING_EIRAN_LINE).split(' — ');
         const beats = [
             { speaker: title, speakerColor: choice === 'blood' ? '#ff7b6b' : (choice === 'freedom' ? '#ffd86b' : '#86efac'), voice: 'narrator', art: artSrc, cam: 'cam-zoom', text: lines.join('\n\n'), sting: choice },
-            { speaker: 'Aldric', speakerColor: '#ffd86b', voice: 'aldric', art: artSrc, cam: 'cam-pan', text: this._T(ENDING_SIGH) },
+            { speaker: 'Aldric', speakerColor: '#ffd86b', voice: 'aldric', art: artSrc, cam: 'cam-pan', text: this._T(ENDING_SIGH), spoken: _lang === 'pt' ? '…obrigado…' : null },
             eiranParts.length >= 2
                 ? { speaker: 'Eiran', speakerColor: '#7dd3fc', voice: 'eiran', portrait: 'art/npc-eiran.webp', art: artSrc, cam: 'cam-drift', text: eiranParts[0], textColor: '#e0f2fe', distortTo: eiranParts.slice(1).join(' — ') }
                 : { speaker: 'Eiran', speakerColor: '#7dd3fc', voice: 'eiran', portrait: 'art/npc-eiran.webp', art: artSrc, cam: 'cam-drift', text: this._T(ENDING_EIRAN_LINE) },
@@ -14550,7 +14812,7 @@ const EndingSystem = {
             { speaker: 'Eiran', speakerColor: '#7dd3fc', voice: 'eiran', portrait: 'art/npc-eiran.webp', art: artSrc, cam: 'cam-drift', text: this._T(table.eiran || { pt: '…', en: '…', es: '…' }) },
             { speaker: clsName, speakerColor: '#e0b6ff', voice: 'narrator', art: artSrc, cam: 'cam-zoom', text: epText, sting: 'echo' },
             { speaker: title, speakerColor: '#c084fc', voice: 'narrator', art: artSrc, cam: 'cam-pan', text: postText },
-            { speaker: 'Krevathorn', speakerColor: '#ffd86b', voice: 'narrator', art: '', svg: ENDING_ART_CREDITS, cam: 'cam-drift', text: 'Sombras de Krevathorn\n\n' + choiceName + ' · ' + clsName + '\n\n' + this._T(ENDING_TEXT.fim), sting: choice }
+            { speaker: 'Krevathorn', speakerColor: '#ffd86b', voice: 'narrator', art: '', svg: ENDING_ART_CREDITS, credits: true, cam: 'cam-drift', text: 'Sombras de Krevathorn\n\n' + choiceName + ' · ' + clsName + '\n\n' + this._T(ENDING_TEXT.fim), sting: choice }
         ];
         const done = () => {
             if (isReplay) return;
@@ -15487,6 +15749,8 @@ function _abyssNewRecordText() {
 
 // Fim de run (morte definitiva, desistência ou vitória): tempo médio de run
 function _recordRunEnd() {
+    GameVoices.stop('combat');
+    GameVoices.stop('whisper');
     PetSystem.reset(); // fim da run (vitória, morte sem continuar ou desistência): os pets não passam para a próxima
     Inventory.clear(); // e a bolsa também: é da run
     if (window.CoopP2P && CoopP2P.isActive()) return;
@@ -16753,7 +17017,10 @@ function _spawnFloorBoss(eSpawn) {
             _showSplash(120);
         })
         : false;
-    if (!_playedIntro) _showSplash(165);
+    if (!_playedIntro) {
+        _showSplash(165);
+        if (_bannerKey && _introLine) window.GameVoices?.bark('boss:' + _bannerKey, _introLine);
+    }
     if (typeof PetSystem !== 'undefined' && PetSystem.onNarrativeBeat) PetSystem.onNarrativeBeat('boss_intro', { key: _bannerKey });
 }
 
@@ -19528,6 +19795,8 @@ const PauseSystem = {
     },
     pause() {
         if (gameState !== 'PLAYING') return;
+        GameVoices.stop('combat');
+        GameVoices.stop('whisper');
         this.active = true;
         if (window.I18n) I18n.apply();
         this.overlay.classList.remove('hidden');
@@ -20561,6 +20830,67 @@ function stepLesson(tr, s, t) {
     }
 }
 
+// Conversas em 3/4. Por compasso: baixo, nota interna, três entradas da
+// melodia (zero = pausa). O trio reúne os motivos dos três viajantes.
+const SCENE_SCORES = {
+    seraphina: {
+        key: 'sceneSeraphina', name: 'A bainha vazia', bpm: 72, lead: flute, pulse: [2, 6, 9],
+        bars: [
+            [50, 57, 62, 69, 65], [46, 53, 64, 62,  0], [43, 58, 67, 65, 62], [45, 57, 61,  0,  0],
+            [50, 53, 62, 69, 72], [41, 57, 69, 67,  0], [46, 53, 65, 64, 60], [50, 57, 62,  0,  0]
+        ]
+    },
+    dorian: {
+        key: 'sceneDorian', name: 'Troco de cobre', bpm: 84, lead: pluck, pulse: [2, 5, 7],
+        bars: [
+            [43, 59, 67, 71, 69], [50, 57, 66,  0, 62], [40, 55, 64, 67, 71], [48, 55,  0, 69,  0],
+            [43, 59, 67, 71, 74], [48, 55, 72,  0, 67], [50, 57, 69, 67, 66], [43, 59, 67,  0,  0]
+        ]
+    },
+    vael: {
+        key: 'sceneVael', name: 'A margem do livro', bpm: 60, lead: bellLow, pulse: [1, 6, 10],
+        bars: [
+            [40, 59, 65, 64,  0], [41, 57, 60,  0, 59], [40, 55, 64, 59,  0], [38, 57,  0,  0,  0],
+            [40, 59, 65, 64, 67], [48, 55, 71,  0,  0], [41, 57, 69, 65,  0], [40, 59, 64,  0,  0]
+        ]
+    },
+    trio: {
+        key: 'sceneTrio', name: 'Três à janela', bpm: 74, lead: [flute, pluck, bellLow, piano], pulse: [2, 6, 9],
+        bars: [
+            [50, 57, 62, 69, 65], [43, 59, 67, 71, 69], [40, 59, 65, 64,  0], [45, 52, 60,  0,  0],
+            [50, 53, 69, 67, 65], [48, 55, 67, 64, 60], [45, 57, 62, 61,  0], [50, 57, 62,  0,  0]
+        ]
+    },
+    eiran: {
+        key: 'sceneEiran', name: 'Sol de carvão', bpm: 66, lead: piano, pulse: [2, 4, 8],
+        bars: [
+            [45, 52, 76, 72, 69], [41, 57,  0, 72,  0], [48, 55, 67, 72, 76], [43, 59, 74,  0,  0],
+            [45, 52, 76, 72, 69], [41, 57, 65,  0, 69], [40, 56, 71, 68,  0], [45, 52, 69,  0,  0]
+        ]
+    }
+};
+function stepScene(tr, s, t) {
+    const c = tr.c, d = tr.out, sd = tr.stepDur, p = tr.P;
+    const bar = Math.floor(s / 12) % 8, tick = s % 12, reprise = Math.floor(s / 96) % 2;
+    const row = p.bars[bar];
+    OPEN = 1;
+    if (tick === 0) {
+        bassSub(c, d, row[0], t, sd * (bar % 4 === 3 ? 7 : 11), 0.079);
+        piano(c, d, row[1], t, sd * 9, 0.094);
+    }
+    // À segunda passagem a frase curta recebe uma resposta em vez do último ataque.
+    if (reprise && bar % 2 === 0 && tick === p.pulse[2]) {
+        piano(c, d, row[1] + 12, t, sd * 6, 0.095);
+        return;
+    }
+    const i = p.pulse.indexOf(tick);
+    if (i < 0 || !row[i + 2]) return;
+    const play = Array.isArray(p.lead) ? p.lead[bar % 4] : p.lead;
+    const length = i < 2 && row[i + 3] ? p.pulse[i + 1] - tick : Math.min(7, 12 - tick);
+    const gain = play === flute ? 0.064 : play === pluck ? 0.086 : play === piano ? 0.155 : 0.112;
+    play(c, d, row[i + 2], t, sd * (play === flute ? length : length + 3), gain);
+}
+
 // ----- Masmorra C, D e E (novas) -----
 const MEL_C = [
     [0, 79, 2], [2, 79, 2], [4, 82, 2], [6, 84, 2], [8, 82, 4], [12, 79, 2], [14, 77, 2],
@@ -20962,6 +21292,9 @@ const TRK = {
     boss1:   { name: 'Guarda das Sombras', bpm: 140, gain: [0.332, 0.331, 0.323], send: 0.25, shelf: true, step: stepBoss }
 };
 Object.assign(TRK, TRK_BOSS);
+for (const score of Object.values(SCENE_SCORES)) {
+    TRK[score.key] = { name: score.name, bpm: score.bpm, gain: [0.29, 0.29, 0.29], step: stepScene, P: score };
+}
 // Biomas -> faixas em ordem (faixa = (andar-1) % tamanho da lista). Cada bioma tem o seu conjunto.
 const BIOMES = {
     dungeon: ['dungeonA', 'dungeonB', 'dungeonC', 'dungeonD', 'dungeonE'],
@@ -21191,16 +21524,6 @@ const SFX_NEW = {
         V(c, d, { type: 'sine', f: 62 * k, f2: 40, t, dur: 0.13, vol: 0.24, lp: 140, a: 0.008 });
         V(c, d, { type: 'sine', f: 54 * k, f2: 36, t: t + 0.16, dur: 0.15, vol: 0.17, lp: 130, a: 0.008 });
     },
-    cinemaVoice(c, d, t, k, who) {
-        const map = {
-            veil: [148, 'sawtooth', 420], eiran: [520, 'sine', 1600],
-            vael: [310, 'triangle', 1200], seraphina: [392, 'triangle', 1500],
-            dorian: [262, 'triangle', 1100], aldric: [196, 'triangle', 680],
-            narrator: [294, 'sine', 900]
-        };
-        const p = map[who] || map.narrator;
-        V(c, d, { type: p[1], f: p[0] * k, f2: p[0] * k * 0.96, t, dur: 0.048, vol: 0.055, lp: p[2], a: 0.006 });
-    },
     whisperGlitch(c, d, t, k) {
         N(c, d, { t, dur: 0.26, vol: 0.14, ft: 'bandpass', f: 1400 * k, f2: 480, q: 3.2, a: 0.01 });
         V(c, d, { type: 'sawtooth', f: 185 * k, f2: 92 * k, t: t + 0.03, dur: 0.24, vol: 0.08, lp: 520, a: 0.01 });
@@ -21246,6 +21569,7 @@ const SFX_NEW = {
     let C = null, BUS = null, SFXBUS = null;
     let enabled = false, cur = null, bossOn = false, bossKeyNow = null, bossPhase = 1;
     let biomeOverride = null, timerId = null, voices = 0;
+    let mapBookmark = null;
 
     function init(ctx, musicBus, sfxBus) {
         C = ctx; BUS = musicBus; SFXBUS = sfxBus;
@@ -21257,12 +21581,18 @@ const SFX_NEW = {
     }
     function gateOpen() {
         if (biomeOverride === 'dungeonB' && opening()) return true;
-        return typeof gameState !== 'undefined' && gameState === 'PLAYING' &&
-            !(typeof _anyPanelOpen === 'function' && _anyPanelOpen());
+        if (typeof gameState === 'undefined' || gameState !== 'PLAYING') return false;
+        if (cur?.def.step === stepScene) return !_nonNpcPanelOpen();
+        return !(typeof _anyPanelOpen === 'function' && _anyPanelOpen());
     }
     // Cada bioma tem o seu conjunto de faixas (BIOMES); bioma desconhecido cai na masmorra.
     function poolBiome(biome) { return BIOMES[biome] ? biome : 'dungeon'; }
     function desired() {
+        // A cena identifica o tema mesmo quando muda o narrador da página.
+        if (window.NPCInteractionPanel?.visible) {
+            const score = SCENE_SCORES[window.SceneDirector?.active?.scene?.npc];
+            if (score) return { key: score.key, tier: 1 };
+        }
         if (bossOn) return { key: bossKeyNow, tier: bossPhase === 2 ? 3 : 1 };
         if (biomeOverride === 'dungeonB' && opening()) return { key: 'dungeonB', tier: 1 };
         if (window.TutorialSystem?.active) return { key: 'tutorial', tier: 1 };
@@ -21309,8 +21639,15 @@ const SFX_NEW = {
         if (cur && cur.alive && cur.key === d.key && cur.tier === d.tier) return;
         const now = C.currentTime;
         const prev = cur;
+        // Guarda só a posição musical. O grafo anterior pode ser liberado
+        // durante a conversa, e uma troca de bioma descarta a posição.
+        const enteringScene = TRK[d.key].step === stepScene;
+        if (enteringScene && prev && prev.def.step !== stepScene) {
+            mapBookmark = { key: prev.key, step: prev.step };
+        }
         fadeOut(cur);
-        cur = newTrack(d.key, now + 0.05, true, d.tier, prev);
+        cur = newTrack(d.key, now + 0.05, true, d.tier, enteringScene ? prev : mapBookmark || prev);
+        if (!enteringScene) mapBookmark = null;
         if (!gateOpen()) { // começou com jogo parado: entra mudo e sobe quando liberar
             cur.gated = true;
             cur.out.gain.cancelScheduledValues(now);
@@ -21355,7 +21692,7 @@ const SFX_NEW = {
     }
 
     function start(biome) { biomeOverride = biome || null; enabled = true; refresh(); }
-    function stop() { enabled = false; bossOn = false; fadeOut(cur); cur = null; }
+    function stop() { enabled = false; bossOn = false; fadeOut(cur); cur = null; mapBookmark = null; }
     function bossStart(bpKey) {
         const floor = typeof dungeonLevel === 'number' ? dungeonLevel : 1;
         bossOn = true; bossPhase = 1; enabled = true;
@@ -21494,7 +21831,9 @@ window.SND = {
 
             this._masterMusicGain = this.ctx.createGain();
             this._masterMusicGain.gain.value = 1.0;
-            this._masterMusicGain.connect(this._masterGain);
+            this._dialogMusicGain = this.ctx.createGain();
+            this._masterMusicGain.connect(this._dialogMusicGain);
+            this._dialogMusicGain.connect(this._masterGain);
 
             this.musicGain = this.ctx.createGain();
             this.musicGain.gain.value = this.musicGainFor(window.GameSettings ? GameSettings.musicVolume : undefined);
@@ -21562,6 +21901,7 @@ window.SND = {
             // A primeira aplicação das preferências pode preceder a criação dos barramentos.
             if (window.GameSettings) this.applySettings(GameSettings);
             MusicEngine.init(this.ctx, this.musicGain, this.sfxGain);
+            GameVoices.start(GameVoices.current);
         }, 'audioInit');
     },
 
@@ -22242,15 +22582,9 @@ window.SND = {
         this.schedule(() => this.play(bellFreq * 1.5, 'sine', 0.4, 0.04), 380);
         this.schedule(() => this.play(bellFreq, 'sine', 0.6, 0.025), 600);
     },
-    playCinemaVoice(who) {
-        if (!this.ctx || (window.GameSettings && GameSettings.sfxEnabled === false)) return;
-        const now = performance.now();
-        if (now - (this._lastVoiceTick || 0) < 62) return;
-        this._lastVoiceTick = now;
-        MusicEngine.playLayer('cinemaVoice', 0.12, false, who || 'narrator');
-    },
     playWhisperGlitch() {
-        if (!this.ctx || (window.GameSettings && GameSettings.sfxEnabled === false)) return;
+        const cfg = window.GameSettings;
+        if (!this.ctx || (cfg && (!cfg.sfxEnabled || cfg.sfxVolume === 0 || cfg.dialogSounds === false))) return;
         MusicEngine.playLayer('whisperGlitch', 0.35, false);
     },
     playCinemaSting(kind) {
@@ -22799,6 +23133,13 @@ const SHOP_ITEMS = [
 ];
 
 const ShopSystem = {
+    // Vale o melhor desconto. A oferta relâmpago já chega com preço reduzido.
+    discount(p) {
+        return Math.max(p.shopDiscountTimer > 0 ? 0.20 : 0, p.permanentDiscount || 0);
+    },
+    unitPrice(item, p) {
+        return item.isFlash ? item.cost : Math.floor(item.cost * (1 - this.discount(p)));
+    },
     flashOffer: null,
     flashOfferDungeon: -1,
     activeItems: [],       // current 3 regular items shown
@@ -25540,7 +25881,7 @@ const NarrativeSystem = {
             {
                 speaker: bossName,
                 speakerColor: cfg.color || '#f87171',
-                voice: 'veil',
+                voice: 'boss:' + key,
                 art: cfg.art,
                 cam: cfg.cams[1] || 'cam-drift',
                 text: beat2Text,
@@ -34032,6 +34373,45 @@ function _drawPixelLane(ctx, px, py, dx, dy, len, halfW, prog, col) {
     ctx.globalAlpha = prev;
 }
 
+const VOICE_BARKS = {
+    warrior: { pt: 'Pela guarda!', en: 'For the Guard!', es: '¡Por la guardia!' },
+    mage: { pt: 'Arda, Véu!', en: 'Burn, Veil!', es: '¡Arde, Velo!' },
+    rogue: { pt: 'Sem deixar rastro.', en: 'Leave no trace.', es: 'Sin dejar rastro.' },
+    elf: { pt: 'Vento, guia a flecha!', en: 'Wind, guide my arrow!', es: '¡Viento, guía mi flecha!' },
+    parry: { pt: 'Agora é minha vez!', en: 'My turn!', es: '¡Ahora me toca!' },
+    sentry: { pt: 'Alto, intruso!', en: 'Halt, intruder!', es: '¡Alto, intruso!' },
+    archer: { pt: 'Na mira.', en: 'In my sights.', es: 'En la mira.' },
+    courier: { pt: 'Abram caminho!', en: 'Make way!', es: '¡Abran paso!' },
+    'boss:shadow_warden': { pt: 'O portão resiste!', en: 'The gate holds!', es: '¡La puerta resiste!' },
+    'boss:dark_lord': { pt: 'Mais depressa!', en: 'Faster!', es: '¡Más rápido!' },
+    'boss:death_herald': { pt: 'Ouça o seu nome!', en: 'Hear your name!', es: '¡Escucha tu nombre!' },
+    'boss:stone_colossus': { pt: 'A dívida pesa!', en: 'The debt weighs heavy!', es: '¡La deuda pesa!' },
+    'boss:specter': { pt: 'Lembro da coroa!', en: 'I remember the crown!', es: '¡Recuerdo la corona!' },
+    'boss:soul_devourer': { pt: 'Ainda tenho fome!', en: 'Still hungry!', es: '¡Aún tengo hambre!' },
+    'boss:bone_lord': { pt: 'De pé, soldados!', en: 'Rise, soldiers!', es: '¡En pie, soldados!' },
+    'boss:deep_demon': { pt: 'Ele me chama!', en: 'He calls to me!', es: '¡Me llama!' },
+    'boss:corrupted': { pt: 'Eu também tentei!', en: 'I tried too!', es: '¡Yo también lo intenté!' },
+    'boss:final_guardian': { pt: 'Meu filho, não!', en: 'My son, no!', es: '¡Hijo mío, no!' },
+    'boss:magma_titan': { pt: 'Ferva, montanha!', en: 'Boil, mountain!', es: '¡Hierve, montaña!' },
+    'boss:thorn_king': { pt: 'Raízes, prendam!', en: 'Roots, bind!', es: '¡Raíces, atrapen!' }
+};
+window.VOICE_BARKS = VOICE_BARKS;
+
+function _combatBark(who, line = who) {
+    return !!(VOICE_BARKS[line] && window.GameVoices?.bark(who, _scT(VOICE_BARKS[line])));
+}
+
+// Uma tentativa por inimigo. Se outra voz ocupar o canal, o próximo
+// adversário desse tipo ainda pode se anunciar nesta partida.
+function _firstThreat(e, p, who) {
+    if (e._threatCalled || p._heardThreats?.[who]) return;
+    e._threatCalled = true;
+    if (_combatBark(who)) {
+        if (!p._heardThreats) p._heardThreats = {};
+        p._heardThreats[who] = true;
+    }
+}
+
 // Patrulha do Véu. A mira prepara em vermelho e trava em dourado.
 // A simulação determina o traçado. O desenho e a esquiva leem o mesmo segmento.
 const VeilPatrol = {
@@ -34065,7 +34445,10 @@ const VeilPatrol = {
                 e.shootTimer = interval - this.aimTicks - 6;
                 return;
             }
-            if (e.shootTimer === interval - this.aimTicks + 1) _fxWarnSfx(e.x, e.y);
+            if (e.shootTimer === interval - this.aimTicks + 1) {
+                _fxWarnSfx(e.x, e.y);
+                if (e._patrol) _firstThreat(e, p, 'archer');
+            }
             e.angle = Math.atan2(dy, dx);
             e._aimX = dx / d;
             e._aimY = dy / d;
@@ -34386,6 +34769,9 @@ class Enemy extends Entity {
                 if (this._patrol) this.angle = Math.atan2(dy, dx);
                 this._meleeWindup = this._patrol ? VeilPatrol.windup : CONFIG.ENEMY_MELEE_WINDUP_FRAMES;
                 _fxWarnSfx(this.x, this.y);
+                if (this._patrol && !this._threatCalled && !p._heardThreats?.sentry && hasLineOfSight(m, this.x, this.y, p.x, p.y)) {
+                    _firstThreat(this, p, 'sentry');
+                }
             }
         }
     }
@@ -35732,7 +36118,10 @@ class ChargerEnemy extends Enemy {
                 this._rayMap = null;
                 this.trace(m);
                 this._chargeState = 'windup';
-                if (this._rayLength) RoyalOrders.hint();
+                if (this._rayLength) {
+                    RoyalOrders.hint();
+                    _firstThreat(this, p, 'courier');
+                }
                 _fxWarnSfx(this.x, this.y);
                 this._chargeT = CONFIG.CHARGER_WINDUP_FRAMES;
                 this.angle = Math.atan2(this._aimY, this._aimX);
@@ -37437,6 +37826,7 @@ class Boss extends Enemy {
         // base * multiplier, so it rises with each phase instead of the
         // phase-4/5 regression (they assigned the multiplier as an absolute).
         const _phaseThresholds = [1.0, CONFIG.BOSS_PHASE_2_THRESHOLD, CONFIG.BOSS_PHASE_3_THRESHOLD, 0.3, 0.2];
+        const previousPhase = this.phase;
         while (this.phase < phaseCount && hpRatio <= _phaseThresholds[this.phase]) {
             this.phase++;
             const _np = this.phase;
@@ -37480,6 +37870,10 @@ class Boss extends Enemy {
             this._phaseGuardFrames = 45;
             if(_np===2||_np===3){for(let i=0;i<bullets.length;i++){const b=bullets[i];if(b&&b.alive&&!b.isP&&(b.x-this.x)**2+(b.y-this.y)**2<28900)b.alive=false;}if(p&&p.alive){const pdx=p.x-this.x,pdy=p.y-this.y,pd=Math.hypot(pdx,pdy)||1;if(pd<85){const px=p.x+(pdx/pd)*(85-pd),py=p.y+(pdy/pd)*(85-pd);if(_entityClear(m,px,py,p.radius)){p.x=px;p.y=py;}}}ScreenEffects._addRing(this.x,this.y,'#e066ff',170,18,4,0);this._spawnVeilCrystal(m);}
             spawnParticles(this.x, this.y, '#55ffaa', 12, 4);
+        }
+
+        if (this.phase !== previousPhase && this._blueprint && !this._phaseSpoken) {
+            this._phaseSpoken = _combatBark('boss:' + this._blueprint.key);
         }
 
         // Boss abilities
@@ -41513,7 +41907,7 @@ class Player extends Entity {
     // was only right by coincidence and hid the field from every writer.
     get xpNeeded() { return this.lvl * CONFIG.XP_LEVEL_MULTIPLIER; }
 
-addSurge(n){if(!(n>0)||this.overdriveTimer>0)return;const _petSm=(typeof PetSystem!=='undefined'&&PetSystem.getSurgeMult)?PetSystem.getSurgeMult():1;this.veilSurge=Math.min(100,(this.veilSurge||0)+n*(this._surgeMult||1)*_petSm*(RunBoons.hasSynergy(this,'cacador')?1.25:1));if(this.veilSurge>=100){this.veilSurge=0;this.overdriveTimer=CONFIG.OVERDRIVE_FRAMES;this.overdrivesTriggered=(this.overdrivesTriggered||0)+1;spawnParticles(this.x,this.y,this.color,26,6);if(ScreenEffects.onOverdriveStart)ScreenEffects.onOverdriveStart(this.type);else{DamageNumbers.add(this.x,this.y-16,_L('hd.od'),'crit');ScreenEffects._addRing(this.x,this.y,this.color,110,18,4,0);ScreenEffects.triggerFlash(0.22,this.color,12);}if(SND.playOverdrive)SND.playOverdrive();else if(SND.playAchievement)SND.playAchievement();if(typeof PetSystem!=='undefined'&&PetSystem.onOverdriveStart)PetSystem.onOverdriveStart(this);}}
+addSurge(n){if(!(n>0)||this.overdriveTimer>0)return;const _petSm=(typeof PetSystem!=='undefined'&&PetSystem.getSurgeMult)?PetSystem.getSurgeMult():1;this.veilSurge=Math.min(100,(this.veilSurge||0)+n*(this._surgeMult||1)*_petSm*(RunBoons.hasSynergy(this,'cacador')?1.25:1));if(this.veilSurge>=100){this.veilSurge=0;this.overdriveTimer=CONFIG.OVERDRIVE_FRAMES;this.overdrivesTriggered=(this.overdrivesTriggered||0)+1;spawnParticles(this.x,this.y,this.color,26,6);if(ScreenEffects.onOverdriveStart)ScreenEffects.onOverdriveStart(this.type);else{DamageNumbers.add(this.x,this.y-16,_L('hd.od'),'crit');ScreenEffects._addRing(this.x,this.y,this.color,110,18,4,0);ScreenEffects.triggerFlash(0.22,this.color,12);}if(SND.playOverdrive)SND.playOverdrive();else if(SND.playAchievement)SND.playAchievement();_combatBark(this.type);if(typeof PetSystem!=='undefined'&&PetSystem.onOverdriveStart)PetSystem.onOverdriveStart(this);}}
 _staggerNearbyBoss(a){for(let i=0;i<entities.length;i++){const e=entities[i];if(e&&e.alive&&e.isB&&e.addStagger&&(e.x-this.x)**2+(e.y-this.y)**2<48400)e.addStagger(a);}}
 _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lvl*3;_losFoes(this.x,this.y,110,this,e=>e.takeDamage(d,m,this,true,true),m);ScreenEffects._addRing(this.x,this.y,'#ff8844',110,14,3,0);spawnParticles(this.x,this.y,'#ff8844',14,4);}
 
@@ -43005,6 +43399,10 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
         // Consome a janela: não há segundo aparo nem esquiva perfeita para o mesmo golpe, e não há dano.
         if(this.type === 'warrior' && this.parryWindow > 0 && a > 0) {
             this.parryWindow = 0;
+            if (!this._firstParry) {
+                this._firstParry = true;
+                _combatBark(this.type, 'parry');
+            }
             this.invincibleTimer = 15;
             this.furyStacks = Math.min(CONFIG.WARRIOR_FURY_MAX_STACKS, this.furyStacks + CONFIG.WARRIOR_PARRY_FURY);
             this.furyDecayTimer = CONFIG.WARRIOR_FURY_DECAY_FRAMES;
@@ -43211,11 +43609,22 @@ const NPCInteractionPanel = {
     _pageTag: '',
     _revealStart: 0,
     _revealDone: true,
-    _lastVoiceLen: 0,
+    _shown: 0,
+    _advanceSpeech(elapsed) {
+        const text = this.message;
+        const pace = (DIALOG_PACE[this._speaker] || DIALOG_PACE.narrator);
+        // A leitura da página é independente da reprodução da fala.
+        while (this._shown < text.length && elapsed >= this._nextLetter) {
+            const ch = text[this._shown++];
+            this._nextLetter += pace + _dialogPause(ch);
+        }
+        this._revealDone = this._shown === text.length;
+        return this._shown;
+    },
 
     _voiceFor(npc) {
         const k = npc && (npc.art || npc.npcType || npc.type);
-        if (k === 'guide') return 'seraphina';
+        if (k === 'guide' || k === 'trio') return 'seraphina';
         if (k === 'merchant') return 'dorian';
         if (k === 'oracle') return 'vael';
         if (k === 'eiran') return 'eiran';
@@ -43235,7 +43644,14 @@ const NPCInteractionPanel = {
         const rm = !!(window.GameSettings && GameSettings.reducedMotion);
         this._revealStart = performance.now();
         this._revealDone = rm || !message || !(npc && npc.isScene);
-        this._lastVoiceLen = 0;
+        this._sceneLayout = null;
+        this._speaker = this._voiceFor(npc);
+        this._shown = this._nextLetter = 0;
+        // Ao paginar mercadorias só muda a ficha. A saudação toca uma vez.
+        this._spoken = npc?.isScene ? message : npc?._line;
+        if (this._spoken && (npc?.type !== 'merchant' || !wasVisible))
+            GameVoices.say('npc', this._speaker, this._spoken);
+        else if (!this._spoken) GameVoices.stop('combat');
         // Escape/voltar sem escolha: cena com escolhas cancela sem recompensa (ver CanvasMenuNav.cancel)
         this.onCancel = (opts && typeof opts.onCancel === 'function') ? opts.onCancel : null;
         // F3: se o botão preselecionado ficou desabilitado (ex.: pré-requisito
@@ -43254,12 +43670,15 @@ const NPCInteractionPanel = {
 
     hide() {
         this.visible = false;
+        GameVoices.stop('npc');
+        this._spoken = '';
         if (document.body) document.body.classList.remove('npc-dialog-open');
         this.npc = null;
         this.message = '';
         this.buttons = [];
         this.note = '';
         this._pageTag = '';
+        this._sceneLayout = null;
         this._revealDone = true;
         this.onCancel = null;
     },
@@ -43309,22 +43728,23 @@ const NPCInteractionPanel = {
     _metrics(screenW) {
         const fsc = (typeof getFontScale === 'function' ? getFontScale() : 1) * (typeof _canvasFontBase === 'function' ? _canvasFontBase() : 1);
         const k = (typeof _hudLayout !== 'undefined' && _hudLayout && _hudLayout.k) ? _hudLayout.k : 1;
-        const divider = Math.round(NPC_PANEL_METRICS.divider * Math.max(1, fsc * 0.92));
+        const wide = this.npc?.isScene && screenW > height && height < 520 * k;
+        const divider = wide ? Math.min(46, Math.round(height * .14)) : Math.round(NPC_PANEL_METRICS.divider * Math.max(1, fsc * 0.92));
         return {
-            maxW: Math.min(Math.round(350 * k), screenW - 16),
+            maxW: Math.min(Math.round((wide ? 560 : 350) * k), screenW - 16),
             pad: Math.round(NPC_PANEL_METRICS.pad * Math.max(1, k * 0.95)),
-            pR: Math.round(18 * Math.max(0.95, fsc * 0.85)),
-            headBase: Math.round(NPC_PANEL_METRICS.headBase * Math.max(1, fsc * 0.92)),
+            pR: wide ? Math.floor(divider * .42) : Math.round(18 * Math.max(0.95, fsc * 0.85)),
+            headBase: wide ? Math.round(divider * .65) : Math.round(NPC_PANEL_METRICS.headBase * Math.max(1, fsc * 0.92)),
             divider,
             msgTop: divider + Math.round(10 * fsc),
-            msgSize: NPC_PANEL_METRICS.msgSize,
-            msgLH: Math.round(NPC_PANEL_METRICS.msgLH * fsc),
+            msgSize: wide ? Math.min(14, Math.floor(height * .064 / fsc)) : NPC_PANEL_METRICS.msgSize,
+            msgLH: wide ? Math.min(Math.round(18 * fsc), Math.round(height * .077)) : Math.round(NPC_PANEL_METRICS.msgLH * fsc),
             noteSize: NPC_PANEL_METRICS.noteSize,
             noteLH: Math.round(NPC_PANEL_METRICS.noteLH * fsc),
             btnSize: NPC_PANEL_METRICS.btnSize,
-            btnH: Math.round(NPC_PANEL_METRICS.btnH * Math.max(1, fsc * 0.92)),
+            btnH: wide ? Math.min(46, Math.round(height * .126)) : Math.round(NPC_PANEL_METRICS.btnH * Math.max(1, fsc * 0.92)),
             btnGap: Math.round(NPC_PANEL_METRICS.btnGap * Math.max(1, fsc * 0.85)),
-            bottomPad: Math.round(NPC_PANEL_METRICS.bottomPad * Math.max(1, fsc * 0.85)),
+            bottomPad: wide ? 8 : Math.round(NPC_PANEL_METRICS.bottomPad * Math.max(1, fsc * 0.85)),
             headSize: NPC_PANEL_METRICS.headSize,
             tagSize: NPC_PANEL_METRICS.tagSize,
             fsc,
@@ -43362,6 +43782,10 @@ const NPCInteractionPanel = {
     // caixa de dica (se houver) com 6 px de folga, botões com 8 px de folga.
     _geom(screenW) {
         const M = this._metrics(screenW);
+        // Uma cena mantém falas e opções fixas até show(). Medir apenas na
+        // troca de página, de tamanho de tela ou de escala de fonte.
+        const last = this._sceneLayout;
+        if (last && last.width === screenW && last.height === height && last.fsc === M.fsc && last.maxW === M.maxW) return last.geom;
         const panelW = M.maxW;
         const panelX = (screenW - panelW) / 2;
         const innerW = panelW - M.pad * 2;
@@ -43401,7 +43825,10 @@ const NPCInteractionPanel = {
         const panelH = btnRel + btnBlockH + M.bottomPad;
         // Com o HUD DOM oculto durante o diálogo (body.npc-dialog-open), centraliza
         // verticalmente o painel com margens seguras em 360x800 e desktop.
-        const panelY = Math.max(topMargin, Math.min(hh - panelH - bottomMargin, Math.round((hh - panelH) / 2)));
+        const arch = this.npc?.isScene && hh >= screenW && hh - panelH >= 178
+            ? Math.floor(Math.min(192, panelW * .52, hh - panelH - 64)) : 0;
+        const panelY = this.npc?.isScene ? Math.max(4, Math.round((hh - panelH + arch) / 2))
+            : Math.max(topMargin, Math.min(hh - panelH - bottomMargin, Math.round((hh - panelH) / 2)));
         const btnY = panelY + btnRel;
         const cols = this._btnLayout(panelX, panelW, M);
         if (this.stacked) {
@@ -43409,12 +43836,44 @@ const NPCInteractionPanel = {
         } else {
             for (let i = 0; i < cols.length; i++) cols[i].y = btnY;
         }
-        return {
-            panelX, panelY, panelW, panelH, innerW,
+        const geom = {
+            panelX, panelY, panelW, panelH, innerW, arch,
             msgLines, noteLines, noteY: panelY + noteRel, noteBoxH,
             btnY, btnH: M.btnH,
             cols,
         };
+        if (this.npc?.isScene) this._sceneLayout = { width: screenW, height, fsc: M.fsc, maxW: M.maxW, geom };
+        return geom;
+    },
+
+    _portraitArch(ctx, img, cx, y, size) {
+        const r = size / 2;
+        ctx.save();
+        ctx.translate(cx, y);
+        ctx.beginPath();
+        ctx.moveTo(-r, 3);
+        ctx.arc(0, -r, r, Math.PI, 2 * Math.PI);
+        ctx.lineTo(r, 3);
+        ctx.fillStyle = '#100c1c';
+        ctx.fill();
+        ctx.lineWidth = 10;
+        ctx.strokeStyle = '#34263a';
+        ctx.stroke();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#cca563';
+        ctx.stroke();
+        ctx.clip();
+        ctx.imageSmoothingEnabled = true;
+        _drawCoverImg(ctx, img, -r, -size, size, size, 0.18);
+        ctx.restore();
+        ctx.save();
+        ctx.translate(cx, y - size);
+        ctx.rotate(Math.PI / 4);
+        ctx.fillStyle = '#ecc881';
+        ctx.fillRect(-7, -7, 14, 14);
+        ctx.fillStyle = this.npc.color;
+        ctx.fillRect(-5, -5, 10, 10);
+        ctx.restore();
     },
 
     showFeedback(msg) {
@@ -43448,6 +43907,8 @@ const NPCInteractionPanel = {
         ctx.save();
         ctx.fillStyle = 'rgba(6, 4, 14, 0.68)';
         ctx.fillRect(0, 0, screenW, screenH);
+        const portrait = g.arch && _getNpcPortrait(this.npc);
+        if (portrait) this._portraitArch(ctx, portrait, screenW / 2, panelY, g.arch);
         _kCanvasFrame(ctx, panelX, panelY, panelW, panelH, 10,
             'rgba(16,12,26,0.96)', '#c9a24a',
             (this.npc && this.npc.color) || '#b878ff', true);
@@ -43464,7 +43925,7 @@ const NPCInteractionPanel = {
         // Retrato do falante: busto ilustrado com halo sutil ou sprite pixel art
         const pR = M.pR;
         const portraitX = panelX + pad + pR, portraitY = panelY + Math.round(M.divider / 2);
-        if (this.npc) {
+        if (this.npc && !portrait) {
             const pImg = _getNpcPortrait(this.npc);
             const npcArt = this.npc.art || this.npc.type;
             const sp = (!pImg && npcArt && typeof WorldSprites !== 'undefined' && typeof WorldSprites.npc === 'function')
@@ -43506,20 +43967,46 @@ const NPCInteractionPanel = {
 
         // Nome do NPC no cabeçalho
         const npcName = this.npc ? this.npc.displayName : 'NPC';
-        const nameX = this.npc ? panelX + pad + pR * 2 + 8 : panelX + pad;
-        const nameW = Math.max(20, innerW - (this.npc ? pR * 2 + 8 : 0));
+        const nameX = this.npc && !portrait ? panelX + pad + pR * 2 + 8 : panelX + pad;
+        const nameW = Math.max(20, innerW - (this.npc && !portrait ? pR * 2 + 8 : 0));
         ctx.fillStyle = (this.npc && this.npc.nameColor) ? this.npc.nameColor : '#ffe08a';
         ctx.textAlign = 'left';
-        const nameShown = _npcFitText(ctx, npcName, rightTag ? nameW - fbW - 8 : nameW, M.headSize, true);
-        ctx.fillText(nameShown, nameX, panelY + M.headBase);
+        const voice = this._spoken && GameVoices.volume() > 0;
+        const side = (rightTag ? fbW + 8 : 0) + (voice ? 32 : 0);
+        const headRoom = nameW - (portrait ? 2 : 1) * side;
+        const nameShown = _npcFitText(ctx, npcName, headRoom, M.headSize, true);
+        if (portrait) ctx.textAlign = 'center';
+        ctx.fillText(nameShown, portrait ? screenW / 2 : nameX, panelY + M.headBase);
 
         if (rightTag) {
             ctx.globalAlpha = hasFb ? Math.min(1, this.feedbackTimer / 20) : 0.72;
             ctx.fillStyle = hasFb ? '#33ff88' : '#c4b5fd';
             ctx.textAlign = 'right';
             const fb = _npcFitText(ctx, rightTag, fbW + 2, M.tagSize, true);
-            ctx.fillText(fb, panelX + panelW - pad, panelY + M.headBase);
+            ctx.fillText(fb, panelX + panelW - pad - (voice ? 32 : 0), panelY + M.headBase);
             ctx.globalAlpha = 1;
+        }
+
+        if (voice) {
+            ctx.save();
+            ctx.translate(panelX + panelW - pad - 10, portraitY);
+            const live = GameVoices.current?.owner === 'npc';
+            ctx.fillStyle = live ? '#ffdc88' : '#d2bce9';
+            ctx.strokeStyle = ctx.fillStyle;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-10, -3); ctx.lineTo(-6, -3); ctx.lineTo(-1, -8);
+            ctx.lineTo(-1, 8); ctx.lineTo(-6, 3); ctx.lineTo(-10, 3);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(-1, 0, 6, -0.72, 0.72);
+            ctx.stroke();
+            if (live) {
+                ctx.beginPath();
+                ctx.arc(-1, 0, 11, -0.8, 0.8);
+                ctx.stroke();
+            }
+            ctx.restore();
         }
 
         // Divisor
@@ -43536,18 +44023,7 @@ const NPCInteractionPanel = {
         ctx.textAlign = 'left';
         let budget = Infinity;
         if (!this._revealDone) {
-            const totalChars = String(this.message || '').length;
-            const elapsed = Math.max(0, performance.now() - (this._revealStart || 0));
-            const shown = Math.min(totalChars, Math.floor(elapsed / 18) + 2);
-            if (shown >= totalChars) {
-                this._revealDone = true;
-            } else {
-                budget = shown;
-                if (shown - this._lastVoiceLen >= 5) {
-                    this._lastVoiceLen = shown;
-                    if (window.SND && SND.playCinemaVoice) SND.playCinemaVoice(this._voiceFor(this.npc));
-                }
-            }
+            budget = this._advanceSpeech(Math.max(0, performance.now() - this._revealStart));
         }
         let rem = budget;
         g.msgLines.forEach((ln, i) => {
@@ -44322,6 +44798,17 @@ const NPCSystem = {
         const screenW = width || 800;
         // Mesma geometria do desenho (_geom), inclusive a altura da fala e da dica
         const g = NPCInteractionPanel._geom(screenW);
+        const M = NPCInteractionPanel._metrics(screenW);
+        if (NPCInteractionPanel._spoken && GameVoices.volume() &&
+            Math.abs(tx - (g.panelX + g.panelW - M.pad - 10)) <= 23 &&
+            Math.abs(ty - (g.panelY + M.divider / 2)) <= 22) {
+            GameVoices.say('npc', NPCInteractionPanel._speaker, NPCInteractionPanel._spoken);
+            return true;
+        }
+        if (!NPCInteractionPanel._revealDone && tx >= g.panelX && tx <= g.panelX + g.panelW && ty >= g.panelY && ty < g.btnY) {
+            NPCInteractionPanel._revealDone = true;
+            return true;
+        }
         const idx = NPCInteractionPanel.hitTest(tx, ty, g);
         if (idx >= 0 && NPCInteractionPanel.buttons[idx]) {
             NPCInteractionPanel.buttons[idx].action();
@@ -44423,190 +44910,197 @@ function _scPseudo(who) {
     const s = SCENE_SPEAKERS[who] || {};
     return { displayName: _scName(who), nameColor: s.nameColor || '#fff', color: s.color || '#fff', indicator: s.indicator || '?', isScene: true, npcType: s.npcType || 'guide', art: s.art || s.npcType || 'guide' };
 }
+// A fala alternativa só vale após concluir a escolha na mesma jornada.
+const SCENE_REPLIES = {
+    'floor.3': { after: 'floor.1', choice: 'why', text: { pt: 'Lembra dos passos que me trouxeram de volta? Pararam aqui. Beliche catorze.', en: 'Remember those footsteps that brought me back? They stopped here. Bunk fourteen.', es: '¿Recuerdas los pasos que me trajeron de vuelta? Pararon aquí. Litera catorce.' } },
+    'floor.5': { after: 'floor.2', choice: 'shop', text: { pt: 'Três compras e ainda de olho no prato do menino? Já avisei que tem dono.', en: 'Three purchases and still eyeing the boy’s plate? I told you it’s taken.', es: '¿Tres compras y aún miras el plato del niño? Te dije que ya tiene dueño.' } },
+    'floor.8': { after: 'floor.5', choice: 'drawing', at: 1, text: { pt: 'Aquele desenho que mostrei no mercado. Pode conferir. O raio continua torto.', en: 'That drawing I showed you at the market. Go on, check. The ray is still crooked.', es: 'El dibujo que te enseñé en el mercado. Puedes comprobarlo. El rayo sigue torcido.' } },
+    'floor.10': { after: 'floor.8', choice: 'unique', text: { pt: 'Você lembra de ser meu pai? Então talvez lembre da nossa música.', en: 'You remember being my father? Then maybe you remember our song.', es: '¿Recuerdas cómo era ser mi padre? Quizá recuerdes nuestra canción.' } }
+};
 const FLOOR_SCENES = [
 { id: 'floor.1', floor: 1, canon: 'B10', npc: 'seraphina', trigger: 'npc', object: null, objectLabel: { pt: 'Muralhas', en: 'Walls', es: 'Murallas' },
   pages: [
-    { who: 'seraphina', text: { pt: 'Você não devia ter descido.', en: 'You should not have come down.', es: 'No deberías haber bajado.' } },
-    { who: 'seraphina', text: { pt: 'Não é ameaça. É aviso. Todo mundo que desce acha que sabe o que procura. Ninguém sabe.', en: 'It is not a threat. It is a warning. Everyone who descends thinks they know what they seek. Nobody knows.', es: 'No es una amenaza. Es un aviso. Todos los que descienden creen saber qué buscan. Nadie lo sabe.' } },
-    { who: 'seraphina', text: { pt: 'Eu sou Seraphina. Fui capitã da guarda de Krevathorn. Agora sou guia. Não é muito diferente — em ambos os casos, eu não consigo salvar todo mundo.', en: 'I am Seraphina. I was captain of the guard of Krevathorn. Now I am a guide. Not much different — in both cases, I cannot save everyone.', es: 'Soy Seraphina. Fui capitana de la guardia de Krevathorn. Ahora soy guía. No es muy diferente: en ambos casos, no puedo salvar a todos.' } },
-    { who: 'seraphina', text: { pt: 'Se ouvir uma menina chamando pelo pai, procure um sino. Ela amarrou fitas vermelhas nos quatro. Eu mesma cortei o pano.', en: 'If you hear a girl calling for her father, look for a bell. She tied red ribbons to all four. I cut the cloth myself.', es: 'Si oyes a una niña llamar a su padre, busca una campana. Ató cintas rojas a las cuatro. Yo misma corté la tela.' } },
-    { who: 'seraphina', text: { pt: 'Regra um: não desça mais do que o necessário. Cada andar te custa uma lembrança. Você não sente agora. Vai sentir no fundo.', en: 'Rule one: do not descend farther than needed. Every floor costs you a memory. You do not feel it now. You will feel it at the bottom.', es: 'Regla uno: no desciendas más de lo necesario. Cada nivel te cuesta un recuerdo. No lo sientes ahora. Lo sentirás en el fondo.' } },
-    { who: 'seraphina', text: { pt: 'Regra dois: não confie no mercador. Regra três: não confie no oráculo. Regra quatro: não confie em mim.', en: 'Rule two: do not trust the merchant. Rule three: do not trust the oracle. Rule four: do not trust me.', es: 'Regla dos: no confíes en el mercader. Regla tres: no confíes en el oráculo. Regla cuatro: no confíes en mí.' } }
+    { who: 'seraphina', text: { pt: 'Devagar. Tem um fio preso na sua bota.', en: 'Easy. There’s a thread caught on your boot.', es: 'Despacio. Tienes un hilo en la bota.' } },
+    { who: 'seraphina', text: { pt: 'Vermelho. Isso aqui era a barra da minha capa.', en: 'Red. That used to be the hem of my cloak.', es: 'Rojo. Era el dobladillo de mi capa.' } },
+    { who: 'seraphina', text: { pt: 'Seraphina. Eu comandava a guarda. Hoje sou guia de quem se perde por aqui.', en: 'Seraphina. I used to command the guard. These days I guide people who lose their way down here.', es: 'Seraphina. Antes mandaba la guardia. Ahora guío a quienes se pierden por aquí.' } },
+    { who: 'seraphina', text: { pt: 'Uma menina veio procurar o pai. Cortei quatro fitas pra ela marcar os sinos da torre.', en: 'A girl came looking for her father. I cut her four ribbons to mark the tower bells.', es: 'Una niña vino a buscar a su padre. Le corté cuatro cintas para marcar las campanas de la torre.' } },
+    { who: 'seraphina', text: { pt: 'Use a esquiva junto de um sino. A guarda fica imóvel por um instante. E dá pra ouvir a menina.', en: 'Dodge by a bell. The guards freeze for a moment. You can hear the girl, too.', es: 'Esquiva junto a una campana. La guardia se queda inmóvil un instante. Y se oye a la niña.' } },
+    { who: 'seraphina', text: { pt: 'Eu ia perguntar o nome dela. Acho que perguntei. É assim que o Véu começa.', en: 'I meant to ask her name. I think I did. That’s how the Veil starts.', es: 'Iba a preguntarle su nombre. Creo que lo hice. Así empieza el Velo.' } }
   ],
   choices: [
-    { id: 'why', label: { pt: 'Por que você desceu?', en: 'Why did you descend?', es: '¿Por qué descendiste?' }, pages: [
-      { who: 'seraphina', text: { pt: 'Eu subi uma vez. Vi o sol, ou o que faz o papel dele hoje em dia.', en: 'I went up once. I saw the sun, or whatever plays its role today.', es: 'Subí una vez. Vi el sol, o lo que hace su papel hoy en día.' } },
-      { who: 'seraphina', text: { pt: 'Voltei porque alguém precisava lembrar os viajantes de que o caminho de volta existe. Não é heroicidade. É culpa. É a mesma coisa, no fim.', en: 'I came back because someone had to remind travelers that the way back exists. It is not heroism. It is guilt. It is the same thing in the end.', es: 'Volví porque alguien debía recordar a los viajeros que el camino de vuelta existe. No es heroísmo. Es culpa. Es lo mismo al final.' } }
+    { id: 'why', label: { pt: 'Por que você voltou?', en: 'Why come back?', es: '¿Por qué volviste?' }, pages: [
+      { who: 'seraphina', text: { pt: 'Cheguei lá em cima uma vez. O sol doeu tanto que precisei fechar os olhos.', en: 'I made it out once. The sunlight hurt so much I had to shut my eyes.', es: 'Una vez llegué arriba. El sol me dolió tanto que tuve que cerrar los ojos.' } },
+      { who: 'seraphina', text: { pt: 'Aí ouvi passos de volta pra cá. Quando abri os olhos, eram os meus.', en: 'Then I heard footsteps heading back down. When I opened my eyes, they were mine.', es: 'Entonces oí pasos que volvían a bajar. Cuando abrí los ojos, eran los míos.' } }
     ] },
     { id: 'veil', label: { pt: 'O que é o Véu?', en: 'What is the Veil?', es: '¿Qué es el Velo?' }, pages: [
-      { who: 'seraphina', text: { pt: 'O Véu é o que sobrou de Krevathorn quando o rei esqueceu.', en: 'The Veil is what remains of Krevathorn once the king forgot.', es: 'El Velo es lo que quedó de Krevathorn cuando el rey olvidó.' } },
-      { who: 'seraphina', text: { pt: 'Ele não é uma pessoa. É um sentimento. O medo do esquecimento, com fome. Ele devora lembranças. Não vidas. A diferença é sutil. Você vai entender quando chegar no fundo.', en: 'It is not a person. It is a feeling. The fear of forgetting, with hunger. It devours memories. Not lives. The difference is subtle. You will understand at the bottom.', es: 'No es una persona. Es un sentimiento. El miedo al olvido, con hambre. Devora recuerdos. No vidas. La diferencia es sutil. Lo entenderás en el fondo.' } }
+      { who: 'seraphina', text: { pt: 'Estenda a mão. Você lembra de quem segurou nela pela primeira vez?', en: 'Hold out your hand. Do you remember the first person who held it?', es: 'Dame la mano. ¿Recuerdas quién te la tomó por primera vez?' } },
+      { who: 'seraphina', text: { pt: 'O Véu come essa lembrança. Deixa a mão, o calor… e um espaço onde cabia alguém.', en: 'The Veil eats that memory. Leaves the hand, the warmth… and a space where someone used to be.', es: 'El Velo se come ese recuerdo. Deja la mano, el calor… y un hueco donde antes había alguien.' } }
     ] },
-    { id: 'descend', label: { pt: 'Vou descer. (+30)', en: 'I will descend. (+30)', es: 'Descenderé. (+30)' }, reward: { coins: 30 }, endText: { pt: 'Então desça. Sem olhar para trás. E, se chegar ao fundo, lembre o que eu disse.', en: 'Then descend. Without looking back. And if you reach the bottom, remember what I said.', es: 'Entonces desciende. Sin mirar atrás. Y si llegas al fondo, recuerda lo que dije.' } }
+    { id: 'descend', label: { pt: 'Vou descer. (+30 moedas)', en: 'I’ll go on. (+30 coins)', es: 'Voy a bajar. (+30 monedas)' }, reward: { coins: 30 }, endText: { pt: 'Leve meu soldo. Se achar a menina, diga que eu ainda guardo um pedaço da fita.', en: 'Take my wages. If you find the girl, tell her I still have a piece of ribbon.', es: 'Llévate mi paga. Si encuentras a la niña, dile que aún guardo un trozo de cinta.' } }
   ] },
 { id: 'floor.2', floor: 2, canon: 'B9', npc: 'dorian', trigger: 'npc', object: null, objectLabel: { pt: 'Trovão de moedas', en: 'Coins', es: 'Monedas' },
   pages: [
-    { who: 'dorian', text: { pt: 'Não toque nas mercadorias. Elas custam.', en: 'Do not touch the goods. They cost.', es: 'No toques las mercancías. Cuestan.' } },
-    { who: 'dorian', text: { pt: 'Ah. Um cliente. Sentar. Eu tenho o que você precisa. Provavelmente. Eu tenho o que todo mundo precisa — só não é o que todo mundo pede.', en: 'Ah. A customer. Sit. I have what you need. Probably. I have what everyone needs — it is just not what everyone asks for.', es: 'Ah. Un cliente. Siéntate. Tengo lo que necesitas. Probablemente. Tengo lo que todos necesitan; solo que no es lo que todos piden.' } },
-    { who: 'dorian', text: { pt: 'Meu nome é Dorian. Fui tesoureiro do reino. Agora sou mercador. Não é muito diferente — em ambos os casos, eu vendo o que sobra.', en: 'My name is Dorian. I was treasurer of the kingdom. Now I am a merchant. Not much different — in both cases, I sell what is left over.', es: 'Me llamo Dorian. Fui tesorero del reino. Ahora soy mercader. No es muy diferente: en ambos casos, vendo lo que sobra.' } },
-    { who: 'dorian', text: { pt: 'Olha essa arma. Foi feita por Halvard, o ferreiro real. Ele fez para o rei. O rei não usou. O rei usou outra coisa.', en: 'Look at this weapon. It was forged by Halvard, the royal smith. He made it for the king. The king never used it. The king used something else.', es: 'Mira esta arma. La forjó Halvard, el herrero real. La hizo para el rey. El rey nunca la usó. El rey usó otra cosa.' } },
-    { who: 'dorian', text: { pt: 'Não pergunta o que é. Compra. Ou não compra. Tanto faz. O ouro não vale nada aqui. Só a memória vale. E a sua é a única que não está à venda.', en: 'Do not ask what it is. Buy. Or do not buy. Either way. Gold is worth nothing here. Only memory is worth anything. And yours is the only one not for sale.', es: 'No preguntes qué es. Compra. O no compres. Da igual. El oro no vale nada aquí. Solo la memoria vale. Y la tuya es la única que no está a la venta.' } }
+    { who: 'dorian', text: { pt: 'Cuidado com o prato. É a última peça do serviço real.', en: 'Mind the plate. Last piece of the royal dinner service.', es: 'Cuidado con el plato. Es el último de la vajilla real.' } },
+    { who: 'dorian', text: { pt: 'Se quebrar, custa dez moedas. Inteiro? Duas. Gosto de incentivar o cuidado.', en: 'Break it and it’s ten coins. In one piece? Two. I like to encourage care.', es: 'Si lo rompes, diez monedas. ¿Entero? Dos. Me gusta fomentar la prudencia.' } },
+    { who: 'dorian', text: { pt: 'Dorian, ex-tesoureiro da coroa. Ainda tenho as contas do último baile.', en: 'Dorian, former treasurer to the crown. I still have the accounts for the last ball.', es: 'Dorian, extesorero de la corona. Aún tengo las cuentas del último baile.' } },
+    { who: 'dorian', text: { pt: 'Três lanternas por mesa. O mestre acendia uma a cada tempo da valsa. Até a criadagem sabia dançar.', en: 'Three lanterns per table. The master lit one on each beat of the waltz. Even the servants knew the steps.', es: 'Tres faroles por mesa. El maestro encendía uno a cada tiempo del vals. Hasta el servicio sabía bailar.' } },
+    { who: 'dorian', text: { pt: 'Aqui embaixo, a última despesa. Minha assinatura. O rei mandou deixar o valor em branco.', en: 'Down here, the last expense. My signature. The king told me to leave the amount blank.', es: 'Aquí abajo, el último gasto. Mi firma. El rey me pidió que dejara el importe en blanco.' } }
   ],
   choices: [
-    { id: 'other', label: { pt: 'O que é “outra coisa”?', en: 'What is “something else”?', es: '¿Qué es “otra cosa”?' }, pages: [
-      { who: 'dorian', text: { pt: 'Pergunta ao oráculo. Ele viu. Eu só assinei os documentos. É diferente.', en: 'Ask the oracle. He saw. I only signed the papers. That is different.', es: 'Pregúntale al oráculo. Él vio. Yo solo firmé los documentos. Es diferente.' } },
-      { who: 'dorian', text: { pt: 'Não é.', en: 'It is not.', es: 'No lo es.' } }
+    { id: 'other', label: { pt: 'O que o rei comprou?', en: 'What did the king buy?', es: '¿Qué compró el rey?' }, pages: [
+      { who: 'dorian', text: { pt: 'Uma noite a mais pro príncipe Eiran. O rei queria todas as noites que pudesse comprar.', en: 'One more night for Prince Eiran. The king wanted every night he could buy.', es: 'Una noche más para el príncipe Eiran. El rey quería todas las noches que pudiera comprar.' } },
+      { who: 'dorian', text: { pt: 'Eu fiz as contas. Krevathorn inteira mal cobria os juros.', en: 'I did the sums. All of Krevathorn barely covered the interest.', es: 'Hice las cuentas. Todo Krevathorn apenas cubría los intereses.' } }
     ] },
     { id: 'regret', label: { pt: 'Você se arrepende?', en: 'Do you regret it?', es: '¿Te arrepientes?' }, pages: [
-      { who: 'dorian', text: { pt: 'Todo dia. Mas arrependimento não paga dívida. Eu assinei o pacto. Eu sabia o preço.', en: 'Every day. But regret pays no debts. I signed the pact. I knew the price.', es: 'Cada día. Pero el arrepentimiento no paga deudas. Firmé el pacto. Sabía el precio.' } },
-      { who: 'dorian', text: { pt: 'Eu faria de novo. Se o rei me pedisse. Se o filho dele estivesse morrendo. Eu faria de novo. Isso me torna culpado ou leal? Ainda não decidi.', en: 'I would do it again. If the king asked. If his son were dying. I would do it again. Does that make me guilty or loyal? I have not decided.', es: 'Lo haría de nuevo. Si el rey me lo pidiera. Si su hijo estuviera muriendo. Lo haría de nuevo. ¿Me hace culpable o leal? Aún no lo decido.' } }
+      { who: 'dorian', text: { pt: 'De assinar o pacto? Dê a pena pra mim. Eu assinaria de novo.', en: 'Of signing the pact? Hand me the quill. I’d sign again.', es: '¿De firmar el pacto? Dame la pluma. Volvería a firmar.' } },
+      { who: 'dorian', text: { pt: 'Só queria ter explicado ao menino por que o pai não ia voltar pro jantar.', en: 'I do wish I’d told the boy why his father wouldn’t be home for supper.', es: 'Solo quisiera haberle explicado al niño por qué su padre no volvería a cenar.' } }
     ] },
-    { id: 'shop', label: { pt: 'Vamos às compras.', en: 'Let us shop.', es: 'Vamos a comprar.' }, endText: { pt: 'Compre então. Com cuidado: o ouro aqui lembra de quem o usou.', en: 'Then buy. Carefully: gold here remembers who used it.', es: 'Compra entonces. Con cuidado: el oro aquí recuerda quién lo usó.' } }
+    { id: 'shop', label: { pt: 'Quanto vale o prato inteiro?', en: 'How much for the whole plate?', es: '¿Cuánto vale el plato entero?' }, endText: { pt: 'Duas moedas, como eu disse. Mas acabei de vender. Para mim. É que era o prato do menino.', en: 'Two coins, as I said. But I just sold it. To myself. It was the boy’s plate, you see.', es: 'Dos monedas, como dije. Pero lo acabo de vender. A mí mismo. Es que era el plato del niño.' } }
   ] },
 { id: 'floor.3', floor: 3, canon: 'B8', npc: 'seraphina', trigger: 'object', object: 'bunk', objectLabel: { pt: 'Beliche 14', en: 'Bunk 14', es: 'Litera 14' },
   pages: [
-    { who: 'seraphina', text: { pt: 'Esse era o meu.', en: 'That was mine.', es: 'Esa era la mía.' } },
-    { who: 'seraphina', text: { pt: 'Beliche 14. Dormia aqui. Sonhava que era a melhor espada do reino. Era. Mas o rei não precisava de uma espada — precisava de alguém que o convencesse a não fazer o que ele fez.', en: 'Bunk 14. I slept here. I dreamed I was the finest blade in the kingdom. I was. But the king did not need a blade — he needed someone to talk him out of doing what he did.', es: 'Litera 14. Dormía aquí. Soñaba que era la mejor espada del reino. Lo era. Pero el rey no necesitaba una espada: necesitaba a alguien que lo convenciera de no hacer lo que hizo.' } },
-    { who: 'seraphina', text: { pt: 'Eu não fui essa pessoa. Fui a espada.', en: 'I was not that person. I was the blade.', es: 'Yo no fui esa persona. Fui la espada.' } },
-    { who: 'seraphina', text: { pt: 'Você quer treinar? Eu ensino. É a única coisa que eu sei fazer. Não é pedido. É oferta. Você vai precisar.', en: 'Do you want to train? I can teach. It is the only thing I know how to do. It is not a request. It is an offer. You will need it.', es: '¿Quieres entrenar? Te enseño. Es lo único que sé hacer. No es un favor. Es una oferta. La necesitarás.' } }
+    { who: 'seraphina', text: { pt: 'Beliche catorze. Cuidado com a tábua solta.', en: 'Bunk fourteen. Mind the loose board.', es: 'Litera catorce. Cuidado con la tabla suelta.' } },
+    { who: 'seraphina', text: { pt: 'Era o meu. Guardei aqui cada ordem que recebi do rei. Cada uma que obedeci.', en: 'It was mine. I kept every order the king gave me here. Every one I obeyed.', es: 'Era la mía. Aquí guardaba cada orden del rey. Cada una que obedecí.' } },
+    { who: 'seraphina', text: { pt: 'Fui a melhor espada de Krevathorn. Na hora de dizer “não”, a voz falhou.', en: 'I was the finest blade in Krevathorn. When it came time to say “no”, my voice failed.', es: 'Fui la mejor espada de Krevathorn. A la hora de decir «no», me falló la voz.' } },
+    { who: 'seraphina', text: { pt: 'Os mensageiros ainda levam essas ordens. Quer saber como virar o jogo?', en: 'The couriers still carry those orders. Want to know how to turn the tables?', es: 'Los mensajeros aún llevan esas órdenes. ¿Quieres saber cómo darles la vuelta?' } }
   ],
   choices: [
-    { id: 'train', label: { pt: 'Treinar esquiva. (+25 moedas)', en: 'Train dodging. (+25 coins)', es: 'Entrenar esquiva. (+25 monedas)' }, reward: { coins: 25 }, endText: { pt: 'Bom. Esquive quando a lâmina já passou por você. Não antes. O medo chega antes do corte, a esquiva não.', en: 'Good. Dodge as the blade passes you. Not before. Fear comes before the cut, dodging does not.', es: 'Bien. Esquiva cuando la hoja ya pasó junto a ti. No antes. El miedo llega antes que el corte, la esquiva no.' } },
+    { id: 'train', label: { pt: 'Como desvio a carga? (+25 moedas)', en: 'How do I turn a charge? (+25 coins)', es: '¿Cómo desvío la carga? (+25 monedas)' }, reward: { coins: 25 }, endText: { pt: 'Espere a faixa ficar dourada. Cruze a faixa com a esquiva e o mensageiro vai atropelar a própria tropa. Aposto 25 moedas em você.', en: 'Wait for the lane to turn gold. Dodge across it and the courier will run down his own troops. My 25 coins are on you.', es: 'Espera a que la franja se vuelva dorada. Esquiva a través de ella y el mensajero arrollará a su tropa. Apuesto 25 monedas por ti.' } },
     { id: 'with', label: { pt: 'Quem estava com você?', en: 'Who was with you?', es: '¿Quién estaba contigo?' }, pages: [
-      { who: 'seraphina', text: { pt: 'Os melhores. Halvard, que fez a espada do rei. Vael, que viu o pacto antes de acontecer. Dorian, que calculou o preço. E eu, que segurei a porta enquanto o rei descia.', en: 'The best. Halvard, who forged the king’s sword. Vael, who saw the pact before it happened. Dorian, who priced it. And I, who held the door while the king went down.', es: 'Los mejores. Halvard, que forjó la espada del rey. Vael, que vio el pacto antes de que ocurriera. Dorian, que calculó el precio. Y yo, que sostuve la puerta mientras el rey descendía.' } },
-      { who: 'seraphina', text: { pt: 'Todos morreram. Menos nós quatro. Às vezes acho que o Véu nos manteve vivos de propósito — para ver o que a gente faria com a culpa.', en: 'They all died. Except the four of us. Sometimes I think the Veil kept us alive on purpose — to see what we would do with the guilt.', es: 'Todos murieron. Menos nosotros cuatro. A veces creo que el Velo nos mantuvo vivos a propósito, para ver qué haríamos con la culpa.' } }
+      { who: 'seraphina', text: { pt: 'Halvard forjou a espada. Vael viu o pacto. Dorian fez as contas. E eu segurei a porta pro rei passar.', en: 'Halvard forged the blade. Vael foresaw the pact. Dorian did the sums. I held the door for the king.', es: 'Halvard forjó la espada. Vael vio el pacto. Dorian hizo las cuentas. Yo le sostuve la puerta al rey.' } },
+      { who: 'seraphina', text: { pt: 'Eu tinha a chave no bolso. Bastava uma volta.', en: 'I had the key in my pocket. One turn would have done it.', es: 'Tenía la llave en el bolsillo. Bastaba con girarla.' } }
     ] },
-    { id: 'no', label: { pt: 'Não, obrigado.', en: 'No, thank you.', es: 'No, gracias.' }, endText: { pt: 'Então desça. E passe longe do mercador. Ele sabe mais do que vende.', en: 'Then descend. And keep away from the merchant. He knows more than he sells.', es: 'Entonces desciende. Y aléjate del mercader. Sabe más de lo que vende.' } }
+    { id: 'no', label: { pt: 'Já sei como.', en: 'I know how.', es: 'Ya sé cómo.' }, endText: { pt: 'Então você já fez mais do que eu. Desobedeceu.', en: 'Then you’ve done more than I did. You disobeyed.', es: 'Entonces ya hiciste más que yo. Desobedeciste.' } }
   ] },
 { id: 'floor.4', floor: 4, canon: 'B7', npc: 'vael', trigger: 'object', object: 'library', objectLabel: { pt: 'Biblioteca', en: 'Library', es: 'Biblioteca' },
   pages: [
-    { who: 'vael', text: { pt: 'Você ouviu. Não precisa fingir que não.', en: 'You listened. No need to pretend otherwise.', es: 'Escuchaste. No necesitas fingir que no.' } },
-    { who: 'vael', text: { pt: 'Meu nome é Vael. Fui oráculo da corte. Agora sou oráculo do abismo. Não é muito diferente — em ambos os casos, eu vejo o que ninguém quer ver e ninguém me escuta.', en: 'My name is Vael. I was oracle of the court. Now I am oracle of the abyss. Not much different — in both cases, I see what nobody wants to see and nobody listens.', es: 'Me llamo Vael. Fui oráculo de la corte. Ahora soy oráculo del abismo. No es muy diferente: en ambos casos, veo lo que nadie quiere ver y nadie me escucha.' } },
-    { who: 'vael', text: { pt: 'Eu li esses livros todos. Antes do pacto. Antes do Véu. Eu sabia o que o rei ia fazer. Eu tinha o livro na mão. E não o impedi.', en: 'I read all these books. Before the pact. Before the Veil. I knew what the king would do. I had the book in hand. And I did not stop him.', es: 'Leí todos estos libros. Antes del pacto. Antes del Velo. Sabía lo que el rey iba a hacer. Tenía el libro en la mano. Y no lo impedí.' } },
-    { who: 'vael', text: { pt: 'Não me pergunte por quê. Eu ainda não sei a resposta. Talvez eu quisesse ver o que ia acontecer. Talvez eu tenha tido medo. Talvez eu seja só um covarde com olhos a mais.', en: 'Do not ask me why. I still do not know the answer. Maybe I wanted to see what would happen. Maybe I was afraid. Maybe I am only a coward with too many eyes.', es: 'No me preguntes por qué. Aún no sé la respuesta. Tal vez quise ver lo que iba a pasar. Tal vez tuve miedo. Tal vez solo soy un cobarde con ojos de más.' } },
-    { who: 'vael', text: { pt: 'Você é a Chave. Não porque é especial — porque é a primeira que realmente ouve. Eu não preciso te explicar a profecia. Eu preciso que você a lembre.', en: 'You are the Key. Not because you are special — because you are the first who truly listens. I do not need to explain the prophecy to you. I need you to remember it.', es: 'Tú eres la Llave. No porque seas especial, sino porque eres la primera que de verdad escucha. No necesito explicarte la profecía. Necesito que la recuerdes.' } }
+    { who: 'vael', text: { pt: 'Leia a última linha em voz alta. Por favor.', en: 'Read the last line aloud. Please.', es: 'Lee la última línea en voz alta. Por favor.' } },
+    { who: 'vael', text: { pt: '“E a Chave descerá sem querer matar.” Obrigado. Há anos eu ouço essa frase na minha própria voz.', en: '“And the Key shall descend with no wish to kill.” Thank you. For years I’ve only heard it in my own voice.', es: '«Y la Llave bajará sin querer matar». Gracias. Llevo años oyendo esa frase en mi propia voz.' } },
+    { who: 'vael', text: { pt: 'Sou Vael. Quando ainda tinha olhos, vi o rei assinar o pacto três dias antes de acontecer.', en: 'I’m Vael. When I still had eyes, I saw the king sign the pact three days before it happened.', es: 'Soy Vael. Cuando aún tenía ojos, vi al rey firmar el pacto tres días antes de que ocurriera.' } },
+    { who: 'vael', text: { pt: 'Passei os três dias procurando outra página. Uma em que eu o impedisse.', en: 'I spent all three days looking for another page. One where I stopped him.', es: 'Pasé esos tres días buscando otra página. Una en la que yo lo detuviera.' } },
+    { who: 'vael', text: { pt: 'Agora ouço você respirar entre as palavras. A profecia termina aqui. O resto é escolha sua, Chave.', en: 'Now I hear you breathe between the words. The prophecy ends here. The rest is yours to choose, Key.', es: 'Ahora te oigo respirar entre palabras. La profecía termina aquí. El resto lo decides tú, Llave.' } }
   ],
   choices: [
     { id: 'why', label: { pt: 'Por que me contou?', en: 'Why did you tell me?', es: '¿Por qué me lo contaste?' }, pages: [
-      { who: 'vael', text: { pt: 'Porque, se eu não contar, você vai descer, matar o Guardião e voltar com a espada do pai do príncipe na mochila. E o Véu vai rir.', en: 'Because if I do not tell you, you will descend, kill the Guardian, and come back with the prince’s father’s sword in your pack. And the Veil will laugh.', es: 'Porque si no te lo cuento, descenderás, matarás al Guardián y volverás con la espada del padre del príncipe en la mochila. Y el Velo se reirá.' } },
-      { who: 'vael', text: { pt: 'A profecia não é um aviso. É um lembrete. Você já sabe o que fazer. Só esqueceu.', en: 'The prophecy is not a warning. It is a reminder. You already know what to do. You only forgot.', es: 'La profecía no es una advertencia. Es un recordatorio. Ya sabes qué hacer. Solo lo olvidaste.' } }
+      { who: 'vael', text: { pt: 'Conheço um futuro em que você vence o Guardião e leva a espada dele pra casa.', en: 'I know a future where you defeat the Guardian and take his sword home.', es: 'Conozco un futuro en el que vences al Guardián y te llevas su espada a casa.' } },
+      { who: 'vael', text: { pt: 'Nesse futuro, ninguém se lembra de que ele tinha um filho.', en: 'In that future, no one remembers he had a son.', es: 'En ese futuro nadie recuerda que tenía un hijo.' } }
     ] },
     { id: 'key', label: { pt: 'O que é a Chave?', en: 'What is the Key?', es: '¿Qué es la Llave?' }, pages: [
-      { who: 'vael', text: { pt: 'A Chave carrega uma memória que o Véu não consegue digerir. Todo mundo carrega uma. A diferença é que a maioria esquece antes de descer. Você não esqueceu. Ainda não.', en: 'The Key carries a memory the Veil cannot digest. Everyone carries one. The difference is that most forget before descending. You have not forgotten. Not yet.', es: 'La Llave carga un recuerdo que el Velo no puede digerir. Todos cargan uno. La diferencia es que la mayoría olvida antes de descender. Tú no lo olvidaste. Todavía no.' } },
-      { who: 'vael', text: { pt: 'O que é a sua memória? Não me diga. Se você me disser, o Véu escuta. E, se ele escutar, ele aprende a digerir. Guarde para você. É a única coisa que você tem.', en: 'What is your memory? Do not tell me. If you tell me, the Veil listens. And if it listens, it learns to digest. Keep it to yourself. It is the only thing you have.', es: '¿Cuál es tu recuerdo? No me lo digas. Si me lo dices, el Velo escucha. Y si escucha, aprende a digerir. Guárdalo para ti. Es lo único que tienes.' } }
+      { who: 'vael', text: { pt: 'Alguém que guarda uma lembrança pequena demais pro Véu encontrar.', en: 'Someone who keeps a memory too small for the Veil to find.', es: 'Alguien que guarda un recuerdo demasiado pequeño para que el Velo lo encuentre.' } },
+      { who: 'vael', text: { pt: 'Uma mão na sua. O cheiro de pão. Já pensou em alguma coisa? Então guarde segredo. Ele escuta.', en: 'A hand in yours. The smell of bread. Thought of something? Keep it secret. It listens.', es: 'Una mano en la tuya. El olor a pan. ¿Se te ocurrió algo? Guárdalo en secreto. Escucha.' } }
     ] },
     { id: 'heal', label: { pt: 'Você pode me curar?', en: 'Can you heal me?', es: '¿Puedes curarme?' }, pages: [
-      { who: 'vael', text: { pt: 'Não. Ninguém pode. O pacto não é uma ferida — é uma escolha. Eu não posso curar uma escolha. Só você pode desfazê-la.', en: 'No. No one can. The pact is not a wound — it is a choice. I cannot heal a choice. Only you can undo it.', es: 'No. Nadie puede. El pacto no es una herida: es una elección. No puedo curar una elección. Solo tú puedes deshacerla.' } }
+      { who: 'vael', text: { pt: 'Quem me dera. Sei ler as cicatrizes. Ainda estou aprendendo a fechar feridas.', en: 'I wish I could. I can read scars. I’m still learning how to close wounds.', es: 'Ojalá. Sé leer cicatrices. Todavía aprendo a cerrar heridas.' } }
     ] }
   ] },
 { id: 'floor.5', floor: 5, canon: 'B6', npc: 'dorian', trigger: 'purchases', object: null, objectLabel: { pt: 'Mercado', en: 'Market', es: 'Mercado' },
   pages: [
-    { who: 'dorian', text: { pt: 'Você é o primeiro cliente em cem anos que compra três coisas no mesmo andar. Não é bom sinal. Cliente que compra muito é cliente que não planeja voltar.', en: 'You are the first customer in a hundred years to buy three things on the same floor. Not a good sign. A customer who buys a lot is a customer who does not plan to return.', es: 'Eres el primer cliente en cien años que compra tres cosas en el mismo nivel. No es buena señal. Un cliente que compra mucho es un cliente que no planea volver.' } },
-    { who: 'dorian', text: { pt: 'Quer saber de onde vêm as moedas? Eu sei que você quer. Todo mundo quer. Ninguém pergunta.', en: 'Want to know where the coins come from? I know you do. Everyone does. Nobody asks.', es: '¿Quieres saber de dónde vienen las monedas? Sé que quieres. Todos quieren. Nadie pregunta.' } },
-    { who: 'dorian', text: { pt: 'Elas vêm dos mortos. Cada item que eu vendo tem o nome de um cidadão de Krevathorn gravado. Essa adaga era de Halvard. Essa relíquia era do próprio rei. Ele me deu antes de descer.', en: 'They come from the dead. Every item I sell has the name of a citizen of Krevathorn engraved. This dagger belonged to Halvard. This relic belonged to the king himself. He gave it to me before descending.', es: 'Vienen de los muertos. Cada objeto que vendo tiene grabado el nombre de un ciudadano de Krevathorn. Esta daga era de Halvard. Esta reliquia era del propio rey. Me la dio antes de descender.' } },
-    { who: 'dorian', text: { pt: 'Não é roubo. É inventário. Eu guardo o que sobra quando o Véu termina. Alguém tem que guardar.', en: 'It is not theft. It is inventory. I keep what remains when the Veil is done. Someone has to keep it.', es: 'No es robo. Es inventario. Guardo lo que sobra cuando el Velo termina. Alguien tiene que guardarlo.' } }
+    { who: 'dorian', text: { pt: 'Três compras num andar só. Está montando um exército ou se despedindo do dinheiro?', en: 'Three purchases on one floor. Raising an army or saying goodbye to your money?', es: 'Tres compras en un piso. ¿Preparas un ejército o te despides de tu dinero?' } },
+    { who: 'dorian', text: { pt: 'Vire a adaga. Viu as letras perto do cabo? Eu mesmo gravei.', en: 'Turn the dagger over. See the letters by the hilt? I carved them myself.', es: 'Dale la vuelta a la daga. ¿Ves las letras junto al mango? Las grabé yo.' } },
+    { who: 'dorian', text: { pt: 'Halvard. Era dele. Aqui, cada peça leva o nome de quem morreu e deixou a conta em aberto.', en: 'Halvard. It was his. Every piece here bears the name of someone who died with an open tab.', es: 'Halvard. Era suya. Cada pieza lleva el nombre de quien murió con una cuenta pendiente.' } },
+    { who: 'dorian', text: { pt: 'Tem dia que eu passo horas polindo uma fivela só pra conseguir ler o nome.', en: 'Some days I spend hours polishing one buckle just to read the name.', es: 'A veces paso horas puliendo una hebilla solo para leer el nombre.' } }
   ],
   choices: [
     { id: 'drawing', label: { pt: 'Tem algo do Eiran?', en: 'Do you have something of Eiran’s?', es: '¿Tienes algo de Eiran?' }, pages: [
-      { who: 'dorian', text: { pt: 'Tenho. Mas não vendo. Não porque não pode — porque não devo.', en: 'I do. But I do not sell it. Not because I cannot — because I must not.', es: 'Lo tengo. Pero no lo vendo. No porque no pueda, sino porque no debo.' } },
-      { who: 'dorian', text: { pt: 'Quando criança, ele me deu um desenho. Ele desenhou o pai como um rei com coroa de sol. Eu guardei. Se eu vender, a coroa vira pó. E a única coisa que o Véu não consegue apagar é o desenho de uma criança.', en: 'As a child, he gave me a drawing. He drew his father as a king with a sun crown. I kept it. If I sell it, the crown turns to dust. And the only thing the Veil cannot erase is a child’s drawing.', es: 'De niño, me regaló un dibujo. Dibujó a su padre como un rey con corona de sol. Lo guardé. Si lo vendo, la corona se vuelve polvo. Y lo único que el Velo no puede borrar es el dibujo de un niño.' } }
+      { who: 'dorian', text: { pt: 'Tenho um desenho. Tire as mãos do bolso, pode guardar o dinheiro.', en: 'I have a drawing. Hands out of your pockets, keep your money.', es: 'Tengo un dibujo. Saca las manos de los bolsillos, guarda el dinero.' } },
+      { who: 'dorian', text: { pt: 'É o pai dele com uma coroa de sol. Tem um raio torto na ponta. O menino me fez jurar que eu nunca ia endireitar.', en: 'His father wearing a sun crown. One ray bends at the tip. The boy made me swear I’d never straighten it.', es: 'Su padre con una corona de sol. Un rayo tiene la punta torcida. El niño me hizo jurar que nunca lo enderezaría.' } }
     ] },
     { id: 'keep', label: { pt: 'Por que você guarda?', en: 'Why do you keep them?', es: '¿Por qué los guardas?' }, pages: [
-      { who: 'dorian', text: { pt: 'Porque alguém precisa lembrar. O Véu devora memória. Eu sou o contrário. Eu guardo o que ele deixa para trás. Não é bondade. É teimosia.', en: 'Because someone must remember. The Veil devours memory. I am the opposite. I keep what it leaves behind. It is not kindness. It is stubbornness.', es: 'Porque alguien debe recordar. El Velo devora memoria. Yo soy lo contrario. Guardo lo que deja atrás. No es bondad. Es terquedad.' } }
+      { who: 'dorian', text: { pt: 'Leia “Halvard” em voz alta. Pronto. Por um instante teve mais alguém aqui na loja.', en: 'Read “Halvard” aloud. There. For a moment there was someone else in the shop.', es: 'Lee «Halvard» en voz alta. Ya está. Por un instante hubo alguien más en la tienda.' } }
     ] },
-    { id: 'quiet', label: { pt: 'Não quero saber. (−5)', en: 'I do not want to know. (−5)', es: 'No quiero saber. (−5)' }, reward: { coins: -5 }, endText: { pt: 'Taxa de silêncio. Paga, e o silêncio é seu.', en: 'Silence fee. Paid, and the silence is yours.', es: 'Tasa de silencio. Pagada, y el silencio es tuyo.' } }
+    { id: 'quiet', label: { pt: 'Quero silêncio. (−5 moedas)', en: 'I want silence. (−5 coins)', es: 'Quiero silencio. (−5 monedas)' }, reward: { coins: -5 }, endText: { pt: 'Cinco moedas por um minuto de silêncio. A partir de… agora.', en: 'Five coins for a minute of silence. Starting… now.', es: 'Cinco monedas por un minuto de silencio. A partir de… ahora.' } }
   ] },
 { id: 'floor.6', floor: 6, canon: 'B5', npc: 'vael', trigger: 'object', object: 'altar', objectLabel: { pt: 'Altar', en: 'Altar', es: 'Altar' },
   pages: [
-    { who: 'vael', text: { pt: 'Esse é o templo da deusa. Não tem nome. Ninguém lembra o nome dela. Mas ela lembra de nós.', en: 'This is the temple of the goddess. It has no name. Nobody remembers her name. But she remembers us.', es: 'Este es el templo de la diosa. No tiene nombre. Nadie recuerda su nombre. Pero ella nos recuerda.' } },
-    { who: 'vael', text: { pt: 'Solveig, a rainha, vinha aqui todos os dias. Pedia um filho saudável. A deusa deu. E depois cobrou o preço. Aldric não sabia.', en: 'Solveig, the queen, came here every day. She asked for a healthy son. The goddess gave. And then she collected the price. Aldric did not know.', es: 'Solveig, la reina, venía aquí cada día. Pedía un hijo sano. La diosa lo dio. Y después cobró el precio. Aldric no lo sabía.' } },
-    { who: 'vael', text: { pt: 'O pacto não foi feito só com o Véu. Foi feito com a deusa também. E ela está do seu lado. Por enquanto.', en: 'The pact was not made with the Veil alone. It was made with the goddess too. And she is on your side. For now.', es: 'El pacto no se hizo solo con el Velo. También se hizo con la diosa. Y ella está de tu lado. Por ahora.' } },
-    { who: 'vael', text: { pt: 'Enquanto você continuar de pé, ela está do seu lado. Se você morrer e voltar — se você prestigiar — ela vai embora. Porque prestígio é o Véu te digerindo, e a deusa não ajuda quem já é do Véu.', en: 'While you still stand, she is on your side. If you die and return — if you prestige — she leaves. Because prestige is the Veil digesting you, and the goddess does not help one who is already the Veil’s.', es: 'Mientras sigas en pie, ella está de tu lado. Si mueres y vuelves, si prestigias, ella se va. Porque el prestigio es el Velo digiriéndote, y la diosa no ayuda a quien ya es del Velo.' } }
+    { who: 'vael', text: { pt: 'Encoste a mão no altar. Sente o pulso?', en: 'Put your hand on the altar. Feel the pulse?', es: 'Pon la mano en el altar. ¿Sientes el pulso?' } },
+    { who: 'vael', text: { pt: 'A rainha Solveig vinha pedir saúde pro filho. Ficava aqui até o coração bater no ritmo do dele.', en: 'Queen Solveig used to pray for her son’s health. She’d stay until her heart beat in time with his.', es: 'La reina Solveig venía a pedir salud para su hijo. Se quedaba hasta que su corazón latía al ritmo del suyo.' } },
+    { who: 'vael', text: { pt: 'Antes do pacto ouvi três batidas juntas. A rainha, o menino… e a deusa. Até ela estava ouvindo.', en: 'Before the pact I heard three hearts together. The queen, the boy… and the goddess. Even she was listening.', es: 'Antes del pacto oí tres corazones a la vez. La reina, el niño… y la diosa. Hasta ella escuchaba.' } },
+    { who: 'vael', text: { pt: 'Agora é o seu coração que ela acompanha. Respire fundo.', en: 'Now it’s your heart she follows. Take a deep breath.', es: 'Ahora sigue el ritmo de tu corazón. Respira hondo.' } }
   ],
   choices: [
     { id: 'want', label: { pt: 'O que a deusa quer?', en: 'What does the goddess want?', es: '¿Qué quiere la diosa?' }, pages: [
-      { who: 'vael', text: { pt: 'Ela quer o que toda deusa quer: que alguém lembre o nome dela. Ninguém lembra. Eu lembro. Mas eu não posso dizer.', en: 'She wants what every goddess wants: for someone to remember her name. Nobody remembers. I remember. But I cannot say it.', es: 'Quiere lo que toda diosa quiere: que alguien recuerde su nombre. Nadie lo recuerda. Yo lo recuerdo. Pero no puedo decirlo.' } }
+      { who: 'vael', text: { pt: 'Que alguém se lembre do nome dela. A primeira sílaba ainda me vem nos sonhos.', en: 'For someone to remember her name. The first syllable still comes to me in dreams.', es: 'Que alguien recuerde su nombre. La primera sílaba aún me llega en sueños.' } }
     ] },
     { id: 'help', label: { pt: 'Como ela pode ajudar?', en: 'How can she help?', es: '¿Cómo puede ayudar?' }, pages: [
-      { who: 'vael', text: { pt: 'Ela pode te dar uma coisa que o Véu não pode devorar: a coragem de perdoar. Não é magia. É só coragem. Mas a coragem é a única coisa que o Véu não consegue fingir que não existe.', en: 'She can give you one thing the Veil cannot devour: the courage to forgive. It is not magic. It is only courage. But courage is the only thing the Veil cannot pretend does not exist.', es: 'Puede darte algo que el Velo no puede devorar: el valor de perdonar. No es magia. Es solo valor. Pero el valor es lo único que el Velo no puede fingir que no existe.' } }
+      { who: 'vael', text: { pt: 'Ela dá mais fôlego. Às vezes é o que falta pra gente conseguir dizer “eu perdoo”.', en: 'She gives you breath. Sometimes that’s all you need to say “I forgive you.”', es: 'Te da aliento. A veces es lo que falta para decir «te perdono».' } }
     ] },
     { id: 'believe', label: { pt: 'Você acredita nela?', en: 'Do you believe in her?', es: '¿Crees en ella?' }, pages: [
-      { who: 'vael', text: { pt: 'Eu vejo ela. Não com os olhos — esses foram embora faz tempo. Eu vejo com a visão. E ela está aí. Chorando. Pela primeira vez em cem anos.', en: 'I see her. Not with my eyes — those left long ago. I see with vision. And she is there. Weeping. For the first time in a hundred years.', es: 'La veo. No con los ojos, esos se fueron hace mucho. Veo con la visión. Y ella está ahí. Llorando. Por primera vez en cien años.' } }
+      { who: 'vael', text: { pt: 'Ouço uma gota cair na pedra a cada batida. Há cem anos que ela não chorava.', en: 'I hear a drop hit stone with every beat. She hasn’t wept in a hundred years.', es: 'Oigo una gota caer en la piedra con cada latido. Hacía cien años que no lloraba.' } }
     ] }
   ] },
 { id: 'floor.7', floor: 7, canon: 'B4', npc: 'seraphina', trigger: 'object', object: 'tree', objectLabel: { pt: 'Árvore E+S', en: 'E+S tree', es: 'Árbol E+S' },
   pages: [
-    { who: 'seraphina', text: { pt: 'Essa árvore era da rainha. Ela plantou quando o Eiran nasceu. Disse que ia crescer junto com ele.', en: 'This tree belonged to the queen. She planted it when Eiran was born. She said it would grow up with him.', es: 'Este árbol era de la reina. Lo plantó cuando nació Eiran. Dijo que crecería junto a él.' } },
-    { who: 'seraphina', text: { pt: 'Cresceu. E o Eiran também. E aí ela morreu. E ele ficou. E o pai dele fez o que fez.', en: 'It grew. And Eiran grew too. And then she died. And he remained. And his father did what he did.', es: 'Creció. Y Eiran también. Y entonces ella murió. Y él quedó. Y su padre hizo lo que hizo.' } },
-    { who: 'seraphina', text: { pt: 'Eu trouxe ele aqui quando era criança. Ele tinha medo de altura. Eu disse: “eu te seguro”. Eu menti. Eu não segurei. Eu deixei o pai dele fazer o pacto. E agora ele está no fundo, com o Véu, e eu estou aqui, com a árvore.', en: 'I brought him here as a child. He was afraid of heights. I said: “I will hold you.” I lied. I did not hold him. I let his father make the pact. And now he is at the bottom, with the Veil, and I am here, with the tree.', es: 'Lo traje aquí de niño. Tenía miedo a las alturas. Le dije: “Te sostengo”. Mentí. No lo sostuve. Dejé que su padre hiciera el pacto. Y ahora él está en el fondo, con el Velo, y yo estoy aquí, con el árbol.' } },
-    { who: 'seraphina', text: { pt: 'Você vai descer mais. Eu sei. Eu vou com você até onde der. Mas no fundo, não. No fundo, você segue por conta própria. É sempre assim.', en: 'You will go farther down. I know. I will go with you as far as I can. But at the bottom, no. At the bottom, you go alone. It is always like that.', es: 'Vas a bajar más. Lo sé. Voy contigo hasta donde pueda. Pero en el fondo, no. En el fondo, seguirás sin mí. Siempre es así.' } }
+    { who: 'seraphina', text: { pt: 'E de Eiran. S de Solveig. A rainha plantou essa árvore no dia em que ele nasceu.', en: 'E for Eiran. S for Solveig. The queen planted this tree the day he was born.', es: 'E de Eiran. S de Solveig. La reina plantó este árbol el día que nació.' } },
+    { who: 'seraphina', text: { pt: 'Ele subia até aquele galho e gritava “Capitã, me segura!”', en: 'He’d climb up to that branch and call out, “Captain, catch me!”', es: 'Subía hasta esa rama y gritaba «¡Capitana, atrápame!».' } },
+    { who: 'seraphina', text: { pt: 'Uma vez fiquei de costas, só de brincadeira. Ele pulou mesmo assim. Tinha certeza de que eu ia virar.', en: 'Once I turned my back, just teasing. He jumped anyway. He knew I’d turn around.', es: 'Una vez le di la espalda, de broma. Saltó igual. Sabía que me iba a girar.' } },
+    { who: 'seraphina', text: { pt: 'Eu peguei ele no ar. Queria poder contar essa parte sem chorar.', en: 'I caught him in midair. I wish I could tell that part without crying.', es: 'Lo atrapé en el aire. Ojalá pudiera contar esa parte sin llorar.' } }
   ],
   choices: [
     { id: 'come', label: { pt: 'Você pode vir comigo?', en: 'Can you come with me?', es: '¿Puedes venir conmigo?' }, pages: [
-      { who: 'seraphina', text: { pt: 'Não. O Guardião Final é o Aldric. Se eu chegar perto, ele me reconhece. E se ele me reconhece, ele se lembra. E se ele se lembra, o Véu percebe. E aí o reino volta, e o Eiran morre, e o Aldric se desfaz.', en: 'No. The Final Guardian is Aldric. If I come near, he will recognize me. And if he recognizes me, he will remember. And if he remembers, the Veil will notice. And then the kingdom returns, Eiran dies, and Aldric comes apart.', es: 'No. El Guardián Final es Aldric. Si me acerco, él me reconoce. Y si me reconoce, recuerda. Y si recuerda, el Velo lo nota. Y entonces el reino vuelve, Eiran muere y Aldric se deshace.' } },
-      { who: 'seraphina', text: { pt: 'Eu não posso ser a pessoa que faz ele se desfazer. Ele já sofreu demais. Eu já falhei demais.', en: 'I cannot be the person who makes him come apart. He has suffered enough. I have failed enough.', es: 'No puedo ser quien lo deshace. Él ya sufrió demasiado. Yo ya fallé demasiado.' } }
+      { who: 'seraphina', text: { pt: 'Até o quarto dele. Dali em diante fica o Guardião. Aldric, o pai de Eiran.', en: 'As far as his room. Beyond that waits the Guardian. Aldric, Eiran’s father.', es: 'Hasta su cuarto. Más allá espera el Guardián. Aldric, el padre de Eiran.' } },
+      { who: 'seraphina', text: { pt: 'Se ele me reconhecer, vou bater continência. E obedecer de novo. Tenho medo disso.', en: 'If he knows me, I’ll salute. And obey him again. That scares me.', es: 'Si me reconoce, lo saludaré y volveré a obedecer. Eso me da miedo.' } }
     ] },
     { id: 'ask', label: { pt: 'O que você quer que eu faça?', en: 'What do you want me to do?', es: '¿Qué quieres que haga?' }, pages: [
-      { who: 'seraphina', text: { pt: 'Não lute para matar o Guardião. Lute para lembrar. Se você conseguir, ele vai lembrar também. E aí… aí a gente vê.', en: 'Do not fight to kill the Guardian. Fight to remember. If you can, he will remember too. And then… then we will see.', es: 'No luches para matar al Guardián. Lucha para recordar. Si lo logras, él también recordará. Y entonces… entonces ya veremos.' } },
-      { who: 'seraphina', text: { pt: 'É a única coisa que eu peço. Não por mim. Pelo Eiran. Pelo Aldric. Pela Solveig. Por todos que morreram.', en: 'It is the only thing I ask. Not for me. For Eiran. For Aldric. For Solveig. For all who died.', es: 'Es lo único que pido. No por mí. Por Eiran. Por Aldric. Por Solveig. Por todos los que murieron.' } }
+      { who: 'seraphina', text: { pt: 'Leve os espinhos. Eu usava um preso no forro da luva.', en: 'Take the thorns. I used to keep one inside my glove.', es: 'Llévate las espinas. Llevaba una en el forro del guante.' } },
+      { who: 'seraphina', text: { pt: 'Quando eu fechava o punho, lembrava de abrir a mão a tempo.', en: 'When I clenched my fist, it reminded me to open my hand in time.', es: 'Al cerrar el puño, me recordaba abrir la mano a tiempo.' } }
     ] },
-    { id: 'stay', label: { pt: 'Fica com a árvore.', en: 'Stay with the tree.', es: 'Quédate con el árbol.' }, endText: { pt: 'Fico. Alguém tem que ficar. E eu já falhei demais para ficar longe.', en: 'I will stay. Someone has to stay. And I have failed too much to stay away.', es: 'Me quedo. Alguien tiene que quedarse. Y ya fallé demasiado para estar lejos.' } }
+    { id: 'stay', label: { pt: 'Fique mais um pouco.', en: 'Stay a little longer.', es: 'Quédate un rato más.' }, endText: { pt: 'Só até o vento passar. Escute. Parece até que ele está lá em cima.', en: 'Just until the wind dies down. Listen. Sounds like he’s still up there.', es: 'Hasta que amaine el viento. Escucha. Parece que sigue ahí arriba.' } }
   ] },
 { id: 'floor.8', floor: 8, canon: 'B3', npc: 'trio', trigger: 'object', object: 'room', objectLabel: { pt: 'Quarto de Eiran', en: 'Eiran’s room', es: 'Habitación de Eiran' },
   pages: [
-    { who: 'seraphina', text: { pt: 'Então é aqui.', en: 'So this is it.', es: 'Así que es aquí.' } },
-    { who: 'dorian', text: { pt: 'É aqui que ele dormia.', en: 'This is where he slept.', es: 'Aquí es donde dormía.' } },
-    { who: 'vael', text: { pt: 'É aqui que ele sonhava.', en: 'This is where he dreamed.', es: 'Aquí es donde soñaba.' } },
-    { who: 'seraphina', text: { pt: 'O desenho do rei. Com a coroa de sol. Eiran desenhou quando tinha cinco anos. Aldric chorou. Ele disse: “eu não mereço isso”. Eu disse: “é só um desenho, majestade”. Eu menti.', en: 'The drawing of the king. With the sun crown. Eiran drew it when he was five. Aldric wept. He said: “I do not deserve this.” I said: “It is only a drawing, Majesty.” I lied.', es: 'El dibujo del rey. Con la corona de sol. Eiran lo dibujó cuando tenía cinco años. Aldric lloró. Dijo: “No merezco esto”. Yo dije: “Es solo un dibujo, majestad”. Mentí.' } },
-    { who: 'dorian', text: { pt: 'Ele não era um pai ruim. Era um pai que faria de tudo. A diferença é sutil. E é fatal.', en: 'He was not a bad father. He was a father who would do anything. The difference is subtle. And it is fatal.', es: 'No era un mal padre. Era un padre que lo haría todo. La diferencia es sutil. Y es fatal.' } },
-    { who: 'vael', text: { pt: 'Quando o Véu caiu, o Eiran se curou. Mas, ao abrir os olhos, o pai não estava mais lá. Só uma coroa quebrada no chão. E um silêncio que não terminava.', en: 'When the Veil fell, Eiran healed. But when he opened his eyes, his father was gone. Only a broken crown on the floor. And a silence that would not end.', es: 'Cuando cayó el Velo, Eiran se curó. Pero al abrir los ojos, su padre ya no estaba. Solo una corona rota en el suelo. Y un silencio que no terminaba.' } }
+    { who: 'seraphina', text: { pt: 'Dorian, o que você pôs no travesseiro dele?', en: 'Dorian, what did you put on his pillow?', es: 'Dorian, ¿qué le pusiste en la almohada?' } },
+    { who: 'dorian', text: { pt: 'O desenho do Eiran. Devolvi ao dono.', en: 'Eiran’s drawing. Returned to its owner.', es: 'El dibujo de Eiran. Se lo devolví a su dueño.' } },
+    { who: 'vael', text: { pt: 'Um rei com uma coroa de sol. Um raio torto na ponta.', en: 'A king wearing a sun crown. One ray bent at the tip.', es: 'Un rey con corona de sol. Un rayo torcido en la punta.' } },
+    { who: 'seraphina', text: { pt: 'Vael… você nunca viu esse papel.', en: 'Vael… you’ve never seen that paper.', es: 'Vael… nunca has visto ese papel.' } },
+    { who: 'dorian', text: { pt: 'Nem eu vi o rei chorar quando recebeu o desenho. Mas lembro do gosto das lágrimas.', en: 'And I never saw the king cry when he got the drawing. But I remember the taste of the tears.', es: 'Yo tampoco vi al rey llorar al recibir el dibujo. Pero recuerdo el sabor de las lágrimas.' } },
+    { who: 'vael', text: { pt: 'Quando o Véu caiu, Eiran acordou curado. Aos pés da cama, a coroa partida. Onde foi parar o resto do rei?', en: 'When the Veil fell, Eiran woke up cured. A broken crown at his feet. Where did the rest of the king go?', es: 'Cuando cayó el Velo, Eiran despertó curado. Una corona rota a sus pies. ¿Adónde fue el resto del rey?' } }
   ],
   choices: [
     { id: 'unique', label: { pt: 'Vocês são pedaços dele, não são?', en: 'You are pieces of him, are you not?', es: 'Sois pedazos de él, ¿verdad?' }, pages: [
-      { who: 'seraphina', text: { pt: 'O que você quer dizer?', en: 'What do you mean?', es: '¿Qué quieres decir?' } },
-      { who: 'vael', text: { pt: 'A Chave já sabe, Seraphina. Ouviu a profecia. Viu os desenhos. Já sabe.', en: 'The Key already knows, Seraphina. They heard the prophecy. Saw the drawings. They know.', es: 'La Llave ya lo sabe, Seraphina. Escuchó la profecía. Vio los dibujos. Lo sabe.' } },
-      { who: 'dorian', text: { pt: 'Sim. Nós somos. Eu sou a parte prática. A que calcula. A que assina. A que não chora.', en: 'Yes. We are. I am the practical part. The one that calculates. The one that signs. The one that does not weep.', es: 'Sí. Lo somos. Yo soy la parte práctica. La que calcula. La que firma. La que no llora.' } },
-      { who: 'seraphina', text: { pt: 'Eu sou a parte corajosa. A que segura a porta. A que não foge.', en: 'I am the brave part. The one that holds the door. The one that does not run.', es: 'Yo soy la parte valiente. La que sostiene la puerta. La que no huye.' } },
-      { who: 'vael', text: { pt: 'E eu sou a parte que vê. A que avisa. A que não impede.', en: 'And I am the part that sees. The one that warns. The one that does not stop it.', es: 'Y yo soy la parte que ve. La que avisa. La que no impide.' } },
-      { who: 'dorian', text: { pt: 'Somos o que sobrou do Aldric quando ele fez o pacto. A parte da alma dele que ele deixou para trás. A parte que ainda podia ser salva.', en: 'We are what remains of Aldric when he made the pact. The part of his soul he left behind. The part that could still be saved.', es: 'Somos lo que quedó de Aldric cuando hizo el pacto. La parte de su alma que dejó atrás. La parte que aún podía salvarse.' } },
-      { who: 'seraphina', text: { pt: 'E você… você é a memória. A única parte dele que pode ser perdoada. Por isso você é a Chave. Não é destino. É biologia.', en: 'And you… you are the memory. The only part of him that can be forgiven. That is why you are the Key. It is not fate. It is biology.', es: 'Y tú… tú eres la memoria. La única parte de él que puede ser perdonada. Por eso eres la Llave. No es destino. Es biología.' } }
+      { who: 'seraphina', text: { pt: 'Espera. Quem segurou o menino quando ele pulou da árvore?', en: 'Wait. Who caught the boy when he jumped from the tree?', es: 'Espera. ¿Quién atrapó al niño cuando saltó del árbol?' } },
+      { who: 'vael', text: { pt: 'Você. E Aldric estava olhando. Consigo ver o que ele viu.', en: 'You did. And Aldric was watching. I can see what he saw.', es: 'Tú. Y Aldric miraba. Puedo ver lo que vio.' } },
+      { who: 'dorian', text: { pt: 'Eu contava os segundos até ele cair. Um, dois… ainda estou contando.', en: 'I counted the seconds as he fell. One, two… I’m still counting.', es: 'Yo contaba los segundos mientras caía. Uno, dos… sigo contando.' } },
+      { who: 'seraphina', text: { pt: 'E eu senti a coragem dele nas minhas mãos.', en: 'And I felt his courage in my hands.', es: 'Y yo sentí su valor en mis manos.' } },
+      { who: 'vael', text: { pt: 'A visão, o cálculo, a coragem. Cada um de nós carrega um pedaço de Aldric.', en: 'Sight, reckoning, courage. Each of us carries a piece of Aldric.', es: 'Visión, cálculo, valor. Cada cual lleva una parte de Aldric.' } },
+      { who: 'dorian', text: { pt: 'Três pedaços. Falta um. Quem lembra como era ser o pai daquele menino?', en: 'Three pieces. One missing. Who remembers what it felt like to be that boy’s father?', es: 'Tres partes. Falta una. ¿Quién recuerda lo que se sentía al ser el padre de ese niño?' } },
+      { who: 'seraphina', text: { pt: 'Você. A memória ficou com você, Chave.', en: 'You do. You kept the memory, Key.', es: 'Tú. El recuerdo se quedó contigo, Llave.' } }
     ] },
-    { id: 'go', label: { pt: 'Vou continuar. (+25 moedas, −15%)', en: 'I will go on. (+25 coins, −15%)', es: 'Seguiré. (+25 monedas, −15%)' }, reward: { coins: 25, discount: 0.15 }, endText: { pt: 'Vá. E, se a porta fechar, empurre. A gente segura a outra ponta.', en: 'Go. And if the door closes, push. We will hold the other end.', es: 'Ve. Y si la puerta se cierra, empújala. Nosotros sostenemos el otro lado.' } },
-    { id: 'back', label: { pt: 'Devo voltar?', en: 'Should I go back?', es: '¿Debo volver?' }, pages: [
-      { who: 'seraphina', text: { pt: 'Voltar não é uma opção. Você já desceu demais. Se voltar agora, volta como os monstros do fundo — sem lembrar de quem era.', en: 'Going back is not an option. You have already descended too far. If you go back now, you will return like the monsters at the bottom — without remembering who you were.', es: 'Volver no es una opción. Ya descendiste demasiado. Si vuelves ahora, volverás como los monstruos del fondo, sin recordar quién eras.' } },
-      { who: 'vael', text: { pt: 'O caminho é para frente. Mesmo que a frente seja o fundo.', en: 'The way is forward. Even if forward is the bottom.', es: 'El camino es hacia adelante. Aunque adelante sea el fondo.' } }
+    { id: 'go', label: { pt: 'Seguir. (+25 moedas, loja −15%)', en: 'Go on. (+25 coins, shop −15%)', es: 'Seguir. (+25 monedas, tienda −15%)' }, reward: { coins: 25, discount: 0.15 }, endText: { pt: 'Leve a bolsa. Dorian riscou os preços da loja de novo. Dessa vez a seu favor.', en: 'Take the purse. Dorian changed the shop prices again. In your favor this time.', es: 'Llévate la bolsa. Dorian cambió los precios de la tienda otra vez. Esta vez a tu favor.' } },
+    { id: 'back', label: { pt: 'Dá pra ouvir o menino?', en: 'Can you hear the boy?', es: '¿Se oye al niño?' }, pages: [
+      { who: 'seraphina', text: { pt: 'Eu daria o que fosse pra ouvir aquele riso outra vez.', en: 'I’d give anything to hear that laugh again.', es: 'Daría lo que fuera por oír esa risa otra vez.' } },
+      { who: 'vael', text: { pt: 'Escute. Vem de baixo.', en: 'Listen. It’s coming from below.', es: 'Escucha. Viene de abajo.' } }
     ] }
   ] },
 { id: 'floor.9', floor: 9, canon: 'B2', npc: 'vael', trigger: 'object', object: 'chamber', objectLabel: { pt: 'Câmara do pacto', en: 'Pact chamber', es: 'Cámara del pacto' },
   pages: [
-    { who: 'vael', text: { pt: 'A partir daqui, você segue sem nós.', en: 'From here on, you go alone.', es: 'Desde aquí, sigues sin nosotros.' } },
-    { who: 'vael', text: { pt: 'O Guardião está no próximo andar. Ele não lembra de você. Ele não lembra do filho. Ele não lembra de si mesmo. Se você chegar perto, ele vai tentar te matar. Não porque é mau. Porque ele sente, sem lembrar, que se você chegar até Eiran, o filho dele morre.', en: 'The Guardian is on the next floor. He does not remember you. He does not remember his son. He does not remember himself. If you come near, he will try to kill you. Not because he is evil. Because he feels, without remembering, that if you reach Eiran, his son dies.', es: 'El Guardián está en el siguiente nivel. No te recuerda. No recuerda a su hijo. No se recuerda a sí mismo. Si te acercas, intentará matarte. No porque sea malo. Porque siente, sin recordar, que si llegas hasta Eiran, su hijo muere.' } },
-    { who: 'vael', text: { pt: 'Ele está protegendo o que restou. Não lute para matar. Lute para lembrar.', en: 'He is protecting what remains. Do not fight to kill. Fight to remember.', es: 'Está protegiendo lo que queda. No luches para matar. Lucha para recordar.' } },
-    { who: 'vael', text: { pt: 'Vou te dar uma última coisa. Não é arma. Não é magia. É uma pergunta. Quando ele estiver prestes a te acertar o golpe final, não responda com a espada. Responda com a pergunta: “você me perdoa?”', en: 'I will give you one last thing. It is not a weapon. It is not magic. It is a question. When he is about to land the final blow, do not answer with the sword. Answer with the question: “will you forgive me?”', es: 'Te daré una última cosa. No es un arma. No es magia. Es una pregunta. Cuando esté a punto de darte el golpe final, no respondas con la espada. Responde con la pregunta: “¿me perdonas?”' } },
-    { who: 'vael', text: { pt: 'E, se ele hesitar — só hesitar, nem precisa responder — você venceu.', en: 'And if he hesitates — only hesitates, he need not even answer — you have won.', es: 'Y si hesita, solo hesita, ni siquiera necesita responder, habrás ganado.' } }
+    { who: 'vael', text: { pt: 'Aqui foi assinado o pacto. Ainda ouço a pena arranhar o papel.', en: 'The pact was signed here. I can still hear the scratch of the quill.', es: 'Aquí se firmó el pacto. Aún oigo el roce de la pluma.' } },
+    { who: 'vael', text: { pt: 'No próximo andar, Aldric guarda uma porta. Esqueceu o próprio nome. Esqueceu o do filho.', en: 'On the next floor Aldric guards a door. He’s forgotten his name. His son’s, too.', es: 'En el próximo piso Aldric guarda una puerta. Olvidó su nombre. También el de su hijo.' } },
+    { who: 'vael', text: { pt: 'Mas se lembra de que, se alguém passar, o menino pode morrer. Vai lutar até cair.', en: 'But he remembers that if anyone gets through, the boy could die. He’ll fight until he falls.', es: 'Pero recuerda que si alguien pasa, el niño puede morir. Luchará hasta caer.' } },
+    { who: 'vael', text: { pt: 'Depois da luta, quando chegar a hora de escolher, lembre da pergunta. “Você me perdoa?”', en: 'After the fight, when it’s time to choose, remember the question. “Will you forgive me?”', es: 'Después de luchar, cuando toque elegir, recuerda la pregunta. «¿Me perdonas?».' } },
+    { who: 'vael', text: { pt: 'Ainda ouço a voz do rei hesitar na última palavra.', en: 'I can still hear the king’s voice falter on the last word.', es: 'Aún oigo la voz del rey vacilar en la última palabra.' } }
   ],
   choices: [
-    { id: 'hesitate', label: { pt: 'E se ele não hesitar?', en: 'What if he does not hesitate?', es: '¿Y si no hesita?' }, pages: [
-      { who: 'vael', text: { pt: 'Aí você faz o que tiver que fazer. Mas você não vai gostar do que vai virar.', en: 'Then you do what you must. But you will not like what you become.', es: 'Entonces harás lo que tengas que hacer. Pero no te gustará en qué te conviertes.' } }
+    { id: 'hesitate', label: { pt: 'Como era a voz dele?', en: 'What did he sound like?', es: '¿Cómo era su voz?' }, pages: [
+      { who: 'vael', text: { pt: 'A voz de quem já sabia que o filho ia pagar a conta.', en: 'The voice of someone who knew his son would pay the price.', es: 'La voz de quien sabía que su hijo pagaría el precio.' } }
     ] },
     { id: 'die', label: { pt: 'E se eu morrer?', en: 'What if I die?', es: '¿Y si muero?' }, pages: [
-      { who: 'vael', text: { pt: 'Aí você prestigia. E o Véu te absorve. E você vira o próximo Guardião. E a próxima Chave vai ter que te perdoar.', en: 'Then you prestige. And the Veil absorbs you. And you become the next Guardian. And the next Key will have to forgive you.', es: 'Entonces prestigias. Y el Velo te absorbe. Y te conviertes en el próximo Guardián. Y la próxima Llave tendrá que perdonarte.' } },
-      { who: 'vael', text: { pt: 'Não é uma ameaça. É o ciclo. Eu já vi três vezes.', en: 'It is not a threat. It is the cycle. I have seen it three times.', es: 'No es una amenaza. Es el ciclo. Ya lo vi tres veces.' } }
+      { who: 'vael', text: { pt: 'Então outra Chave vai descer. Já ouvi três pares de passos antes dos seus.', en: 'Then another Key will descend. I’ve heard three sets of footsteps before yours.', es: 'Entonces bajará otra Llave. Ya he oído tres pasos distintos antes de los tuyos.' } },
+      { who: 'vael', text: { pt: 'Desta vez cheguei a ouvir o silêncio depois da luta. É a primeira vez.', en: 'This time I heard the silence after the battle. That’s a first.', es: 'Esta vez oí el silencio después de la batalla. Es la primera vez.' } }
     ] },
-    { id: 'key', label: { pt: 'Obrigado, Vael. (Olho do Oráculo)', en: 'Thank you, Vael. (Oracle’s Eye)', es: 'Gracias, Vael. (Ojo del Oráculo)' }, reward: { relic: 'oraculo' }, endText: { pt: 'Leve o Olho. Ele não ilumina o caminho. Mostra onde o Guardião é fraco. Só no primeiro golpe. Não desperdice.', en: 'Take the Eye. It does not light the way. It shows where the Guardian is weak. Only on the first blow. Do not waste it.', es: 'Toma el Ojo. No ilumina el camino. Muestra dónde el Guardián es débil. Solo en el primer golpe. No lo desperdicies.' } }
+    { id: 'key', label: { pt: 'Aceito o Olho do Oráculo.', en: 'I’ll take the Oracle’s Eye.', es: 'Acepto el Ojo del Oráculo.' }, reward: { relic: 'oraculo' }, endText: { pt: 'Leve o Olho. Seus golpes ficam mais fortes. Quem diria que eu ainda podia ajudar alguém a enxergar?', en: 'Take the Eye. You’ll hit harder. Who knew I could still help someone see?', es: 'Llévate el Ojo. Golpearás más fuerte. ¿Quién diría que aún puedo ayudar a alguien a ver?' } }
   ] },
 { id: 'floor.10', floor: 10, canon: 'B1', npc: 'eiran', trigger: 'npc', object: null, objectLabel: { pt: 'Abismo', en: 'Abyss', es: 'Abismo' },
   pages: [
-    { who: 'eiran', text: { pt: 'Você veio.', en: 'You came.', es: 'Viniste.' } },
-    { who: 'eiran', text: { pt: 'Eu sussurrei para você não vir. O Véu distorceu. Eu sabia que ia distorcer. Eu sussurrei mesmo assim. Porque eu precisava tentar.', en: 'I whispered for you not to come. The Veil distorted it. I knew it would distort it. I whispered anyway. Because I had to try.', es: 'Te susurré que no vinieras. El Velo lo distorsionó. Sabía que lo distorsionaría. Susurré de todos modos. Porque necesitaba intentarlo.' } },
-    { who: 'eiran', text: { pt: 'Meu pai está aí. Ele não lembra de mim. Ele me protegeu sem saber por quê. Ele me mataria sem saber que me mata.', en: 'My father is there. He does not remember me. He protected me without knowing why. He would kill me without knowing he kills me.', es: 'Mi padre está ahí. No me recuerda. Me protegió sin saber por qué. Me mataría sin saber que me mata.' } },
-    { who: 'eiran', text: { pt: 'Você é a Chave. Pode me matar, me libertar ou perdoar meu pai. Não sou eu quem escolhe. É você.', en: 'You are the Key. You can kill me, free me, or forgive my father. The choice is not mine. It is yours.', es: 'Tú eres la Llave. Puedes matarme, liberarme o perdonar a mi padre. La elección no es mía. Es tuya.' } }
+    { who: 'eiran', text: { pt: 'Você veio. Dá pra me ouvir direito agora?', en: 'You came. Can you hear me properly now?', es: 'Viniste. ¿Ya me oyes bien?' } },
+    { who: 'eiran', text: { pt: 'Eu pedi pra você voltar. O Véu pegou minhas palavras e virou tudo do avesso.', en: 'I told you to turn back. The Veil took my words and turned them inside out.', es: 'Te pedí que volvieras. El Velo tomó mis palabras y les dio la vuelta.' } },
+    { who: 'eiran', text: { pt: 'O raio torto na coroa do desenho… era o cabelo do meu pai quando ele acordava.', en: 'The crooked ray on the crown in my drawing… that was my dad’s hair when he woke up.', es: 'El rayo torcido de la corona del dibujo… era el pelo de papá al despertar.' } },
+    { who: 'eiran', text: { pt: 'Ele ainda guarda a porta. Depois que você vencer, vai ter que escolher o que acontece com a gente.', en: 'He’s still guarding the door. Once you win, you’ll have to choose what happens to us.', es: 'Sigue guardando la puerta. Cuando ganes, tendrás que elegir qué nos pasa.' } }
   ],
   choices: [
     { id: 'ask', label: { pt: 'O que você quer?', en: 'What do you want?', es: '¿Qué quieres?' }, pages: [
-      { who: 'eiran', text: { pt: 'Eu não quero ser o juiz de Krevathorn. Vou ser o que a Chave escolher.', en: 'I do not want to be the judge of Krevathorn. I will be whatever the Key chooses.', es: 'No quiero ser el juez de Krevathorn. Seré lo que la Llave elija.' } }
+      { who: 'eiran', text: { pt: 'Quero ouvir meu pai errar a letra da canção de ninar. Ele errava de propósito. Era a minha vez de cantar.', en: 'I want to hear Dad get the lullaby wrong. He did it on purpose. It was my turn to sing.', es: 'Quiero oír a papá equivocarse al cantar la nana. Lo hacía a propósito. Me tocaba cantar a mí.' } }
     ] },
-    { id: 'go', label: { pt: 'Vou ao Guardião.', en: 'I will go to the Guardian.', es: 'Iré al Guardián.' }, endText: { pt: 'Vá. E, quando chegar, não levante a espada primeiro. Levante a pergunta.', en: 'Go. And when you arrive, do not raise the sword first. Raise the question.', es: 'Ve. Y cuando llegues, no levantes primero la espada. Levanta la pregunta.' } }
+    { id: 'go', label: { pt: 'Vou ao Guardião.', en: 'I’ll face the Guardian.', es: 'Iré al Guardián.' }, endText: { pt: 'Quando olhar pra ele, tente imaginar o cabelo. Sem a coroa.', en: 'When you look at him, try to picture his hair. Without the crown.', es: 'Cuando lo mires, intenta imaginar su pelo. Sin la corona.' } }
   ] }
 ];
 
@@ -44774,7 +45268,7 @@ const SceneDirector = {
             }
             return { label, cancel: !!c.cancel, action: () => self._pick(c) };
         });
-        const pseudo = _scPseudo(scene.npc);
+        const pseudo = _scPseudo(a.pages[a.pages.length - 1].who || scene.npc);
         // Mantém a última fala da cena como contexto das escolhas.
         const lastText = _scT(a.pages[a.pages.length - 1].text);
         // Escape/voltar cancela a cena sem recompensa (não executa a última escolha)
@@ -44801,7 +45295,11 @@ const SceneDirector = {
             if (realNpc) realNpc.interacted = false;
             return;
         }
-        this.active = { scene, npc: realNpc || null, pages: scene.pages, page: 0 };
+        const reply = SCENE_REPLIES[id];
+        const pages = reply && this.isDone(reply.after) && this.choices[reply.after] === reply.choice
+            ? scene.pages.map((page, i) => i === (reply.at || 0) ? { ...page, text: reply.text } : page)
+            : scene.pages;
+        this.active = { scene, npc: realNpc || null, pages, page: 0 };
         this._openedAt = (typeof gameTime === 'number') ? gameTime : 0;
         if (realNpc) realNpc.interacted = true;
         if (typeof PetSystem !== 'undefined' && PetSystem.onNarrativeBeat) PetSystem.onNarrativeBeat('npc_meet', { npc: scene.npc });
@@ -45712,6 +46210,8 @@ var GameSettings = {
     joystickMode: 'fixed',
     joystickSensitivity: 1,  // 0.75 | 1 | 1.4
     sfxEnabled: true,
+    dialogSounds: true,
+    voiceVolume: 1,
     musicEnabled: true,
     musicVolume: 0.6,           // 0..1; ganho efetivo = musicVolume * SND.MUSIC_BASE_GAIN (0.9459)
     sfxVolume: 1.0,             // 0..1 do volume de efeitos; 1.0 = comportamento anterior (ganho base SND.settings.sfx)
@@ -45779,6 +46279,10 @@ var GameSettings = {
             this.controlTypeAuto = data.controlTypeAuto !== undefined ? data.controlTypeAuto : true;
             this.joystickMode = data.joystickMode || 'fixed';
             this.joystickSensitivity = data.joystickSensitivity || 1;
+            // Uma instalação antiga em silêncio não deve voltar a falar sozinha.
+            this.dialogSounds = data.dialogSounds !== false &&
+                (Number.isFinite(data.voiceVolume) || (data.sfxEnabled !== false && data.sfxVolume !== 0));
+            this.voiceVolume = Number.isFinite(data.voiceVolume) ? Math.min(1, Math.max(0, data.voiceVolume)) : 1;
             this.sfxEnabled   = data.sfxEnabled   !== undefined ? data.sfxEnabled   : true;
             this.musicEnabled = data.musicEnabled !== undefined ? data.musicEnabled : true;
             // Ausente, não numérico ou NaN -> padrão 0.6; fora de 0..1 -> clamp.
@@ -45840,6 +46344,8 @@ var GameSettings = {
             joystickMode: this.joystickMode,
             joystickSensitivity: this.joystickSensitivity,
             sfxEnabled:   this.sfxEnabled,
+            dialogSounds: this.dialogSounds,
+            voiceVolume: this.voiceVolume,
             musicEnabled: this.musicEnabled,
             musicVolume:  this.musicVolume,
             sfxVolume:    this.sfxVolume,
@@ -46113,6 +46619,7 @@ var SettingsUI = {
     },
 
     close() {
+        GameVoices.stop('preview');
         const panel = document.getElementById('settings-panel');
         if (!panel || (!this.open && panel.classList.contains('hidden'))) return;
         this._stopRemapCapture();
@@ -46254,6 +46761,7 @@ var SettingsUI = {
         const camDist  = GameSettings.cameraDistance || 'normal';
         const musicPct = Math.round((GameSettings.musicVolume ?? 0.6) * 100);
         const sfxPct = Math.round((GameSettings.sfxVolume ?? 1) * 100);
+        const voicePct = Math.round(GameSettings.voiceVolume * 100);
         const boxClass = animate === true ? 'settings-box glass-panel' : 'settings-box glass-panel settings-static';
 
         // Use a function string that is guaranteed to be in global scope
@@ -46399,7 +46907,20 @@ var SettingsUI = {
                     <section class="settings-section" data-sk="sec-audio">
                         ${head(T('settings.audio', 'ÁUDIO'))}
                         ${switchRow('settings.sfx', 'Som (SFX)', sfxOn, '_setSfx', { on: ['settings.sfxOn', 'Ligado'], off: ['settings.sfxOff', 'Desligado'] })}
+                        ${switchRow('settings.dialogSounds', 'Vozes', GameSettings.dialogSounds, '_setDialogSounds')}
                         ${switchRow('settings.music', 'Música', musicOn, '_setMusic', { on: ['settings.musicOn', 'Ligada'], off: ['settings.musicOff', 'Desligada'] })}
+                        <div class="flex items-center gap-2">
+                            <label for="settings-voice-volume" class="flex-1 text-sm text-gray-200">${T('settings.voiceVolume', 'Volume das vozes')}</label>
+                            <output data-voice-vol-out class="text-xs text-gray-200 font-bold">${voicePct}%</output>
+                            <button type="button" data-sk="voice-sample" style="padding:7px 10px;border:1px solid #97734d;border-radius:8px;color:#ffdc98;font-size:13px"
+                                onclick="window.GameVoices.preview();event.stopPropagation();"
+                                ${GameSettings.dialogSounds && voicePct ? '' : 'disabled'}>${T('settings.voiceSample', 'Ouvir exemplo')}</button>
+                        </div>
+                        <input id="settings-voice-volume" data-sk="voice-vol" type="range" min="0" max="100" step="5" value="${voicePct}"
+                            aria-label="${T('settings.voiceVolume', 'Volume das vozes')}" aria-valuetext="${voicePct}%"
+                            class="w-full mt-1" style="accent-color:#ffcd83;min-height:32px;touch-action:pan-y"
+                            oninput="window.SettingsUI._setVoiceVolume(this.value, false); event.stopPropagation();"
+                            onchange="window.SettingsUI._setVoiceVolume(this.value, true); event.stopPropagation();">
                         <div class="flex items-center gap-2">
                             <label for="settings-music-volume" class="flex-1 text-sm text-gray-200">${T('settings.musicVolume', 'Volume da música')}</label>
                             <output data-music-vol-out class="text-xs text-gray-200 font-bold" style="min-width:3em;text-align:right">${musicPct}%</output>
@@ -46577,6 +47098,25 @@ var SettingsUI = {
         GameSettings.apply();
         this._render();
         if (window.SND && SND.playUI) SND.playUI();
+    },
+
+    _setDialogSounds(enabled) {
+        GameSettings.dialogSounds = enabled;
+        GameSettings.save();
+        this._render();
+        GameVoices.setVolume();
+        if (enabled) GameVoices.preview();
+    },
+
+    _setVoiceVolume(value, commit) {
+        const pct = Math.min(100, Math.max(0, Math.round(Number(value)) || 0));
+        GameSettings.voiceVolume = pct / 100;
+        GameVoices.setVolume();
+        const sample = document.querySelector('[data-sk="voice-sample"]');
+        if (sample) sample.disabled = !GameSettings.dialogSounds || !pct;
+        document.querySelectorAll('[data-voice-vol-out]').forEach(el => { el.textContent = pct + '%'; });
+        document.getElementById('settings-voice-volume')?.setAttribute('aria-valuetext', pct + '%');
+        if (commit) GameSettings.save();
     },
 
     _setSfx(enabled) {
@@ -48455,7 +48995,7 @@ window.SkillTreeUI = SkillTreeUI;
             const p = player;
             const discountPct = Math.round(CONFIG.SHOP_FLASH_DISCOUNT * 100);
             const merchantOn = p.shopDiscountTimer > 0;
-            const merchantPct = 20;
+            const merchantPct = Math.round(ShopSystem.discount(p) * 100);
             const limitReached = ShopSystem.floorPurchaseCount >= ShopSystem.FLOOR_PURCHASE_LIMIT;
 
             const tabs = [
@@ -48476,8 +49016,7 @@ window.SkillTreeUI = SkillTreeUI;
 
             const renderItemCard = (item, opts) => {
                 opts = opts || {};
-                const discount = merchantOn ? (opts.flash ? 1 : 0.8) : 1; // flash já tem 40% off, sem empilhar
-                const effCost = Math.floor(item.cost * discount);
+                const effCost = ShopSystem.unitPrice(item, p);
                 const soldOut = item.stock <= 0;
                 const canBuy = p.currency >= effCost && !soldOut && !limitReached;
                 const isPotion = item.id === 'healthPotion' || item.id === 'shieldPotion';
@@ -48498,7 +49037,7 @@ window.SkillTreeUI = SkillTreeUI;
                     : '';
                 const priceHtml = opts.flash
                     ? `<span style="font-weight:bold;font-size:12px;color:${COLORS.TEXT_MUTED};text-decoration:line-through">${item.originalCost}</span> <span style="font-weight:bold;font-size:12px;color:${canBuy ? COLORS.GOLD : COLORS.TEXT_MUTED}">💰 ${effCost}</span>`
-                    : `<span style="font-weight:bold;font-size:12px;color:${canBuy ? COLORS.GOLD : COLORS.TEXT_MUTED}">💰 ${effCost}${merchantOn && !soldOut ? ' <span style="font-size:calc(10px * var(--font-scale,1));color:#4ade80">(−' + merchantPct + '%)</span>' : ''}</span>`;
+                    : `<span style="font-weight:bold;font-size:12px;color:${canBuy ? COLORS.GOLD : COLORS.TEXT_MUTED}">💰 ${effCost}${merchantPct > 0 && !soldOut ? ' <span style="font-size:calc(10px * var(--font-scale,1));color:#4ade80">(−' + merchantPct + '%)</span>' : ''}</span>`;
                 return `
                     <div style="padding:12px;border-radius:12px;border:1.5px solid ${opts.flash ? '#ffcc00' : (canBuy ? COLORS.PRIMARY : 'rgba(255,255,255,0.1)')};background:${opts.flash ? 'linear-gradient(135deg, rgba(255,200,0,0.14), rgba(255,120,0,0.10))' : (canBuy ? 'rgba(224,182,255,0.1)' : 'rgba(35,28,48,0.5)')};${canBuy ? 'cursor:pointer' : 'opacity:0.6'};transition:all 0.2s;box-shadow:${opts.flash ? '0 0 18px rgba(255,200,0,0.15)' : 'none'}"
                          ${canBuy ? 'role="button" tabindex="0" ' : ''}onclick="${canBuy ? `UIManager.buyItem('${item.id}', 1, ${opts.flash ? 'true' : 'false'})` : ''}">
@@ -48527,7 +49066,7 @@ window.SkillTreeUI = SkillTreeUI;
                 </div>
                 <div style="text-align:center;margin-bottom:10px;font-size:11px;font-weight:bold;color:${limitReached ? '#f87171' : COLORS.TEXT_DIM}">
                     ${_L('shop.purchases', 'COMPRAS')}: ${ShopSystem.floorPurchaseCount}/${ShopSystem.FLOOR_PURCHASE_LIMIT} ${_L('shop.perFloor', 'por andar')}
-                    ${merchantOn ? '<span style="color:#4ade80"> ' + _L('shop.merchantActive', '| MERCADOR −20% ATIVO') + '</span>' : ''}
+                    ${merchantOn && merchantPct === 20 ? '<span style="color:#4ade80"> ' + _L('shop.merchantActive', '| MERCADOR −20% ATIVO') + '</span>' : ''}
                 </div>
                 ${limitReached ? `<div style="text-align:center;margin-bottom:10px;font-size:11px;color:#f87171;background:rgba(220,38,38,0.12);border:1px solid rgba(220,38,38,0.3);padding:8px;border-radius:10px">${_L('shop.limitReached', '⛔ Limite de compras deste andar atingido. Volte no próximo andar!')}</div>` : ''}
                 <div style="display:flex;gap:6px;margin-bottom:14px">
@@ -48613,8 +49152,7 @@ window.SkillTreeUI = SkillTreeUI;
                 return;
             }
             const q =Math.min(qty, item.stock);
-            const discount = (item.isFlash || (!(player.shopDiscountTimer > 0) && !(player.permanentDiscount > 0))) ? 1 : (player.permanentDiscount > 0 ? 1 - (player.permanentDiscount || 0) : 0.8); // flash já tem 40% off, sem empilhar
-            const totalCost = Math.floor(item.cost * discount) * q;
+            const totalCost = ShopSystem.unitPrice(item, player) * q;
 
             if (player.currency >= totalCost) {
                 // Consumível de cura/bomba vai para a bolsa (Inv3-1); a recusa por bolsa cheia vem antes de cobrar
@@ -50521,7 +51059,10 @@ const PrologueSystem = {
     _render() {
         if (window._setCutsceneImg) _setCutsceneImg(this._el('prologue-art'), this.SCENE_ARTS[this.page]);
         const p = this._el('prologue-text');
-        if (p) p.textContent = window.I18n ? I18n.t(this.PAGE_KEYS[this.page]) : this.PAGE_KEYS[this.page];
+        if (p) {
+            p.textContent = window.I18n ? I18n.t(this.PAGE_KEYS[this.page]) : this.PAGE_KEYS[this.page];
+            GameVoices.say('prologue', 'narrator', p.textContent);
+        }
         // Última página: o botão principal vira "Descer".
         const next = this._el('prologue-next');
         if (next) {
@@ -50565,6 +51106,7 @@ const PrologueSystem = {
         if (!this.visible) return;
         this.visible = false;
         this.markSeen();
+        GameVoices.stop('prologue');
         const el = this._el('prologue-overlay');
         const after = this._afterClose;
         this._afterClose = null;
@@ -51111,6 +51653,7 @@ const WhisperSystem = {
     resetRun() {
         this._waitSeq++;
         this._shownThisRun = {};
+        GameVoices.stop('whisper');
         this._clearTimer();
         const el = this._el('whisper-overlay');
         if (el) el.classList.remove('show', 'wh-eiran', 'wh-glitch', 'wh-veil');
@@ -51140,12 +51683,15 @@ const WhisperSystem = {
         }
         const self = this;
         const seq = ++this._waitSeq;
+        this._clearTimer();
+        GameVoices.stop('whisper');
+        this._el('whisper-overlay')?.classList.remove('show', 'wh-eiran', 'wh-glitch', 'wh-veil');
         const isStory = typeof _storyRules === 'function' && _storyRules();
         let tries = 0;
         const wait = function() {
             if (seq !== self._waitSeq) return;
-            if (typeof gameState !== 'undefined' && (gameState === 'MENU' || gameState === 'GAME_OVER' || gameState === 'WIN')) return;
-            const busy = (typeof _transitioning !== 'undefined' && _transitioning)
+            if (['START', 'MENU', 'GAME_OVER', 'WIN'].includes(gameState)) return;
+            const busy = gameState !== 'PLAYING' || (typeof _transitioning !== 'undefined' && _transitioning)
                 || (isStory && self._hasCombat())
                 || (typeof isAnyPanelOpen === 'function' && isAnyPanelOpen());
             if (busy && tries++ < 600) { setTimeout(wait, 300); return; }
@@ -51157,6 +51703,7 @@ const WhisperSystem = {
     },
 
     show(i18nKey) {
+        if (gameState !== 'PLAYING') return;
         const el = this._el('whisper-overlay');
         const txt = this._el('whisper-text');
         if (!el || !txt) return;
@@ -51168,28 +51715,37 @@ const WhisperSystem = {
         el.classList.remove('wh-eiran', 'wh-glitch', 'wh-veil');
         txt.textContent = origText;
         el.classList.add('show', 'wh-eiran');
-        if (window.SND && SND.playCinemaVoice) SND.playCinemaVoice('eiran');
+        if (!GameVoices.current || GameVoices.current.owner === 'combat') GameVoices.say('whisper', 'eiran', origText);
         if (typeof PetSystem !== 'undefined' && PetSystem.onNarrativeBeat) PetSystem.onNarrativeBeat('whisper', { key: i18nKey });
-        const self = this;
-        if (distText && !rm) {
-            this._distTimer = setTimeout(function() {
-                el.classList.remove('wh-eiran');
+        const seq = this._waitSeq;
+        const settle = (ms, fn) => {
+            this._timer = setTimeout(() => GameVoices.after('whisper', () => {
+                if (seq !== this._waitSeq || !el.classList.contains('show')) return;
+                if (gameState !== 'PLAYING' || isAnyPanelOpen()) return this._finish();
+                fn();
+            }), ms);
+        };
+        if (!distText) return settle(4200, () => this._finish());
+        settle(2100, () => {
+            el.classList.remove('wh-eiran');
+            if (!rm) {
                 el.classList.add('wh-glitch');
-                if (window.SND && SND.playWhisperGlitch) SND.playWhisperGlitch();
-                setTimeout(function() {
-                    if (!el.classList.contains('show')) return;
-                    txt.textContent = distText;
-                    el.classList.remove('wh-glitch');
-                    el.classList.add('wh-veil');
-                }, 240);
-            }, 2100);
-            this._timer = setTimeout(function() { self._finish(); }, 5000);
-        } else {
-            this._timer = setTimeout(function() { self._finish(); }, 4200);
-        }
+                window.SND?.playWhisperGlitch?.();
+            }
+            this._distTimer = setTimeout(() => {
+                if (seq !== this._waitSeq || !el.classList.contains('show')) return;
+                if (gameState !== 'PLAYING' || isAnyPanelOpen()) return this._finish();
+                txt.textContent = distText;
+                if (!GameVoices.current) GameVoices.say('whisper', 'veil', distText);
+                el.classList.remove('wh-glitch');
+                el.classList.add('wh-veil');
+                settle(2750, () => this._finish());
+            }, rm ? 0 : 240);
+        });
     },
 
     _finish() {
+        GameVoices.stop('whisper');
         const el = this._el('whisper-overlay');
         if (el) el.classList.remove('show', 'wh-eiran', 'wh-glitch', 'wh-veil');
         this._clearTimer();
@@ -51219,6 +51775,8 @@ window.WhisperSystem = WhisperSystem;
 
 window.GameBootstrap = {
     start(cls) {
+        GameVoices.stop();
+        GameVoices.nextBark = 0;
         // Run nova: avisos da run anterior não passam para a nova. Vem antes do aviso do
         // desafio diário, que também é um toast desta run.
         ToastSystem.reset();
@@ -54407,8 +54965,11 @@ Input.init();
        current MUST stay in sync with the SW CACHE_VERSION suffix (sw.js).
     */
     window.UPDATE_LOG = {
-        current: 'v134',
+        current: 'v135',
         entries: [
+            { v: 'v135', date: '2026-12-13', titleKey: 'update.entry.v135.title', title: 'v135 — Vozes da torre',
+              linesKeys: ['update.entry.v135.l1', 'update.entry.v135.l2', 'update.entry.v135.l3'],
+              lines: ['Cada encontro ganha seu tema musical. Ao sair, a trilha da exploração continua de onde parou.', 'Novos diálogos nos dez pisos. Algumas respostas voltam em conversas futuras.', 'Falas sintetizadas em português para diálogos e combate. Em Áudio, ouça um exemplo e ajuste o volume das vozes.'] },
             { v: 'v134', date: '2026-12-13', titleKey: 'update.entry.v134.title', title: 'v134 — O primeiro toque',
               linesKeys: ['update.entry.v134.l1', 'update.entry.v134.l2', 'update.entry.v134.l3'],
               lines: ['Treine a esquiva no sino da torre e aprenda a controlar o calor da arma.', 'Uma nova melodia acompanha o treino.', 'A voz da menina liga o treino à história do sineiro.'] },

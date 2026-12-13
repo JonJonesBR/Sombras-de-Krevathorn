@@ -606,13 +606,21 @@ if (s._meleeWindup !== VeilPatrol.gold) falhas.push('sentinela não armou o ataq
 player.veilSurge = 0;
 player.dodgeCooldown = 0;
 player._lastMoveAngle = 0;
-// O dash lê o mapa global. Use a mesma arena aberta da simulação acima.
-const mapaAnterior = map;
-try { map = arena; player.dodge(); } finally { map = mapaAnterior; }
+// A arena simulada não tem o sino da câmara aleatória. Um sino no caminho
+// congelaria a arqueira antes que ela pudesse consumir os 54 ticks de stun.
+const mapaAnterior = map, sinoAnterior = _storyRoom?.bell;
+try {
+  map = arena;
+  if (_storyRoom) _storyRoom.bell = null;
+  player.dodge();
+} finally {
+  map = mapaAnterior;
+  if (_storyRoom) _storyRoom.bell = sinoAnterior;
+}
 if (!s._patrolStun || !a._patrolStun || a._telegraph || s._meleeWindup || player.veilSurge < 24)
     falhas.push('esquiva dupla: ' + [s._patrolStun, a._patrolStun, player.veilSurge, player.x-px, _transitioning]);
 passos(54, arena);
-if (a._patrolStun || a.shootTimer || bullets.length) falhas.push('a arqueira atirou durante o atordoamento');
+if (a._patrolStun || a.shootTimer || bullets.length) falhas.push('fim do atordoamento (stun, gelo, mira, tiros): ' + [a._patrolStun, a.frozen, a.shootTimer, bullets.length]);
 if (new EliteEnemy(px, py, 'ranged')._patrol || new TreasureGoblin(px, py)._patrol)
     falhas.push('inimigos especiais entraram na patrulha');
 return {falhas};
@@ -941,7 +949,7 @@ const ouroOriginal = player.currency;
 const nivelOriginal = dungeonLevel;
 const camaraViva = _storyRoom ? _storyRoom.i : null;
 // Estado conhecido, para comparar depois do load
-player.currency = 777; player.lvl = 5; player.xp = 123; player.kills = 42;
+player.permanentDiscount = 0.15; player.currency = 777; player.lvl = 5; player.xp = 123; player.kills = 42;
 player.maxHp = 200; player.hp = 150; player.weaponLevel = 2;
 dungeonLevel = 3; dungeonKills = 5;
 const tipoVivo = player.type;
@@ -956,7 +964,7 @@ if (!gravado) {
   return { erro: 'SaveSystem.save() não deixou save no localStorage', salvou };
 }
 // Estraga o estado em memória e carrega de volta do disco
-player.currency = 0; player.lvl = 1; player.xp = 0; player.kills = 0;
+player.permanentDiscount = 0; player.currency = 0; player.lvl = 1; player.xp = 0; player.kills = 0;
 player.maxHp = 10; player.hp = 10; player.weaponLevel = 1;
 const carregado = SaveSystem.load();
 if (carregado) SaveSystem.applyTo(player, carregado);
@@ -980,6 +988,9 @@ return {
   camaraViva,
   ouroSave: gravado.currency,
   ouroEsperado: 777,
+  preco: ShopSystem.unitPrice({cost:100}, player),
+  oferta: ShopSystem.unitPrice({cost:60,isFlash:true}, player),
+  temporario: ShopSystem.unitPrice({cost:100}, {permanentDiscount:player.permanentDiscount,shopDiscountTimer:30}),
   lvlSave: gravado.lvl,
   xpSave: gravado.xp,
   killsSave: gravado.kills,
@@ -1011,6 +1022,7 @@ return {
       if (r.andar !== 3) falhas.push('andar gravado ' + r.andar + ' (esperado 3)');
       if (r.mortes !== 5) falhas.push('abates gravados ' + r.mortes + ' (esperado 5)');
       if (r.camaraSave !== r.camaraViva) falhas.push('câmara gravada ' + r.camaraSave + ' não bate com a viva ' + r.camaraViva + ' fora de transição');
+      if (r.preco !== 85 || r.oferta !== 60 || r.temporario !== 80) falhas.push('desconto da loja no continue');
       if (r.ouroSave !== r.ouroEsperado) falhas.push('ouro gravado ' + r.ouroSave + ' (esperado ' + r.ouroEsperado + ')');
       if (r.carregou !== true) falhas.push('SaveSystem.load() não devolveu o save recém-gravado');
       if (r.lvlNoLido !== r.lvlSave || r.xpNoLido !== r.xpSave || r.killsNoLido !== r.killsSave) {
@@ -1044,6 +1056,148 @@ return { gameState, vivo: !!player.alive, hp: Math.round(player.hp), inimigosIni
       if (r.gameState !== 'PLAYING') falhas.push('gameState virou "' + r.gameState + '" em 600 ticks de jogo normal');
       if (r.vivo !== true) falhas.push('herói morreu em 600 ticks de jogo normal (hp ' + r.hp + ')');
       return falhas;
+    }
+  },
+  {
+    nome: 'vozes_da_torre',
+    codigo: `(async () => {
+const D = SceneDirector, P = NPCInteractionPanel, falhas = [];
+const estado = D.exportState(), reducao = GameSettings.reducedMotion;
+try {
+  GameSettings.reducedMotion = false;
+  for (const scene of FLOOR_SCENES) {
+    D.open(scene.id, null, true);
+    for (let i = 0; i < scene.pages.length; i++) {
+      if (i) D._nextPage();
+      const page = scene.pages[i];
+      if (P.message !== _scT(page.text) || P._speaker !== page.who) falhas.push(scene.id + ' fala ' + i);
+      if (!P._revealDone && P._advanceSpeech(10000) !== P.message.length) falhas.push(scene.id + ' texto cortado');
+    }
+    if (!P.stacked || P.buttons.length !== scene.choices.length) falhas.push(scene.id + ' opções');
+    D.cancel();
+  }
+  for (const [id, reply] of Object.entries(SCENE_REPLIES)) {
+    const i = reply.at || 0;
+    const choices = { [reply.after]: reply.choice };
+    const source = FLOOR_SCENES.find(s => s.id === reply.after);
+    if (!source.choices.some(c => c.id === reply.choice)) falhas.push('escolha inexistente ' + id);
+    for (const feita of [true, false]) {
+      D.restoreState({done: feita ? [reply.after] : [], choices});
+      D.open(id, null, true);
+      if (i) D._nextPage();
+      if ((P.message === _scT(reply.text)) !== feita) falhas.push('lembrança ' + id);
+      D.cancel();
+    }
+  }
+  GameSettings.reducedMotion = true;
+  D.open('floor.1', null, true);
+  if (!P._revealDone) falhas.push('fala com movimento reduzido');
+  D.cancel();
+  const tocar = MusicEngine.playLayer, efeitos = GameSettings.sfxEnabled;
+  const sons = GameSettings.dialogSounds, volume = GameSettings.sfxVolume;
+  const chamadas = [], som = {ctx: {state: 'running'}};
+  try {
+    MusicEngine.playLayer = nome => chamadas.push(nome);
+    GameSettings.sfxEnabled = true;
+    GameSettings.sfxVolume = 1;
+    for (const ativo of [false, true]) {
+      GameSettings.dialogSounds = ativo;
+      SND.playWhisperGlitch.call(som);
+      if (!ativo && chamadas.length) falhas.push('fala silenciada gerou som');
+    }
+    if (chamadas.join() !== 'whisperGlitch') falhas.push('sons de diálogo: ' + chamadas);
+  } finally {
+    MusicEngine.playLayer = tocar;
+    GameSettings.sfxEnabled = efeitos;
+    GameSettings.dialogSounds = sons;
+    GameSettings.sfxVolume = volume;
+  }
+  for (const tema of ['sceneSeraphina', 'sceneDorian', 'sceneVael', 'sceneEiran', 'sceneTrio']) {
+    const mix = await MusicEngine.renderTrack(tema, 1, 3);
+    if (mix.nan || !(mix.peakDb < -3 && mix.rmsDb > -55)) falhas.push('nível de áudio ' + tema);
+  }
+} finally {
+  D.cancel();
+  D.restoreState(estado);
+  GameSettings.reducedMotion = reducao;
+}
+return {falhas};
+})()`,
+    verificar(r) { return r.falhas; }
+  },
+  {
+    nome: 'falas_em_portugues',
+    codigo: `(async () => {
+const V = GameVoices, D = SceneDirector, P = NPCInteractionPanel, cfg = GameSettings;
+const estado = D.exportState(), lang = I18n.lang, falhas = [];
+const prefs = {dialogSounds: cfg.dialogSounds, voiceVolume: cfg.voiceVolume, reducedMotion: cfg.reducedMotion};
+const gravado = (who, text) => {
+  const key = V.clipId(who, text);
+  if (!V.clips.has(key)) falhas.push('sem gravação ' + who + ' ' + text.slice(0, 24));
+};
+try {
+  V.stop(); I18n.lang = 'pt';
+  Object.assign(cfg, {dialogSounds: true, voiceVolume: 1, reducedMotion: true});
+  for (const scene of FLOOR_SCENES) {
+    for (const page of scene.pages) gravado(page.who, page.text.pt);
+    for (const c of scene.choices) {
+      for (const page of c.pages || []) gravado(page.who, page.text.pt);
+      if (c.endText) gravado(scene.npc === 'trio' ? 'seraphina' : scene.npc, c.endText.pt);
+    }
+    const reply = SCENE_REPLIES[scene.id];
+    if (reply) gravado(scene.pages[reply.at || 0].who, reply.text.pt);
+  }
+  for (const [who, line] of Object.entries(VOICE_BARKS)) {
+    gravado(who === 'parry' ? 'warrior' : who, line.pt);
+    if (who.startsWith('boss:')) gravado(who, I18n.t('boss.' + who.slice(5) + '.intro'));
+  }
+  for (const key of Object.keys(NarrativeSystem.FLOOR_BOSS_INTROS)) {
+    const spec = NarrativeSystem._buildFloorBossSpec(key, true);
+    spec.beats.forEach(b => gravado(b.voice, b.text));
+  }
+  // Antes do primeiro gesto a abertura pode estar sem AudioContext.
+  // A transição de texto não deve ficar esperando áudio que ainda não iniciou.
+  const engine = Object.create(V);
+  engine.current = {owner: 'cinema'};
+  let quiet = 0;
+  engine.after('cinema', () => quiet++);
+  if (quiet !== 1) falhas.push('espera antes do primeiro gesto');
+  SND.init();
+  D.open('floor.1', null, true);
+  const primeira = V.current;
+  if (primeira?.who !== 'seraphina' || primeira.text !== P.message) falhas.push('primeira voz com movimento reduzido');
+  if (_combatBark('warrior')) falhas.push('combate interrompeu NPC');
+  D._nextPage();
+  if (V.current === primeira || !primeira?.request?.signal.aborted) falhas.push('página anterior não cancelada');
+  D.cancel();
+  if (V.current) falhas.push('voz após cancelar');
+  cfg.dialogSounds = false;
+  V.preview();
+  if (V.current) falhas.push('amostra audível no mudo');
+  cfg.dialogSounds = true;
+  cfg.voiceVolume = 0;
+  V.preview();
+  if (V.current) falhas.push('amostra com volume zero');
+  const page = FLOOR_SCENES[0].pages[0];
+  const url = 'art/voices/' + V.clipId(page.who, page.text.pt) + '.mp3';
+  const buffer = await SND.ctx.decodeAudioData(await (await fetch(url)).arrayBuffer());
+  const data = buffer.getChannelData(0);
+  let power = 0;
+  for (const sample of data) power += sample * sample;
+  if (!(buffer.duration > 1 && Math.sqrt(power / data.length) > 0.025)) falhas.push('fala ausente ou inaudível');
+} finally {
+  V.stop(); D.cancel(); D.restoreState(estado);
+  Object.assign(cfg, prefs); I18n.lang = lang;
+}
+return {falhas, clips: [...V.clips]};
+})()`,
+    verificar(r) {
+      const fs = require('fs'), path = require('path');
+      for (const key of r.clips) {
+        const file = path.join(__dirname, '..', 'art', 'voices', key + '.mp3');
+        if (!fs.existsSync(file) || fs.statSync(file).size < 1000) r.falhas.push('MP3 ausente ' + key);
+      }
+      return r.falhas;
     }
   },
   {

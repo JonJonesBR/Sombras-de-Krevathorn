@@ -98,6 +98,11 @@ The daily leaderboard is stored on the device; there is no online leaderboard or
 ## 📄 License
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
+## 🎙️ Vozes
+As falas em português brasileiro foram sintetizadas com [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) e [Piper Cadu](https://huggingface.co/rhasspy/piper-voices/tree/main/pt/pt_BR/cadu/medium). O jogo carrega cada MP3 sob demanda. Em inglês e espanhol, usa as vozes locais disponíveis no dispositivo.
+
+Em **Configurações → Áudio**, você pode ouvir uma amostra e ajustar o volume das vozes. Toque no alto-falante para repetir uma fala.
+
 ## 🎨 Créditos de arte
 - Cavalo da montaria: "[LPC] Horses" de bluecarrot16, CC-BY 3.0, https://opengameart.org/content/lpc-horses — convertido ao estilo do jogo (paleta, contorno, sela).
 - Lobo da montaria: "[LPC] Wolf Animation" de Stephen "Redshrike" Challener (arte gráfica) e William.Thompsonj (contribuição), CC-BY 3.0, https://opengameart.org/content/lpc-wolf-animation — convertido ao estilo do jogo (paleta, contorno, manta).
