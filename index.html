@@ -4560,6 +4560,9 @@ const I18n = {
         'update.entry.v119.l2': 'Tochas com fogo animado nas laterais dos painéis; com "Menos movimento" ativado ou gráficos em Baixa, ficam paradas.',
         'update.entry.v119.l3': 'Botão de fechar mais fácil de ver em todos os painéis.',
         'update.entry.v119.l4': 'O menu de tutorial agora tem um botão X para voltar ao menu principal.',
+        'update.entry.v124.title': 'v124 - A marca do Véu',
+        'update.entry.v124.l1': 'A Masmorra ganhou vitrais, estandartes e tochas de bronze. Procure o mosaico na entrada de cada câmara.',
+        'update.entry.v124.l2': 'Menos enfeites no caminho para você enxergar melhor os inimigos.',
         'update.entry.v123.title': 'v123 - Tutorial revisado e equilíbrio',
         'update.entry.v123.l1': 'Tutorial com superaquecimento, combo e Técnica, textos que batem com o controle real e botão para pular etapa.',
         'update.entry.v123.l2': 'Inimigo comum não morre mais de um golpe e o chefe final deixou de ser esponja de HP; mais ouro ao longo da campanha.',
@@ -7046,6 +7049,9 @@ const I18n = {
         'update.entry.v119.l2': 'Torches with animated fire on the sides of the panels; with "Less motion" on or graphics on Low, they stay still.',
         'update.entry.v119.l3': 'Close button easier to see on all panels.',
         'update.entry.v119.l4': 'The tutorial menu now has an X button to go back to the main menu.',
+        'update.entry.v124.title': 'v124 - The mark of the Veil',
+        'update.entry.v124.l1': 'The Dungeon now has stained glass, banners and bronze torches. Look for the mosaic at the entrance to each chamber.',
+        'update.entry.v124.l2': 'Fewer decorations on the ground make enemies easier to spot.',
         'update.entry.v123.title': 'v123 - Tutorial reworked and balance',
         'update.entry.v123.l1': 'Tutorial now teaches heat, combo and Technique, its text matches your real controls, and a step can be skipped.',
         'update.entry.v123.l2': 'Regular enemies no longer die in one hit and the final boss is no longer an HP sponge; more gold across the campaign.',
@@ -9532,6 +9538,9 @@ const I18n = {
         'update.entry.v119.l2': 'Antorchas con fuego animado a los lados de los paneles; con "Menos movimiento" activado o gráficos en Baja, quedan quietas.',
         'update.entry.v119.l3': 'Botón de cerrar más fácil de ver en todos los paneles.',
         'update.entry.v119.l4': 'El menú de tutorial ahora tiene un botón X para volver al menú principal.',
+        'update.entry.v124.title': 'v124 - La marca del Velo',
+        'update.entry.v124.l1': 'La Mazmorra ahora tiene vitrales, estandartes y antorchas de bronce. Busca el mosaico en la entrada de cada cámara.',
+        'update.entry.v124.l2': 'Menos adornos en el suelo para que veas mejor a los enemigos.',
         'update.entry.v123.title': 'v123 - Tutorial revisado y equilibrio',
         'update.entry.v123.l1': 'El tutorial enseña calor, combo y Técnica, el texto coincide con tus controles y un paso se puede saltar.',
         'update.entry.v123.l2': 'El enemigo común ya no muere de un golpe y el jefe final dejó de ser esponja de vida; más oro en la campaña.',
@@ -30661,7 +30670,9 @@ const MapTileArt = (() => {
             w: m('#f0d8a0', 0.16, 'w'), l: m('#e0c08a', 0.1, 'l'), j: m('#141020', 0.5, 'j'),
             x: m('#141020', 0.55, 'x'), e: m('#1a1228', 0.4, 'e'), p: m('#5a5278', 0.12, 'p'), q: m('#2a2440', 0.14, 'q'),
             L: m('#f4e2b4', 0.32, 'L'),
-            // Musgo dessaturado: 'M' verde-oliva escuro, 'm' um tom mais claro
+            // Vidro frio, tecido carmesim, latão e musgo nas juntas.
+            i: '#4388ab', c: '#a6e3eb', t: '#344978',
+            R: '#aa4053', r: '#782641', d: '#401934', G: '#e6b869', a: '#885332', g: '#c38751',
             M: '#3d4a2a', m: '#566b34', N: '#2c3f24'
         });
     };
@@ -30716,7 +30727,7 @@ const MapTileArt = (() => {
     const toRows = g => g.map(r => r.join(''));
 
     // Parede por bioma: alvenaria (stone), copa orgânica/tronco (forest) ou basalto fraturado (lavaCave).
-    const wallRows = (mask, v, kind = 'stone', moss = true) => {
+    const wallRows = (mask, v, kind = 'stone') => {
         const g = grid();
         if (kind === 'forest') {
             // Copa orgânica com tufos de folhas e sombras de folhagem
@@ -30761,31 +30772,68 @@ const MapTileArt = (() => {
                 }
             }
         } else {
+            // Alvenaria em corte. O interior fica em sombra, as bordas expostas recebem luz.
             for (let y = 0; y < N; y++) {
-                const cr = y & 3, off = ((y >> 2) & 1) ? 4 : 0;
+                const row = y >> 2, off = (row & 1) * 5;
                 for (let x = 0; x < N; x++) {
-                    let c;
-                    if (cr === 0 || ((x + off) & 7) === 0) c = 'j';
-                    else {
-                        // Calmo: só ~1 em 6 pedras recebe tom claro
-                        const k = (((x + off) >> 3) * 3 + (y >> 2) * 5 + v * 7) % 6;
-                        c = k === 0 ? 'l' : 'b';
-                    }
-                    g[y][x] = c;
+                    const u = (x + off) & 7;
+                    const k = mh(v, row, (x + off) >> 3);
+                    const edge = ((mask & 4) && x < 4) || ((mask & 8) && x > 11) ||
+                        ((mask & 1) && y < 4) || ((mask & 2) && y >= 4);
+                    const seam = !u || !(y & 3);
+                    const bevel = (y & 3) === 1 && u < 6 && (k & 3);
+                    g[y][x] = edge ? (seam ? 'x' : bevel ? 'p' : k & 4 ? 'j' : 'q')
+                        : (seam ? 'o' : bevel ? 's' : 'x');
                 }
             }
             if (mask & 2) {
-                // Cornija clara ('l'/'w') no topo da face sul + tijolos escuros alternados ('x'/'o')
+                // Cornija, fiada de pedras e rodapé
+                g[4].fill('x');
+                g[5].fill('p');
+                g[6].fill('b');
+                g[7].fill('o');
+                g[11].fill('x');
+                g[14].fill('s');
+                g[15].fill('o');
                 for (let x = 0; x < N; x++) {
-                    g[11][x] = (x & 3) === 1 ? 'w' : 'l';
-                    g[12][x] = 'o';
-                    g[13][x] = ((x + 2) & 7) === 0 ? 'o' : 'x';
-                    g[14][x] = ((x >> 2) & 1) ? 'x' : 'o';
-                    g[15][x] = ((x + 6) & 7) === 0 ? 'o' : 'x';
+                    if (x % 8 === 0) g[5][x] = g[6][x] = 's';
+                    else if (x % 8 < 5) g[5][x] = 'l';
+                    if (x % 4 === 0) g[8][x] = g[9][x] = 's';
+                }
+                // Janelas ogivais e estandartes encaixados na própria parede.
+                if (v === 0 || v === 1) {
+                    const relief = v === 0 ? [
+                        '....ll....','...lxxb...','..lxiixb..','.lxiccixb.',
+                        'lxiicciixb','bxciooicxs','bxioiioixs','bxcoiiocxs',
+                        'bxioiioixs','bxtottotxs','lppbbbbbbj','sxxxxxxxxo'
+                    ] : [
+                        'aGGGGGGGGa','xRrRrrRrdx','xRrrGGrrdx','xRrGrrGrdx',
+                        'xRrrGGrrdx','xRrrggrrdx','xRrrggrrdx','xrrrddrrdx',
+                        'xdrd..rdx.','xd....dx..'
+                    ];
+                    for (let y = 0; y < relief.length; y++) for (let x = 0; x < 10; x++) {
+                        const c = relief[y][x];
+                        if (c !== '.') g[y + (v ? 5 : 3)][x + 3] = c;
+                    }
                 }
             }
+            if (mask & 4) for (let y = 0; y < 15; y++) {
+                g[y][0] = y % 5 ? 'l' : 's';
+                g[y][1] = 'b';
+                g[y][2] = 'x';
+            }
+            if (mask & 8) for (let y = 0; y < 15; y++) {
+                g[y][13] = 's';
+                g[y][14] = y % 5 ? 'b' : 'j';
+                g[y][15] = 'x';
+            }
+            if (mask & 1) for (let x = 0; x < N; x++) {
+                g[0][x] = x % 8 ? 'l' : 's';
+                g[1][x] = x % 8 ? 'b' : 'j';
+                g[2][x] = 'x';
+            }
+            return toRows(g);
         }
-        if (kind === 'stone') mossify(g, v, moss);
         if (mask & 4) for (let y = 0; y < N; y++) g[y][0] = 'x';
         if (mask & 8) for (let y = 0; y < N; y++) g[y][N - 1] = 'x';
         if (mask & 1) for (let x = 0; x < N; x++) g[0][x] = 'L'; // topo iluminado (chão ao norte)
@@ -30822,22 +30870,35 @@ const MapTileArt = (() => {
                 }
             }
         } else {
-            const hs = ((v >> 2) & 1) ? 4 : 0;
+            // Lajes corridas entre tiles. As juntas chegam a y=0 e 8 nas duas
+            // bordas, mas às vezes contornam uma pedra comprida no meio.
+            const a = [3, 9, 6, 11, 4, 7, 12, 5][v];
+            const b = [11, 4, 12, 6, 9, 3, 5, 10][v];
+            const tall = v === 0 || v === 6;
+            const left = Math.min(a, b), right = Math.max(a, b);
             for (let y = 0; y < N; y++) {
-                const sr = (y + hs) >> 3, ly = (y + hs) & 7;
-                const off = ((v >> (sr & 1)) & 1) ? 0 : 8;
+                const cut = y < 8 ? a : b;
                 for (let x = 0; x < N; x++) {
-                    let c;
-                    if (ly === 0 || ((x + off) & 15) === 0) c = 'j';
-                    else {
-                        const k = ((((x + off) >> 4) & 1) * 3 + sr * 5 + v * 7) % 6;
-                        c = k === 0 ? 'q' : (k === 3 ? 'p' : 'b');
-                    }
+                    const bridge = tall && x > left && x < right;
+                    const row = bridge ? y : y & 7;
+                    const dx = tall ? (x > left + 3 ? x - right : x - left) : x - cut;
+                    let c = 'b';
+                    if (!row || !dx) c = 'j';
+                    else if (row === 1 && dx === 1) c = 'x'; // canto quebrado
+                    else if (row === 1 && dx >= 2 && dx <= 5) c = 'p';
+                    else if (row === 2 && dx === 1) c = 'l';
+                    else if (dx === 1 && row <= 4) c = 'p';
+                    else if (dx === -1 || row === (bridge ? 15 : 7)) c = 'q';
                     g[y][x] = c;
                 }
             }
+            if (v === 2) {
+                // Trinca curta vinda da junta, com uma lasca na ponta.
+                g[8][9] = g[9][9] = g[9][8] = g[10][8] = g[11][7] = 'x';
+                g[11][8] = 'p';
+            }
         }
-        if (kind === 'stone') mossify(g, v, moss);
+        if (kind === 'stone' && mask) mossify(g, v, moss);
         if (mask & 1) {
             for (let x = 0; x < N; x++) {
                 g[0][x] = 'x';
@@ -30873,13 +30934,21 @@ const MapTileArt = (() => {
         return toRows(g);
     };
 
-    const wall = (color, mask, v, kind = 'stone', moss = true) => {
+    const wall = (color, mask, v, kind = 'stone') => {
         const key = 'tile|w|' + kind + '|' + color + '|' + mask + '|' + v;
-        return PixelFX.get(key) || PixelFX.bake(key, wallRows(mask, v, kind, moss), kind === 'stone' ? palStone(color) : pal(color), P);
+        return PixelFX.get(key) || PixelFX.bake(key, wallRows(mask, v, kind), kind === 'stone' ? palStone(color) : pal(color), P);
     };
     const floor = (color, mask, v, kind = 'stone', moss = true) => {
         const key = 'tile|f|' + kind + '|' + color + '|' + mask + '|' + v + (moss ? '' : '|L');
-        return PixelFX.get(key) || PixelFX.bake(key, floorRows(mask, v, kind, moss), kind === 'stone' ? palStone(color) : pal(color), P);
+        const cached = PixelFX.get(key);
+        if (cached) return cached;
+        // Musgo baixo e chanfro fosco no piso. A parede usa a mesma paleta
+        // base, por isso não alteramos o objeto compartilhado.
+        const colors = kind === 'stone' ? { ...palStone(color),
+            l: mixHex(color, '#dec69e', 0.10), M: mixHex(color, '#374d42', 0.42),
+            m: mixHex(color, '#577457', 0.40), N: mixHex(color, '#22322e', 0.5)
+        } : pal(color);
+        return PixelFX.bake(key, floorRows(mask, v, kind, moss), colors, P);
     };
     const rock = (wallColor, floorColor) => {
         const key = 'tile|rock|' + wallColor + '|' + floorColor;
@@ -30935,7 +31004,12 @@ const MapTileArt = (() => {
     };
     // Chama em 4 quadros (pixel art, 3 tons: o=externo, f=chama, c=núcleo). Só o quadro muda por tempo.
     const FLAME = {
-        torch: [['.o.', 'ofo', 'ofc', '.f.'], ['o..', 'ofo', 'fcf', '.f.'], ['.o.', 'ofo', 'fcf', '.f.'], ['..o', 'ofo', 'ofc', '.f.']],
+        torch: [
+            ['...o...', '.......', '....o..', '...oo..', '..ofo..', '.offoo.', '.ofcfo.', '..fcf..'],
+            ['.......', '..o....', '...o...', '...oo..', '.o.oo..', '.offfo.', '.ofcfo.', '..fcf..'],
+            ['..o....', '.......', '..o....', '..oo...', '..ofo.o', '.offfo.', '.ofcfo.', '..fcf..'],
+            ['.....o.', '.......', '...o...', '..oo...', '..ofo..', '.offoo.', '.ofcfo.', '..fcf..']
+        ],
         brazier: [['..o..', '.ofo.', 'ofcfo', 'ffcff'], ['.o...', '.ofo.', 'ofcfo', 'ffcff'], ['..o..', '..ofo', '.ofcf', 'ffcff'], ['...o.', '.ofo.', 'ofcfo', 'ffcff']]
     };
     const flameFrame = (kind, frame, p3) => {
@@ -31082,6 +31156,15 @@ const MapTileArt = (() => {
         const mat = BiomeSystem._mixHex(spec.mat, th.tint, 0.15);
         const key = 'theme|obst|' + spec.ob + '|' + mat;
         if (PixelFX.get(key)) return PixelFX.get(key);
+        // Pilar quebrado da entrada. A base larga marca o espaço bloqueado.
+        if (spec.ob === 'wall') return PixelFX.bake(key, [
+            '................','....ooooooo.....','..oowlllbboooo..',
+            '..olllbbboqboo..','..olbbboobqqso..','..obbbbqqqssoo..',
+            '..ojjjoojjjjxo..','..oxxxxxxxxxoo..','...oljbbsqsxo...',
+            '...obqbbsqsxo...','...oqjbbsqsxo...','...oxssssxxxo...',
+            '..olbbbbsqqjxo..','.olbbbbqqjjjxxo.','.oxssssssxxxxoo.',
+            '..oooooooooooo..'
+        ], palStone(mat), P);
         const rows = [];
         for (let y = 0; y < 16; y++) {
             let row = '';
@@ -31091,7 +31174,50 @@ const MapTileArt = (() => {
         const pal = { o: PixelFX.shade(mat, -0.6), s: PixelFX.shade(mat, -0.3), b: mat, l: PixelFX.shade(mat, 0.25), a: th.accent || th.particle };
         return PixelFX.bake(key, rows, pal, P);
     };
-    return { wall, floor, rock, wallCrack, floorDetail, px3, pxLine, pxArc, flameFrame, themeProp, THEME_DECALS, obstacle };
+    // Mosaico gasto do Véu. Cada quarto é espelhado no piso da entrada.
+    const entrySeal = () => {
+        const key = 'tile|entrySeal';
+        if (PixelFX.get(key)) return PixelFX.get(key);
+        const quarter = [
+            '.......................g',
+            '......................gb',
+            '.....................gbd',
+            '.................bb.gdbb',
+            '.............bbbg..gdb.d',
+            '...........bg.....gdb..d',
+            '.........bg...dd.gdb.ddd',
+            '........b...dd..gdb.dd..',
+            '......gb..dd...gdg.d....',
+            '.....b...d....gdb.d.....',
+            '....b...d....gdb.d...bbb',
+            '...b...d....gdb.d..bg...',
+            '...b..d....gdb.d..g....d',
+            '..b..d...bgdb.d.bg...ddg',
+            '..b..d.bgddb.d.g...dg..c',
+            '.b..dbgddbb.d.g..dg...cc',
+            '.b.bgddbb..d.g..g....ccd',
+            '..gddbb...d.g.bg.....cdd',
+            '.gbbbddddddgbg.......cdd'
+        ];
+        const top = quarter.map(row => row + row.split('').reverse().join(''));
+        return PixelFX.bake(key, top.concat(top.slice().reverse()), {
+            b:'#554239', g:'#997344', d:'#0e0e1a', c:'#486476'
+        }, P);
+    };
+    // Só duas alturas possíveis. O feixe se desfaz antes da próxima parede.
+    const shaft = long => {
+        const key = long ? 'tile|shaft30' : 'tile|shaft16';
+        if (PixelFX.get(key)) return PixelFX.get(key);
+        const rows = [], colors = {}, reach = long ? 30 : 16;
+        for (let j = 0; j < reach; j++) {
+            const k = Math.floor(7 * (1 - j / reach));
+            colors[k] = 'rgba(58,146,224,' + (k * .075) + ')';
+            const row = j === 6 || j === 7 ? '........' : '##.##.##'.replaceAll('#', k);
+            rows.push(('.'.repeat(3 + (j >> 3)) + row).padEnd(16, '.'));
+        }
+        return PixelFX.bake(key, rows, colors, P);
+    };
+    return { wall, floor, rock, entrySeal, shaft, variant: (x, y) => mh(x, y) & 7, wallCrack, floorDetail, px3, pxLine, pxArc, flameFrame, themeProp, THEME_DECALS, obstacle };
 })();
 
 class Map {
@@ -31632,7 +31758,7 @@ class Map {
         if (b === 'lavaCave') return { flame:'#ffb347', core:'#fff0c0', outer:'#ff5a1f', body:'#565660', glow:'rgba(255,140,40,' };
         if (b === 'crypt') return { flame:'#9ff0ff', core:'#eaffff', outer:'#3fc8f0', body:'#3d4655', glow:'rgba(120,215,255,' };
         if (b === 'forest') return { flame:'#a7ffb0', core:'#e8ffe9', outer:'#55e070', body:'#4a5560', glow:'rgba(140,255,160,' };
-        return { flame:'#ffd27a', core:'#fff3c4', outer:'#ff8a3c', body:'#6b4a2f', glow:'rgba(255,190,90,' };
+        return { flame:'#ffb836', core:'#fffbd2', outer:'#f45326', body:'#6b4a2f', glow:'rgba(255,190,90,' };
     }
 
     // Light prop art baked into the world buffer (once per floor). Pixel art em células de 3 px
@@ -31646,44 +31772,31 @@ class Map {
         // Apenas o bioma Cripta mantém cristais azuis; a Masmorra usa
         // exclusivamente tochas quentes (pedido do usuário).
         const crystalProp = (b === 'crypt');
-        const p3 = { o: pal.outer, f: pal.flame, c: pal.core };
+        if (!this._flameFrames && (b === 'dungeon' || b === 'lavaCave')) {
+            const kind = b === 'dungeon' ? 'torch' : 'brazier';
+            const p3 = { o: pal.outer, f: pal.flame, c: pal.core };
+            this._flameFrames = [0, 1, 2, 3].map(i => A.flameFrame(kind, i, p3));
+        }
         if (window.GFX === undefined || window.GFX.glows !== false) {
             bctx.save();
             bctx.globalCompositeOperation = 'lighter';
-            // Anéis escalonados (mais forte perto da tocha); borda externa com dither Bayer 4x4
-            const BAYER4 = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
             if (b === 'dungeon') {
-                // Poça de tocha (masmorra): um gradiente radial baked no buffer (nada por quadro), raio 120 px,
-                // aditivo ('lighter'). Sem anel de dither nem borda em escada.
-                const cx = px + ts / 2, cy = py + ts / 2;
-                const grad = bctx.createRadialGradient(cx, cy, 0, cx, cy, 120);
-                grad.addColorStop(0.00, 'rgba(255,150,60,0.40)');
-                grad.addColorStop(0.30, 'rgba(255,128,40,0.22)');
-                grad.addColorStop(0.65, 'rgba(200,72,22,0.08)');
-                grad.addColorStop(1.00, 'rgba(200,72,22,0)');
-                bctx.globalCompositeOperation = 'lighter';
-                bctx.fillStyle = grad;
-                bctx.fillRect(cx - 120, cy - 120, 240, 240);
-                // Pedra aquecida: paredes a até 1,5 tiles recebem 40% de #d98a3a (mistura normal) e um
-                // passo de luminância na faixa da face voltada para a tocha (a que encosta no chão aceso)
-                const tiles = this.tiles;
-                bctx.globalCompositeOperation = 'source-over';
-                for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
-                    if (Math.hypot(dx, dy) > 1.5 || (dx === 0 && dy === 0)) continue;
-                    const tx = x + dx, ty = y + dy;
-                    if (!tiles || tx < 0 || ty < 0 || tx >= this.width || ty >= this.height) continue;
-                    if (!tiles[tx] || !tiles[tx][ty] || tiles[tx][ty].t !== 1) continue;
-                    const wx = px + dx * ts, wy = py + dy * ts;
-                    bctx.fillStyle = 'rgba(217,138,58,0.4)';
-                    bctx.fillRect(wx, wy, ts, ts);
-                    bctx.globalCompositeOperation = 'lighter';
-                    bctx.fillStyle = 'rgba(40,26,12,0.3)';
-                    if (Math.abs(dx) >= Math.abs(dy)) bctx.fillRect(dx > 0 ? wx : wx + ts - 12, wy, 12, ts);
-                    else bctx.fillRect(wx, dy > 0 ? wy : wy + ts - 12, ts, 12);
-                    bctx.globalCompositeOperation = 'source-over';
+                if (!Map._torchGlow) {
+                    const glow = document.createElement('canvas');
+                    glow.width = glow.height = 240;
+                    const g = glow.getContext('2d');
+                    const grad = g.createRadialGradient(120, 120, 0, 120, 120, 120);
+                    grad.addColorStop(0, 'rgba(255,166,64,.64)');
+                    grad.addColorStop(.30, 'rgba(255,120,36,.29)');
+                    grad.addColorStop(.65, 'rgba(200,72,22,.11)');
+                    grad.addColorStop(1, 'rgba(200,72,22,0)');
+                    g.fillStyle = grad;
+                    g.fillRect(0, 0, 240, 240);
+                    Map._torchGlow = glow;
                 }
-                bctx.globalCompositeOperation = 'lighter';
+                bctx.drawImage(Map._torchGlow, px + ts / 2 - 120, py + 15 - 120);
             } else {
+                const BAYER4 = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
                 for (let i = -9; i <= 9; i++) {
                     for (let j = -9; j <= 9; j++) {
                         const d2 = i * i + j * j;
@@ -31726,14 +31839,15 @@ class Map {
             for (let r = 11; r <= 12; r++) for (let k = 7; k <= 8; k++) A.px3(bctx, px, py, k, r, pal.body);
             for (let k = 4; k <= 11; k++) { A.px3(bctx, px, py, k, 9, pal.body); A.px3(bctx, px, py, k, 10, pal.body); }
             for (let k = 5; k <= 10; k++) A.px3(bctx, px, py, k, 8, '#883300');
-            this._flames.push({ x: px + 15, y: py + 12, kind: 'brazier', seed: h3, p3: p3 });
+            this._flames.push({ x: px + 15, y: py + 12, seed: h3 });
         } else {
-            // Tocheiro de pé: pedestal de pedra/ferro, haste e colar metálico; chama animada em _drawFlames
-            for (let k = 6; k <= 10; k++) A.px3(bctx, px, py, k, 13, '#4c4654');
-            for (let k = 7; k <= 9; k++) A.px3(bctx, px, py, k, 12, '#696272');
-            for (let r = 9; r <= 11; r++) A.px3(bctx, px, py, 8, r, pal.body);
-            for (let k = 7; k <= 9; k++) A.px3(bctx, px, py, k, 8, '#9a8a70');
-            this._flames.push({ x: px + 21, y: py + 12, kind: 'torch', seed: h3, p3: p3 });
+            // Tocheiro de bronze com reflexo do fogo e sombra de contato.
+            const stand = PixelFX.get('torchStand') || PixelFX.bake('torchStand', [
+                '...gyyyg...', '.yggwwggy..', '..agmgao...', '...ogao....',
+                '....gao....', '...ygao....', '..gmmaao...', '.oooooooohh'
+            ], {w:'#fff098', y:'#e5a947', g:'#b86931', a:'#623035', m:'#655465', o:'#22182b', h:'#20172780'}, 3);
+            bctx.drawImage(stand, px + 9, py + 21);
+            this._flames.push({ x: px + 12, y: py, seed: h3 });
         }
     }
 
@@ -31741,13 +31855,14 @@ class Map {
     _drawFlames(ctx, cx, cy) {
         if (typeof gameTime !== 'number') return;
         const fl = this._flames;
-        if (fl && fl.length) {
+        if (fl && fl.length && this._flameFrames) {
+            const still = window.GameSettings && GameSettings.reducedMotion;
+            const tick = (gameTime / 6) | 0;
             for (let i = 0; i < fl.length; i++) {
                 const f = fl[i];
                 const sx = Math.round(f.x - cx), sy = Math.round(f.y - cy);
                 if (sx < -60 || sx > width + 60 || sy < -60 || sy > height + 60) continue;
-                const frame = (((gameTime / 6) | 0) + f.seed) & 3;
-                const cv = MapTileArt.flameFrame(f.kind, frame, f.p3);
+                const cv = this._flameFrames[still ? 0 : (tick + f.seed) & 3];
                 ctx.drawImage(cv, sx, sy);
             }
         }
@@ -31916,7 +32031,7 @@ class Map {
         }
         // Hash multiplicativo (murmur-like) das coordenadas: determinístico por tile
         let hh = Math.imul((x * 73856093) ^ (y * 19349663), 0x9E3779B1) >>> 0;
-        hh ^= hh >>> 15; hh = Math.imul(hh, 0x85EBCA6B) >>> 0; hh ^= hh >>> 13;
+        hh ^= hh >>> 15; hh = Math.imul(hh, 0x85EBCA6B) >>> 0; hh = (hh ^ (hh >>> 13)) >>> 0; // manter sem sinal: resto negativo passava sempre pelo filtro
         const dens = BiomeSystem.currentBiome === 'dungeon' ? 40 : 20; // por mil dos tiles livres
         if ((hh % 1000) >= dens) return;
         const name = th.props[(hh >>> 10) % th.props.length];
@@ -31930,6 +32045,7 @@ class Map {
     draw(ctx, cx, cy) {
         if (this.needsRedraw) {
             this.bufferCtx.clearRect(0, 0, this.buffer.width, this.buffer.height);
+            this._flameFrames = null;
             this._flames = []; // chamas animadas registradas pelo bake de _drawLightProp
             this._lavaSparks = []; // brasas deterministicas em lavaCave registradas no bake
             const ts = CONFIG.TILE_SIZE;
@@ -31938,10 +32054,12 @@ class Map {
             const biomeKind = (BiomeSystem.currentBiome === 'forest' || BiomeSystem.currentBiome === 'lavaCave') ? BiomeSystem.currentBiome : 'stone';
             const bctx = this.bufferCtx;
             
-            const litTiles = [];
+            const litTiles = [], windows = [];
+            const stone = biomeKind === 'stone'; // Masmorra e Cripta
             for(let x=0; x<this.width; x++) for(let y=0; y<this.height; y++) {
                 let px=x*ts, py=y*ts;
                 const h1 = (x * 374761393 + y * 668265263) & 0xFFFF;
+                const variant = stone ? MapTileArt.variant(x, y) : (h1 >> 4) & 7;
                 if(this.tiles[x][y].t === 1) {
                     // Parede em pixel art por bioma (alvenaria, copa de floresta ou basalto vulcânico).
                     const fN = y > 0 && this.tiles[x][y-1].t !== 1;
@@ -31949,10 +32067,15 @@ class Map {
                     const fW = x > 0 && this.tiles[x-1][y].t !== 1;
                     const fE = x < this.width-1 && this.tiles[x+1][y].t !== 1;
                     const wmask = (fN ? 1 : 0) | (fS ? 2 : 0) | (fW ? 4 : 0) | (fE ? 8 : 0);
-                    PixelFX.draw(bctx, MapTileArt.wall(wallColor, wmask, (h1 >> 4) & 3, biomeKind), px + ts/2, py + ts/2);
-                    MapTileArt.wallCrack(bctx, wallColor, px, py, h1);
-
-                    try { BiomeSystem.drawWallDetail(bctx, px, py, ts, x, y); } catch(e) {}
+                    PixelFX.draw(bctx, MapTileArt.wall(wallColor, wmask, variant & 3, biomeKind), px + ts/2, py + ts/2);
+                    if (stone && fS && (variant & 3) === 0) {
+                        windows.push([x, y]);
+                    } else if (!stone || !fS) {
+                        MapTileArt.wallCrack(bctx, wallColor, px, py, h1);
+                        if (BiomeSystem.currentBiome !== 'dungeon') {
+                            try { BiomeSystem.drawWallDetail(bctx, px, py, ts, x, y); } catch (e) {}
+                        }
+                    }
                 }
                 else {
                     // Piso em pixel art por bioma (lajes, solo musgoso ou obsidiana rachada).
@@ -31961,7 +32084,7 @@ class Map {
                     const wW = x > 0 && this.tiles[x-1][y].t === 1;
                     const wE = x < this.width-1 && this.tiles[x+1][y].t === 1;
                     const fmask = (wN ? 1 : 0) | (wS ? 2 : 0) | (wW ? 4 : 0) | (wE ? 8 : 0);
-                    PixelFX.draw(bctx, MapTileArt.floor(floorColor, fmask, (h1 >> 4) & 7, biomeKind, !this.tiles[x][y].lit), px + ts/2, py + ts/2);
+                    PixelFX.draw(bctx, MapTileArt.floor(floorColor, fmask, variant, biomeKind, !this.tiles[x][y].lit), px + ts/2, py + ts/2);
                     MapTileArt.floorDetail(bctx, floorColor, px, py, h1);
 
                     const wNW = !wN && !wW && x > 0 && y > 0 && this.tiles[x-1][y-1].t === 1;
@@ -31985,6 +32108,17 @@ class Map {
 
                     try { BiomeSystem.drawFloorDetail(bctx, px, py, ts, x, y, this); } catch(e) {}
 
+                    // A marca fica sob os objetos e a luz, só sobre chão livre.
+                    if (stone && this.startTile && this.tiles[x][y].t === 0) {
+                        const i = x - this.startTile.x, j = y - this.startTile.y;
+                        if (Math.abs(i) <= 1 && Math.abs(j) <= 1) {
+                            const seal = MapTileArt.entrySeal();
+                            bctx.globalAlpha = 0.66;
+                            bctx.drawImage(seal, (i + 1) * ts, j * ts + (seal.height - ts) / 2,
+                                ts, ts, px, py, ts, ts);
+                            bctx.globalAlpha = 1;
+                        }
+                    }
                     if (this.tiles[x][y].t === 2) {
                         const ob = this.tiles[x][y].ob, thOb = ob && BiomeSystem.getFloorTheme();
                         if (thOb) {
@@ -32003,6 +32137,18 @@ class Map {
                         this._drawThemeDecor(bctx, px, py, ts, x, y);
                     }
                 }
+            }
+            // A luz das ogivas fica no buffer. Só atravessa lajes livres sob a janela.
+            if (!window.GFX || window.GFX.glows !== false) {
+                bctx.save();
+                bctx.globalCompositeOperation = 'lighter';
+                for (const [x, y] of windows) {
+                    const left = x * ts, top = (y + 1) * ts;
+                    if (this.tiles[x][y + 1].t !== 0) continue;
+                    const long = y + 2 < this.height && this.tiles[x][y + 2].t === 0;
+                    bctx.drawImage(MapTileArt.shaft(long), left, top);
+                }
+                bctx.restore();
             }
             // 2º passe: props luminosos e seus halos desenhados após todos os tiles base (sem corte quadrado nas bordas)
             for (let li = 0; li < litTiles.length; li++) {
@@ -52444,8 +52590,11 @@ Input.init();
        current MUST stay in sync with the SW CACHE_VERSION suffix (sw.js).
     */
     window.UPDATE_LOG = {
-        current: 'v123',
+        current: 'v124',
         entries: [
+            { v: 'v124', date: '2026-12-13', titleKey: 'update.entry.v124.title', title: 'v124 — A marca do Véu',
+              linesKeys: ['update.entry.v124.l1', 'update.entry.v124.l2'],
+              lines: ['A Masmorra ganhou vitrais, estandartes e tochas de bronze. Procure o mosaico na entrada de cada câmara.', 'Menos enfeites no caminho para você enxergar melhor os inimigos.'] },
             { v: 'v123', date: '2026-12-06', titleKey: 'update.entry.v123.title', title: 'v123 — Tutorial revisado e equilíbrio',
               linesKeys: ['update.entry.v123.l1', 'update.entry.v123.l2', 'update.entry.v123.l3', 'update.entry.v123.l4'],
               lines: ['Tutorial com superaquecimento, combo e Técnica, textos que batem com o controle real e botão para pular etapa.',
