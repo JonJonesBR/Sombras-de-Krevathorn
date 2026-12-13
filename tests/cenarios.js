@@ -308,6 +308,78 @@ return { erro, heroiPerdeu, alvoPerdeu };
     }
   },
   {
+    nome: 'patrulha_do_veu',
+    codigo: `(async () => {
+${PREPARO}
+TutorialSystem.active = false;
+const px = player.x, py = player.y;
+const falhas = [], arena = {isWall: () => false};
+const muro = {isWall: x => x > px + 58 && x < px + 74};
+player.x = px; player.y = py;
+player._patrolHint = true;
+const a = new Enemy(px + 140, py, false, 'ranged');
+a.s = 0;
+entities = [player, a];
+bullets = [];
+spatialHash.clear();
+const passos = (n, m) => { for (let i = 0; i < n; i++) a.update(player, m); };
+passos(150, muro);
+if (a._telegraph || bullets.length) falhas.push('mirou através de parede');
+a.shootTimer = CONFIG.ENEMY_RANGED_SHOOT_INTERVAL;
+passos(1, arena);
+if (!a._telegraph || a._aimLocked || a.shootTimer !== CONFIG.ENEMY_RANGED_SHOOT_INTERVAL - VeilPatrol.aimTicks + 1 || bullets.length) falhas.push('entrou no alcance sem aviso completo');
+const avancar = () => { for(let i = 0; i < 135 && !a._aimLocked; i++) passos(1, arena); };
+avancar();
+if (!a._aimLocked) return {erro: 'não travou a mira'};
+player.y += 90;
+passos(VeilPatrol.lockTicks, arena);
+if (bullets.length !== 1 || bullets[0].vy !== 0 || bullets[0].vx !== -CONFIG.ENEMY_RANGED_BULLET_SPEED)
+    falhas.push('tiro não seguiu a linha dourada');
+player.y = py; bullets = [];
+avancar();
+VeilPatrol.trace(a, muro);
+if (a._rayLength > 82 || a._rayLength < 60) falhas.push('linha além da parede');
+VeilPatrol.onDash(player, px, py - 20, muro);
+if (a._patrolStun) falhas.push('interrompeu atrás da parede');
+a.x -= 1;
+const barreira = new IceBarrier(px + 70, py);
+VeilPatrol.trace(a, arena);
+const antes = a._rayLength;
+entities.push(barreira);
+VeilPatrol.trace(a, arena);
+if (a._rayLength !== 42) falhas.push('linha não parou no gelo, alcance ' + a._rayLength);
+VeilPatrol.onDash(player, px, py - 20, arena);
+if (a._patrolStun) falhas.push('esquiva atravessou o gelo');
+barreira.alive = false;
+VeilPatrol.trace(a, arena);
+if (a._rayLength !== antes) falhas.push('gelo expirado bloqueou a mira');
+VeilPatrol.onDash(player, px, py, arena);
+if (a._patrolStun) falhas.push('esquiva sem deslocamento contou');
+const s = new Enemy(px + 34, py, false, 'melee');
+s.s = 0;
+entities.push(s);
+s.update(player, arena);
+VeilPatrol.onDash(player, px, py - 20, muro);
+if (s._patrolStun) falhas.push('quebrou a guarda antes do dourado');
+for (let i = 0; i < VeilPatrol.windup - VeilPatrol.gold; i++) s.update(player, arena);
+if (s._meleeWindup !== VeilPatrol.gold) falhas.push('sentinela não armou o ataque');
+player.veilSurge = 0;
+player.dodgeCooldown = 0;
+player._lastMoveAngle = 0;
+// O dash lê o mapa global. Use a mesma arena aberta da simulação acima.
+const mapaAnterior = map;
+try { map = arena; player.dodge(); } finally { map = mapaAnterior; }
+if (!s._patrolStun || !a._patrolStun || a._telegraph || s._meleeWindup || player.veilSurge < 24)
+    falhas.push('esquiva dupla: ' + [s._patrolStun, a._patrolStun, player.veilSurge, player.x-px, _transitioning]);
+passos(54, arena);
+if (a._patrolStun || a.shootTimer || bullets.length) falhas.push('a arqueira atirou durante o atordoamento');
+if (new EliteEnemy(px, py, 'ranged')._patrol || new TreasureGoblin(px, py)._patrol)
+    falhas.push('inimigos especiais entraram na patrulha');
+return {falhas};
+})()`,
+    verificar(r) { return r.falhas || [r.erro || 'sem resultado']; }
+  },
+  {
     nome: 'juramento_da_porta_leste',
     codigo: `(async () => {
 ${PREPARO}

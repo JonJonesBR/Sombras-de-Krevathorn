@@ -7419,6 +7419,250 @@ const WardenArt = (() => {
     return { draw };
 })();
 
+// Patrulha do Véu. Cada pose é montada na grade de 32 × 24 somente ao
+// primeiro uso. A margem lateral acomoda a lâmina ou o arco estendido.
+const PatrolArt = (() => {
+    const colors = {
+        o:'#120f21', k:'#231a2c', s:'#332e45', b:'#474961', m:'#686f89',
+        l:'#a1abc0', h:'#d0d7dc', w:'#fff7db',
+        a:'#59302a', g:'#ab632d', y:'#f1b943', Y:'#ffea9a',
+        d:'#47182e', p:'#821733', v:'#c92c3e', r:'#ff654b',
+        u:'#10313d', t:'#12545f', c:'#097e82', C:'#28c1ae', T:'#8ff5cb',
+        F:'#ff9b69', f:'#fc4640', W:'#fffdf1'
+    };
+    const helm = [
+        '..ooovvo.....',
+        '.ovrrvpoooo..',
+        'ovppooYglmbo.',
+        '.ooohlyobmso.',
+        '..olmbYgobsoo',
+        '.olmssygmosso',
+        '.oyylbygsbggo',
+        '..orFfoyorfoo',
+        '..okwrogoFfo.',
+        '..obooogooko.',
+        '...omssosbo..',
+        '....ooskoo...'
+    ];
+    const hood = [
+        '.....oooo....',
+        '...ooTCCcoo..',
+        '..oTCCccctuo.',
+        '.oCccttCcccuo',
+        'oCcttTCtTCcto',
+        'oCctCygkogCto',
+        'otcCoakkkkoco',
+        '.ockkWTkkTWo.',
+        '.otugCakkugo.',
+        '..ouytgagyo..',
+        '...oocTcto...'
+    ];
+    const plate = [
+        '..oovvpppoo..',
+        '.orvvrrvvvpo.',
+        'ovppvvvpppppo',
+        '.omlbkggkbso.',
+        '..ohlbygbso..',
+        '..ogmlmbbao..',
+        '...oyggggo...',
+        '..ombyYgbso..',
+        '.oygspvpsago.',
+        '.oasoovooaso.',
+        '.....opo.....'
+    ];
+    const tunic = [
+        '..oocccccto..',
+        '.oCTTCCcctuo.',
+        '.octtcCtttuo.',
+        '..oyctttgyo..',
+        '..ogyygygso..',
+        '...otyycto...',
+        '..oagaygao...',
+        '..octgYgcto..',
+        '.oCttuyuuto..',
+        '.otugouogtuo.',
+        '..oo..o..oo..'
+    ];
+    const cloakColors = {o:'o',v:'c',r:'C',p:'t',d:'u',k:'k'};
+    const mantle = [
+        '..........ovvppppoo.',
+        '........ovrvvpppddo.',
+        '.......ovvppvppdddo.',
+        '......orpvvpvppdddo.',
+        '.....orvvppvpdddddo.',
+        '....ovvppvpdddddddo.',
+        '...orpvvppddpddkdoo.',
+        '..orvppvvddpddkkdo..',
+        '.ovppvvppdpddkkooo..',
+        '.opvvppddpddko......',
+        'ovvppddppdooo.......',
+        'oopdoooodo..........',
+        '.oo.....o...........'
+    ];
+    const bow = [
+        '..oy....',
+        '.oYgo...',
+        '..omgo..',
+        '..loomg.',
+        '..l.oygo',
+        '..l..oYo',
+        '..l..ogo',
+        '..l..ogo',
+        '..l..ogo',
+        '..l..oYo',
+        '..l.oygo',
+        '..loomg.',
+        '..omgo..',
+        '.oygo...',
+        '..oy....'
+    ];
+    const blade = [
+        '...h...',
+        '..ohm..',
+        '..owmo.',
+        '..olbo.',
+        '..olbo.',
+        '..olbo.',
+        '..olbo.',
+        '.oolboo',
+        'oygYgyo',
+        '.oagao.',
+        '..ombo.',
+        '..ogo..'
+    ];
+    const boot = ['.ombo','.oygo','.olbo','olmso','ooooo'];
+    const fist = ['.olbo','olmbo','oyggo','.obo.'];
+    // Os índices abaixo também identificam os quadros no cache compartilhado.
+    const poses = ['idle','breath','left','right','ready','lock','hit','stun','fall','ash'];
+    const keys = ['sr','sl','ar','al'].map(id => poses.map(p => 'patrol|' + id + '|' + p));
+
+    function compose(ranged, left, pose) {
+        const g = Array.from({length:24}, () => Array(32).fill('.'));
+        const step = pose === 2 ? -1 : pose === 3 ? 1 : 0;
+        const ready = pose === 4 || pose === 5, strike = pose === 6;
+        const stun = pose === 7, dead = pose >= 8;
+        const dx = dead ? -4 : stun ? -2 : strike ? 2 : ready ? -1 : 0;
+        const dy = dead ? 7 : stun ? 2 : step || pose === 1 || strike ? 1 : 0;
+        function put(rows, x, y, flip = false, fallen = false) {
+            for (let j = 0; j < rows.length; j++) {
+                const row = rows[j];
+                for (let i = 0; i < row.length; i++) {
+                    const u = x + (fallen ? j : flip ? row.length-1-i : i);
+                    const line = g[y + (fallen ? row.length-1-i : j)];
+                    if (!line || row[i] === '.' || u < 0 || u >= 32) continue;
+                    let color = row[i];
+                    if (rows === mantle && ranged) color = cloakColors[color];
+                    if (rows === blade && ready && color === 'l') color = 'f';
+                    if (rows === bow && ready && color === 'l') continue;
+                    line[left ? 31-u : u] = color;
+                }
+            }
+        }
+        put(mantle, strike ? 0 : 2+step, 9+dy);
+        if (!dead) {
+            put(boot, 10-step, 19-Math.max(0, step));
+            put(boot, 16-step+(strike ? 2 : 0), 19+Math.min(0, step), true);
+        }
+        put(ranged ? tunic : plate, 9+dx, 10+dy);
+        if (!ranged) {
+            put(['..oyo.', '.ohllo','olmbbo','oygggo','.oaso.'], 6+dx, 10+dy);
+            put(['.oygo','olmbo','oygo.'], 19+dx, 11+dy, true);
+        }
+        if (dead) put(ranged ? hood : helm, 1, 11, false, true);
+        else put(ranged ? hood : helm, 9+dx, dy+(stun ? 1 : 0));
+        if (dead) {
+            put(['.olmbo..olbso','olyggsooybbso','osssssossssso'], 11, 21);
+            if (ranged) put(['.yy........ygy.','..oyyggggyygo..','....ooooooo....'], 16, 20);
+            else put(['.oy.......','ogYhhhhlmo','.oybbbsso.'], 20, 20);
+        } else if (ranged) {
+            const by = ready || strike ? 6 : 8;
+            put(fist, 18+dx, by+6, true);
+            put(bow, ready || strike ? 21 : 18, by);
+            if (ready) {
+                put(['..l.......','...l......','....l.....','.....l....','......l...','.......l..','........l.'], 15, 7, true);
+                put(['........l.','.......l..','......l...','.....l....','....l.....','...l......','..l.......'], 15, 14, true);
+                put(fist, 11, 12);
+            } else put(fist, 8+dx, 14+dy-step);
+            if (ready) {
+                put(['.............f..','ff..........fFf.','.FyyyyyyyyyyFWWf','ff..........fFf.','.............f..'], 15, by+5);
+            } else if (!strike && !stun) {
+                put(['ff.............','fyyy...........','....yyy........','.......yyy..f..','..........yyWF.','............fWf','..............f'], 12, 12+dy);
+            }
+        } else {
+            put(fist, 6+dx, 14+dy-step);
+            if (strike) {
+                put(fist, 20, 12);
+                put(['...o.....','..oy....h','olbYwwwhh','osogmmmlb','..oyooooo','...o.....'], 23, 12);
+                put(['........f','.....rfF.','..ffff...'], 23, 16);
+            } else {
+                put(fist, 19+dx, ready ? 10 : 14+dy, true);
+                put(blade, ready ? 19 : 20, ready ? 0 : 6+dy+step);
+            }
+        }
+        if (stun) {
+            put(['..y..','.yWy.','..y..'], 6, 0);
+            put(['.Y.','YWY','.Y.'], 19, 2);
+        }
+        if (pose === 9) {
+            for (let j = 0; j < 24; j++) for (let i = 0; i < 32; i++) {
+                if (g[j][i] !== '.' && ((i*7 + j*5) & 15) > j-9) g[j][i] = '.';
+            }
+        }
+        return g;
+    }
+    // Contorno de um pixel, luz nas quinas do metal e nas dobras superiores.
+    // Compõe só no primeiro uso. O carimbo continua medindo 64 × 48.
+    const glint = { g:'y', y:'Y', l:'h', h:'w', m:'l', b:'m', c:'C', C:'T', v:'r', p:'v' };
+    function detail(rows) {
+        const out = Array.from({length:48}, () => Array(64));
+        for (let y = 0; y < 24; y++) {
+            const row = rows[y], above = rows[y-1], below = rows[y+1];
+            const hi = out[y*2], lo = out[y*2+1];
+            for (let x = 0; x < 32; x++) {
+                const i = x*2, p = row[x];
+                const n = above ? above[x] : '.', s = below ? below[x] : '.';
+                const a = row[x-1] || '.', b = row[x+1] || '.';
+                const bend = n !== s && a !== b && p !== 'W' && p !== 'F';
+                hi[i]   = bend && a === n ? a : p;
+                hi[i+1] = bend && b === n ? b : p;
+                lo[i]   = bend && a === s ? a : p;
+                lo[i+1] = bend && b === s ? b : p;
+                if (n !== p && glint[p] && hi[i] === p && (a === p || b === p)) hi[i] = glint[p];
+            }
+        }
+        return out;
+    }
+    function sprite(e, pose) {
+        const ranged = e.enemyType === 'ranged', left = Math.cos(e.angle) < 0;
+        const key = keys[(ranged ? 2 : 0) + (left ? 1 : 0)][pose];
+        return PixelFX.get(key) || PixelFX.bake(key, detail(compose(ranged, left, pose)),
+            pose === 5 ? { ...colors, f:'#ffbd25', F:'#ffef6d' } : colors, 1);
+    }
+    function draw(ctx, x, y, e) {
+        const rm = !!(window.GameSettings && GameSettings.reducedMotion);
+        let pose = 0;
+        if (e._patrolStun > 0) pose = 7;
+        else if (e._meleeWindup > 0 || e._telegraph) pose = e._aimLocked ? 5 : 4;
+        else if (e.attackAnim > 0) pose = 6;
+        else if (e._patrolMoving && !rm) {
+            const step = (e.walkTimer >> 3) & 3;
+            if (step & 1) pose = step === 1 ? 2 : 3;
+        } else if (!rm && (gameTime >> 5 & 1)) pose = 1;
+        const art = sprite(e, pose);
+        PixelFX.draw(ctx, art, x, y);
+        if (e.ft > 0) _drawWhiteFlash(ctx, art, x, y);
+    }
+    function drawDeath(ctx, x, y, e, t) {
+        const rm = !!(window.GameSettings && GameSettings.reducedMotion);
+        const pose = rm || t < 0.22 ? 7 : t < 0.66 ? 8 : 9;
+        const alpha = ctx.globalAlpha;
+        ctx.globalAlpha = alpha * (1 - t*t);
+        PixelFX.draw(ctx, sprite(e, pose), x, y);
+        ctx.globalAlpha = alpha;
+    }
+    return { draw, drawDeath };
+})();
+
 const SpriteRenderer = {
     drawCharacter(ctx, x, y, type, frame, angle=0, isHit=false) {
         const f = (typeof frame === 'object') ? frame : { time: frame || 0, state: 'idle' };
@@ -7443,6 +7687,7 @@ if (typeof window !== 'undefined') {
     window.SpriteManager = SpriteManager;
     window.SpriteRenderer = SpriteRenderer;
     window.WardenArt = WardenArt;
+    window.PatrolArt = PatrolArt;
     window.NpcSprites = NpcSprites;
     window.PetSprites = PetSprites;
     window.PaperSprites = PaperSprites;
