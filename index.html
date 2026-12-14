@@ -4652,6 +4652,14 @@ const I18n = {
         'tutorial.chill': 'Esfriando',
         'tutorial.heatMeter': 'Calor',
         'tutorial.comboMeter': 'Combo',
+        'update.entry.v136.title': 'v136 — O sino do Arauto',
+        'update.entry.v136.l1': 'Enfrente o Arauto da Morte no piso 3 da História. Duas badaladas e um círculo anunciam o golpe de foice, que cai na segunda badalada.',
+        'update.entry.v136.l2': 'Sem as quatro cartas, saia do círculo antes da segunda badalada.',
+        'update.entry.v136.l3': 'Com as quatro cartas das Casernas, esquive dentro do círculo quando ele ficar dourado para interromper o golpe e atordoar o Arauto.',
+        'herald.leave': 'Saia do círculo',
+        'herald.wait': 'Espere o dourado',
+        'herald.dash': 'Esquive no círculo!',
+        'herald.stun': 'Sino silenciado!',
         'update.entry.v135.title': 'v135 — Vozes da torre',
         'update.entry.v135.l1': 'Cada encontro ganha seu tema musical. Ao sair, a trilha da exploração continua de onde parou.',
         'update.entry.v135.l2': 'Novos diálogos nos dez pisos. Algumas respostas voltam em conversas futuras.',
@@ -7237,6 +7245,14 @@ const I18n = {
         'tutorial.chill': 'Cooling',
         'tutorial.heatMeter': 'Heat',
         'tutorial.comboMeter': 'Combo',
+        'update.entry.v136.title': 'v136 — The Herald’s Bell',
+        'update.entry.v136.l1': 'Face the Herald of Death on floor 3 of Story mode. Two chimes and a circle telegraph the scythe strike, which lands on the second chime.',
+        'update.entry.v136.l2': 'If you’re missing any of the four letters, leave the circle before the second chime.',
+        'update.entry.v136.l3': 'With all four Barracks letters, dodge inside the circle when it turns gold to interrupt the strike and stun the Herald.',
+        'herald.leave': 'Leave the circle',
+        'herald.wait': 'Wait for gold',
+        'herald.dash': 'Dodge inside the circle!',
+        'herald.stun': 'Bell silenced!',
         'update.entry.v135.title': 'v135 — Voices of the Tower',
         'update.entry.v135.l1': 'Each encounter has its own theme. Exploration music picks up where it left off.',
         'update.entry.v135.l2': 'New dialogue on all ten floors. Some answers echo in later conversations.',
@@ -9822,6 +9838,14 @@ const I18n = {
         'tutorial.chill': 'Enfriando',
         'tutorial.heatMeter': 'Calor',
         'tutorial.comboMeter': 'Combo',
+        'update.entry.v136.title': 'v136 — La campana del Heraldo',
+        'update.entry.v136.l1': 'Enfréntate al Heraldo de la Muerte en el piso 3 del modo Historia. Dos campanadas y un círculo anuncian el golpe de guadaña, que cae en la segunda campanada.',
+        'update.entry.v136.l2': 'Si te falta alguna de las cuatro cartas, sal del círculo antes de la segunda campanada.',
+        'update.entry.v136.l3': 'Con las cuatro cartas de los Barracones, esquiva dentro del círculo cuando se vuelva dorado para interrumpir el golpe y aturdir al Heraldo.',
+        'herald.leave': 'Sal del círculo',
+        'herald.wait': 'Espera a que se dore',
+        'herald.dash': '¡Esquiva dentro del círculo!',
+        'herald.stun': '¡Campana silenciada!',
         'update.entry.v135.title': 'v135 — Voces de la torre',
         'update.entry.v135.l1': 'Cada encuentro tiene su tema. Al salir, la música de exploración se reanuda donde quedó.',
         'update.entry.v135.l2': 'Nuevos diálogos en los diez pisos. Algunas respuestas vuelven en conversaciones futuras.',
@@ -16980,6 +17004,10 @@ function _spawnFloorBoss(eSpawn) {
             boss._maestro = true;
             boss._waltzNext = true;
         }
+        if (boss._blueprint?.key === 'death_herald' && dungeonLevel === 3 && _storyRules() && _storyRoom?.boss) {
+            boss._herald = true;
+            boss._tollNext = true;
+        }
         if (gameMode === 'abyss' && typeof boss._applyAbyssEvolution === 'function') boss._applyAbyssEvolution(dungeonLevel);
         const _preBossLines = typeof BOSS_PRE_COMBAT_LINES !== 'undefined' ? BOSS_PRE_COMBAT_LINES : [];
         if (_preBossLines.length > 0) _introLogs.push([window.I18n ? I18n.t(_preBossLines[Math.floor(Math.random() * _preBossLines.length)]) : _preBossLines[Math.floor(Math.random() * _preBossLines.length)]]);
@@ -18391,6 +18419,7 @@ function _drawWorldLayer() {
         if (_be._chargeState === 'windup' && _be.alive && !(_be.frozen > 0))
             _be._drawChargeWindup(wctx, _be.x - camX, _be.y - camY);
         if (_be._seal && _be.alive) GateSeal.draw(wctx, _be, camX, camY);
+        if (_be._toll && _be.alive) HeraldBell.draw(wctx, _be._toll, camX, camY);
         if (_be._waltz && _be.alive) LastWaltz.draw(wctx, _be, camX, camY);
         if (!_be.isBoss || !_be.alive || !_be.arenaHazards || !_be.arenaHazards.length) continue;
         for (let _hi = 0; _hi < _be.arenaHazards.length; _hi++) {
@@ -19555,12 +19584,17 @@ const BossHPBar = {
         const waltz = boss._waltz;
         if (waltz) txt = (waltz.beat + 1) + '/3 · ' + _L(waltz.lit ? 'maestro.stay' : 'maestro.run');
         else if (boss._waltzStun > 0) txt = _L('maestro.strike');
+        const toll = boss._toll;
+        const counter = toll?.letters && toll.left <= HeraldBell.goldTicks;
+        if (toll) txt = _L(counter ? 'herald.dash' : toll.letters ? 'herald.wait' : 'herald.leave');
+        else if (boss._silenced > 0) txt = _L('herald.stun');
         if (txt !== this._lastText) {
             this._lastText = txt;
             this.textEl.textContent = txt;
-            this.textEl.style.color = waltz?.lit || boss._waltzStun > 0 ? '#99ffed' : waltz ? '#ffe084'
+            this.textEl.style.color = counter ? '#ffe084' : toll ? '#ffb6ae'
+                : boss._silenced > 0 || waltz?.lit || boss._waltzStun > 0 ? '#99ffed' : waltz ? '#ffe084'
                 : cue === 'wait' ? '#ffb6ae' : cue ? '#ffe084' : 'rgba(255,255,255,0.82)';
-            this.textEl.style.fontWeight = cue || waltz || boss._waltzStun > 0 ? 'bold' : '';
+            this.textEl.style.fontWeight = toll || boss._silenced > 0 || cue || waltz || boss._waltzStun > 0 ? 'bold' : '';
         }
     }
 };
@@ -33881,7 +33915,7 @@ if(ca>0){_chainLightningActive=true;try{const tmp=RunBoons.hasSynergy(player,'te
 if(RunBoons.hasSynergy(player,'mira_certeira')&&!this._fromSplinter){const sd=Math.max(2,Math.floor(finalDmg*0.35)),ba=Math.atan2(this.y-source.y,this.x-source.x);for(let si=-1;si<=1;si++){const sa=ba+si*0.45;_mkShot(this.x,this.y,Math.cos(sa)*10,Math.sin(sa)*10,'#ffd86b',sd,200,'arrow',b=>{b.chainPierce=true;b._splinter=true;});}}
 }
         }
-        if (this.isB && (this._staggerT > 0 || this._sealRecovery > 0 || this._waltzStun > 0) && source === player) finalDmg *= CONFIG.STAGGER_DMG_MULT;
+        if (this.isB && (this._staggerT > 0 || this._sealRecovery > 0 || this._waltzStun > 0 || this._silenced > 0) && source === player) finalDmg *= CONFIG.STAGGER_DMG_MULT;
         if(source===player&&!dot&&this!==player&&player.comboCount>0)player.comboTimer=Math.max(player.comboTimer,Math.floor(CONFIG.COMBO_DECAY_TIME*0.4));
         if(source && source.damageBoost > 0) finalDmg *= CONFIG.DAMAGE_BOOST_MULTIPLIER;
         // Powerup Fúria (raro): mesmo ponto do damageBoost, aplicado uma única vez aqui
@@ -34537,7 +34571,12 @@ const VeilPatrol = {
         let count = 0;
         for (let i = 0; i < entities.length; i++) {
             const e = entities[i];
-            if (!e.alive || e.frozen > 0) continue;
+            if (!e.alive) continue;
+            if (e._toll) {
+                HeraldBell.onDash(e, x, y, vx, vy, len2, m);
+                continue;
+            }
+            if (e.frozen > 0) continue;
             if (e._chargeState === 'windup' && !e._turned && e._chargeT <= RoyalOrders.gold) {
                 e.trace(m);
                 if (e._rayLength && this.cutsRay(e, x, y, vx, vy, _contactReach(e, hero))) RoyalOrders.intercept(e, hero);
@@ -37250,6 +37289,59 @@ const LastWaltz = {
 };
 
 
+// O sino projeta a foice na posição marcada na primeira badalada.
+// A segunda resolve o golpe mesmo sem áudio ou com movimento reduzido.
+const HeraldBell = {
+    radius: 90,
+    goldTicks: 24,
+    start(b, p) {
+        const duration = b.phase === 1 ? 78 : b.phase === 2 ? 69 : 60;
+        b.angle = Math.atan2(p.y - b.y, p.x - b.x);
+        b._toll = { x:p.x, y:p.y, left:duration, duration, letters:RoyalOrders.complete(b._blueprint.key) };
+        EchoBells.chime(1);
+    },
+    onDash(b, x, y, vx, vy, len2, m) {
+        const t = b._toll;
+        if (!t.letters || t.left > this.goldTicks) return;
+        const u = Math.max(0, Math.min(1, ((t.x-x)*vx + (t.y-y)*vy) / len2));
+        const px = x + u*vx, py = y + u*vy;
+        if ((px-t.x)**2 + (py-t.y)**2 > this.radius**2 ||
+            !hasLineOfSight(m, t.x, t.y, px, py) || !hasLineOfSight(m, b.x, b.y, px, py)) return;
+        b._toll = null;
+        b._silenced = 90;
+        b._phaseGuardFrames = 0;
+        ScreenEffects._addRing(t.x, t.y, '#ffe084', this.radius, 15, 4, 0);
+        ScreenEffects._addRing(b.x, b.y, '#99ffed', 64, 18, 3, 0);
+        SND.play(740, 'sine', .35, .12);
+    },
+    tick(b, p, m) {
+        const t = b._toll;
+        if (--t.left > 0) return;
+        b._toll = null;
+        EchoBells.chime(2);
+        DamageNumbers.addSlash(t.x, t.y, b.angle, this.radius*2, '#fff0ca');
+        ScreenEffects._addRing(t.x, t.y, '#ff626a', this.radius, 12, 4, 0);
+        if ((p.x-t.x)**2 + (p.y-t.y)**2 <= this.radius**2 &&
+            hasLineOfSight(m, t.x, t.y, p.x, p.y) && hasLineOfSight(m, b.x, b.y, p.x, p.y))
+            p.takeDamage(CONFIG.ENEMY_MELEE_DAMAGE * 1.4, m);
+    },
+    draw(c, t, cx, cy) {
+        const x = Math.round(t.x-cx), y = Math.round(t.y-cy);
+        const gold = t.letters && t.left <= this.goldTicks;
+        PixelFX.ring(c, x, y, this.radius, '#28132d', 9);
+        PixelFX.ring(c, x, y, this.radius, gold ? '#ffd052' : '#ff626a', 4);
+        // Mostrador fixo. As marcas desaparecem no sentido horário.
+        const n = Math.ceil(12*t.left/t.duration);
+        c.fillStyle = gold ? '#fff7ab' : '#ffddd2';
+        for (let i=12-n; i<12; i++) {
+            const a = i*Math.PI/6;
+            const px = x + Math.round(77*Math.sin(a)), py = y - Math.round(77*Math.cos(a));
+            c.fillRect(px-3, py-3, 6, 6);
+            if (gold) c.fillRect(px-6, py-1, 12, 2);
+        }
+    }
+};
+
 class Boss extends Enemy {
     constructor(x, y) {
         super(x, y, true);
@@ -37755,7 +37847,7 @@ class Boss extends Enemy {
         return path;
     }
 
-    addStagger(amt){if(!this.alive||this._staggerT>0||this._kneeling||!(amt>0))return;this._stagger=Math.min(100,(this._stagger||0)+amt*((player&&player._staggerMult)||1));if(this._stagger>=100){this._stagger=0;this._staggerT=CONFIG.STAGGER_FRAMES;this._seal=null;this._sealSwing=this._sealRecovery=0;this._waltz=null;this._waltzStun=0;this.charging=false;this._chargeWindupTimer=0;this._dashT=0;this._spiralTimer=0;this._drainT=0;spawnParticles(this.x,this.y,'#ffd86b',28,6);pickups.push(new Pickup(this.x-16,this.y,'currency'),new Pickup(this.x+16,this.y,'xp'));ScreenEffects._hitstopShared(CONFIG.HITSTOP_BOSS,true);if(ScreenEffects.onBossStagger)ScreenEffects.onBossStagger(this);else{DamageNumbers.add(this.x,this.y-20,_L('hd.st'),'crit');ScreenEffects._addRing(this.x,this.y,'#ffd86b',this.radius+55,18,4,0);ScreenEffects.triggerFlash(0.2,'#ffd86b',10);}if(SND.playStagger)SND.playStagger();else SND.playCrit();if(typeof PetSystem!=='undefined'&&PetSystem.onBossStagger)PetSystem.onBossStagger(this,map);}}
+    addStagger(amt){if(!this.alive||this._staggerT>0||this._kneeling||!(amt>0))return;this._stagger=Math.min(100,(this._stagger||0)+amt*((player&&player._staggerMult)||1));if(this._stagger>=100){this._stagger=0;this._staggerT=CONFIG.STAGGER_FRAMES;this._seal=null;this._sealSwing=this._sealRecovery=0;this._waltz=null;this._waltzStun=0;this._toll=null;this._silenced=0;this.charging=false;this._chargeWindupTimer=0;this._dashT=0;this._spiralTimer=0;this._drainT=0;spawnParticles(this.x,this.y,'#ffd86b',28,6);pickups.push(new Pickup(this.x-16,this.y,'currency'),new Pickup(this.x+16,this.y,'xp'));ScreenEffects._hitstopShared(CONFIG.HITSTOP_BOSS,true);if(ScreenEffects.onBossStagger)ScreenEffects.onBossStagger(this);else{DamageNumbers.add(this.x,this.y-20,_L('hd.st'),'crit');ScreenEffects._addRing(this.x,this.y,'#ffd86b',this.radius+55,18,4,0);ScreenEffects.triggerFlash(0.2,'#ffd86b',10);}if(SND.playStagger)SND.playStagger();else SND.playCrit();if(typeof PetSystem!=='undefined'&&PetSystem.onBossStagger)PetSystem.onBossStagger(this,map);}}
     _spawnVeilCrystal(m){if(this._veilCrystal&&this._veilCrystal.alive)return;const d=[[1,0],[-1,0],[0,1],[0,-1],[0.7,0.7],[-0.7,0.7],[0.7,-0.7],[-0.7,-0.7]];for(let i=0;i<d.length;i++){const cx=this.x+d[i][0]*110,cy=this.y+d[i][1]*110;if(!m||_entityClear(m,cx,cy,18)){const vc=new VeilCrystal(cx,cy,this);this._veilCrystal=vc;entities.push(vc);spawnParticles(cx,cy,'#e066ff',14,4);return;}}}
 
     update(p, m) {
@@ -37781,6 +37873,9 @@ class Boss extends Enemy {
             if (this._waltz) { LastWaltz.tick(this, p, m); return; }
             if (this._waltzStun > 0) { this._waltzStun--; return; }
         }
+
+        if (this._toll) { HeraldBell.tick(this, p, m); return; }
+        if (this._silenced > 0) { this._silenced--; return; }
 
         // Soul drain channel (Devorador de Almas)
         if(this._drainT > 0) {
@@ -37862,7 +37957,7 @@ class Boss extends Enemy {
                 this.trySummonMinions(m);
                 this.trySummonMinions(m);
             }
-            if (!_bossBanner && !this._gateDuel && !this._maestro) {
+            if (!_bossBanner && !this._gateDuel && !this._maestro && !this._herald) {
                 const _pl = window.I18n ? I18n.t(_np === 2 ? 'log.bossPhase2' : (_np === 3 ? 'log.bossPhase3' : (_np === 4 ? 'log.bossPhase4' : 'log.bossPhase5'))) : ' - FASE ' + _np + '!';
                 _bossBanner = { name: this.name, nameKey: this.nameKey || null, key: this._blueprint ? this._blueprint.key : null, timer: 90, line: String(_pl).replace(/^\s*-\s*/, '').trim() };
             }
@@ -37878,7 +37973,7 @@ class Boss extends Enemy {
 
         // Boss abilities
         if(this.abilityCooldown <= 0 && !this.charging && !(this._chargeWindupTimer > 0)) {
-            if (this._maestro && (this._spiralTimer > 0 || !hasLineOfSight(m, this.x, this.y, p.x, p.y))) {
+            if ((this._maestro || this._herald) && (this._spiralTimer > 0 || !hasLineOfSight(m, this.x, this.y, p.x, p.y))) {
                 this.abilityCooldown = 10;
             } else if (this._gateDuel && (d > 290 || !hasLineOfSight(m, this.x, this.y, p.x, p.y))) {
                 // Espera o jogador estar por perto e na linha de visão.
@@ -37886,6 +37981,10 @@ class Boss extends Enemy {
             } else {
                 this.useAbility(p, m);
                 this.abilityCooldown = Math.max(70, Math.floor((CONFIG.BOSS_ABILITY_COOLDOWN - (this.phase - 1) * 14) * (1 - (this._abyssalCooldownCut || 0))));
+                if (this._toll) {
+                    this.abilityCooldown += this._toll.duration;
+                    return;
+                }
                 if (this._waltz) {
                     this.abilityCooldown += this._waltz.period * 3;
                     return;
@@ -38011,12 +38110,12 @@ class Boss extends Enemy {
                     shake = Math.max(shake, 4);
                     this._dashT = 0;
                 }
-            } else if(dSq > 0 && (this._gateDuel || this._maestro || dSq < chaseRangeSq)) {
+            } else if(dSq > 0 && (this._gateDuel || this._maestro || this._herald || dSq < chaseRangeSq)) {
                 // Chefe para na distância de contenção (folga própria, corpo maior) e bate dali
                 if(d > _standoffDist(this, p)) this._steer(p.x, p.y, m);
                 const dmgMult = DifficultySystem.getBossDamageMult(this.phase) * (this._archDamageMult || 1);
                 const reach = _contactReach(this, p);
-                if(dSq < reach * reach && (!(this._gateDuel || this._maestro) || hasLineOfSight(m, this.x, this.y, p.x, p.y))) {
+                if(dSq < reach * reach && (!(this._gateDuel || this._maestro || this._herald) || hasLineOfSight(m, this.x, this.y, p.x, p.y))) {
                     p.takeDamage(CONFIG.ENEMY_MELEE_DAMAGE * CONFIG.BOSS_CONTACT_DAMAGE_MULT * dmgMult, m);
                 }
             }
@@ -38034,6 +38133,17 @@ class Boss extends Enemy {
         // Move pool comes from the boss blueprint (per-floor identity)
         const abilities = this._poolForPhase();
         let ability = abilities[Math.floor(SeedSystem.random() * abilities.length)];
+        if (this._herald) {
+            if (this._tollNext) {
+                if (_bossBanner?.key === 'death_herald') _bossBanner = null;
+                this._tollNext = false;
+                HeraldBell.start(this, p);
+                return;
+            }
+            this._tollNext = true;
+            // A foice instantânea permanece apenas fora deste encontro.
+            if (ability === 'deathScythe') ability = 'projectileBurst';
+        }
         if (this._maestro) {
             // À distância ele conserva os ataques comuns, sem gastar a próxima valsa.
             if (this._waltzNext && (p.x - this.x)**2 + (p.y - this.y)**2 <= 198**2) {
@@ -54965,8 +55075,11 @@ Input.init();
        current MUST stay in sync with the SW CACHE_VERSION suffix (sw.js).
     */
     window.UPDATE_LOG = {
-        current: 'v135',
+        current: 'v136',
         entries: [
+            { v: 'v136', date: '2026-12-14', titleKey: 'update.entry.v136.title', title: 'v136 — O sino do Arauto',
+              linesKeys: ['update.entry.v136.l1', 'update.entry.v136.l2', 'update.entry.v136.l3'],
+              lines: ['Enfrente o Arauto da Morte no piso 3 da História. Duas badaladas e um círculo anunciam o golpe de foice, que cai na segunda badalada.', 'Sem as quatro cartas, saia do círculo antes da segunda badalada.', 'Com as quatro cartas das Casernas, esquive dentro do círculo quando ele ficar dourado para interromper o golpe e atordoar o Arauto.'] },
             { v: 'v135', date: '2026-12-13', titleKey: 'update.entry.v135.title', title: 'v135 — Vozes da torre',
               linesKeys: ['update.entry.v135.l1', 'update.entry.v135.l2', 'update.entry.v135.l3'],
               lines: ['Cada encontro ganha seu tema musical. Ao sair, a trilha da exploração continua de onde parou.', 'Novos diálogos nos dez pisos. Algumas respostas voltam em conversas futuras.', 'Falas sintetizadas em português para diálogos e combate. Em Áudio, ouça um exemplo e ajuste o volume das vozes.'] },

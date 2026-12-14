@@ -405,6 +405,72 @@ return {falhas};
     verificar(r) { return r.falhas || [r.erro || 'sem resultado']; }
   },
   {
+    nome: 'sino_do_arauto',
+    codigo: `(async () => {
+${PREPARO}
+TutorialSystem.active = false;
+NarrativeSystem.triggerFloorBossIntro = () => false;
+dungeonLevel = 3;
+_buildStoryRoom(4, {walk:false});
+const b = entities.find(e=>e.isBoss);
+if (!b?._herald) return {erro:'Arauto ausente'};
+const falhas = [], arena = {isWall:()=>false};
+const x = player.x, y = player.y;
+b.x=x+140; b.y=y; b.abilityCooldown=0;
+let hits=0;
+const original = player.takeDamage;
+try {
+player.takeDamage=()=>{hits++};
+const tick=()=>b.update(player,arena);
+const ate=n=>{for(let i=0;i<100 && b._toll?.left>n;i++) tick()};
+const dodge=()=>VeilPatrol.onDash(player,player.x-30,y,arena);
+_storyRoom.orders=14;
+tick();
+if (!b._toll || b._toll.letters || hits) falhas.push('primeira badalada');
+ate(1);
+dodge();
+if (!b._toll || hits) falhas.push('interrupção com três cartas');
+tick();
+if (b._toll || hits!==1) falhas.push('segunda badalada');
+b.abilityCooldown=0;
+tick();
+if (b._toll || !b._burstTelegraph) falhas.push('alternância dos ataques');
+b._burstTelegraph=0;
+_storyRoom.orders=15;
+b.abilityCooldown=0;
+tick();
+ate(HeraldBell.goldTicks+1);
+dodge();
+if (!b._toll) falhas.push('esquiva prematura');
+tick();
+if (!b._toll?.letters) return {erro:'cartas não reconhecidas'};
+HeraldBell.draw(document.createElement('canvas').getContext('2d'),b._toll,x-100,y-100);
+player.x=x+150;
+dodge();
+if (!b._toll) falhas.push('esquiva fora');
+player.x=x;
+VeilPatrol.onDash(player,x-30,y,{isWall:()=>true});
+if (!b._toll) falhas.push('esquiva pela parede');
+b.frozen=10;
+dodge();
+b.frozen=0;
+if (b._toll || !b._silenced) falhas.push('não silenciou');
+for(let i=0;i<90;i++) tick();
+if (b._silenced || hits!==1) falhas.push('golpe cancelado causou dano');
+HeraldBell.start(b,player);
+player.x=x-120;
+ate(0);
+if (hits!==1) falhas.push('acertou fora do círculo');
+HeraldBell.start(b,player);
+b.addStagger(1000);
+if (b._toll || !b._staggerT) falhas.push('atordoamento não cancelou');
+} finally { player.takeDamage=original; }
+if (new Boss(x,y)._herald) falhas.push('fora da História');
+return {falhas};
+})()`,
+    verificar(r) { return r.falhas || [r.erro || 'sem resultado']; }
+  },
+  {
     nome: 'ultima_valsa',
     codigo: `(async () => {
 ${PREPARO}
