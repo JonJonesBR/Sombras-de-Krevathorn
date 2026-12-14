@@ -89,6 +89,15 @@ body.mm-hidden #top-bar .top-right-chips { margin-right: 0; }
 #minimapCanvas { width: 100%; height: 100%; }
 #actions-right {position: absolute;bottom: max(60px, calc(12px + var(--util-btn) + 4px));right: max(14px, env(safe-area-inset-right, 14px));display: flex;flex-direction: column;gap: 12px;z-index: 120;align-items: center;pointer-events: none}
 #actions-right > * { pointer-events: auto; }
+#art-btn[hidden] {display:none}
+#art-btn {position:absolute;right:calc(100% + 10px);bottom:calc(100% - 54px);width:50px;height:50px;min-width:46px;min-height:46px;flex-direction:column;gap:1px;background:radial-gradient(#3b294a,#130f1d);color:#d2bfec;border:2px solid #917baf;box-shadow:0 3px 7px #100b19;font:bold 11px/1 system-ui;touch-action:none}
+body.controls-left #art-btn {left:calc(100% + 10px);right:auto}
+#art-btn[data-state=ready], #art-btn[data-state=full], #art-btn[data-state=counter] {background:radial-gradient(#ffe890,#ed9822);border-color:#fff5c2;color:#391940;box-shadow:0 0 12px #ffba4288}
+#art-btn[data-state=full], #art-btn[data-state=counter] {outline:2px solid #ffed96;outline-offset:2px}
+#art-btn[data-state=counter] {background:#8dffe7}
+@media(min-height:940px){ #art-btn {bottom:56px} }
+@media(max-height:500px){ #art-btn {bottom:calc(100% - 96px)} }
+
 body.controls-left #actions-right {left: max(14px, env(safe-area-inset-left, 14px));right: auto;align-items: center}
 .action-btn {width: min(64px, 17vw);height: min(64px, 17vw);min-width: 52px;min-height: 52px;border-radius: 50%;display: flex;align-items: center;justify-content: center;touch-action: manipulation;transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);position: relative;overflow: hidden;cursor: pointer;-webkit-tap-highlight-color: transparent}
 .action-btn:active {transform: scale(0.82)}
@@ -873,6 +882,45 @@ body.controls-left #actions-right { transform-origin: bottom left; }
 #bottom-controls { transform: scale(var(--hud-scale, 1)); transform-origin: bottom center; }
 #boss-hp-container { transform: translateX(-50%) scale(var(--hud-scale, 1)); transform-origin: top center; }
 #combo-display { transform: scale(var(--hud-scale, 1)); transform-origin: top right; }
+/* Criação de personagem */
+#hero-forge {
+    margin:auto; width:min(94vw,432px); max-width:none; max-height:94vh; max-height:94dvh;
+    overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; padding:14px;
+    background:radial-gradient(ellipse at 50% -10%,#34213c,transparent 60%),#100e1c;
+    border:1px solid #b79154; border-radius:17px; box-shadow:inset 0 0 0 4px #211925,0 12px 48px #0009;
+    font-size:calc(13px * var(--font-scale,1)); color:#ede4fa;
+}
+#hero-forge::backdrop { background:#060411dd; }
+#hero-forge h2 { text-align:center; font:700 22px var(--font-display); color:#ffe4a8; margin-bottom:10px; }
+#hero-forge input, #hero-forge button {
+    min-width:0; min-height:44px; color:inherit; background:#211b30; border:1px solid #4a3b5c;
+    border-radius:9px; font-weight:700; font-size:inherit; overflow-wrap:anywhere; touch-action:manipulation;
+}
+#hero-forge input { display:block; width:100%; padding:0 12px; background:#0d0b16; font-size:16px; font-weight:400; }
+#hero-forge input::placeholder { color:#aea2be; }
+#hero-forge button { cursor:pointer; }
+#hero-forge button:disabled { opacity:.42; cursor:default; }
+#hero-forge button[aria-pressed=true] { color:#ffe3a3; border-color:#f9c96c; background:#442e23; box-shadow:inset 0 0 0 1px #f9c96c; }
+#hero-forge :focus-visible { outline:2px solid #90e6ff; outline-offset:1px; }
+#hero-forge h3 { display:flex; justify-content:space-between; color:#e2d6ee; font-size:1em; margin:11px 0 6px; }
+#hero-forge h3 span { color:#ffdb88; }
+.hf-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; }
+.hf-grid button { padding:4px 2px; }
+.hf-grid img { display:block; width:100%; height:clamp(50px,10vh,80px); border-radius:6px; object-fit:cover; object-position:50% 22%; margin-bottom:4px; }
+.hf-art { margin-top:8px; background:#251e32; border-left:3px solid #c5985c; padding:8px 10px; line-height:1.35; }
+.hf-art strong { color:#ffe4a8; }
+.hf-art p { color:#dac1ed; margin-top:4px; }
+.hf-stat { display:grid; grid-template-columns:1fr 44px 26px 44px; align-items:center; margin-top:4px; }
+.hf-stat b { text-align:center; font-size:16px; color:#ffdb88; }
+#hero-forge .hf-stat button { font-size:19px; }
+.hf-actions { display:grid; grid-template-columns:2fr 3fr; gap:8px; margin-top:12px; }
+#hero-forge .hf-go { color:#2a1607; background:linear-gradient(#ffe39b,#e1a960); border-color:#ffe09b; }
+@media (min-width:670px) {
+    #hero-forge { width:min(94vw,790px); }
+    .hf-body { display:grid; grid-template-columns:1.15fr 1fr; gap:20px; }
+    #hero-forge h3:first-child { margin-top:0; }
+    .hf-grid img { height:clamp(54px,13vh,90px); }
+}
 </style>
 
 </head>
@@ -1336,6 +1384,10 @@ body.controls-left #actions-right { transform-origin: bottom left; }
                 <svg class="icon-inline" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e2cff5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 8h12l1 12H5z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><path d="M9 13h6"/></svg>
                 <span class="util-label" data-i18n="inv.title">Bolsa</span>
                 <span id="bag-badge" aria-hidden="true" style="position:absolute;top:-6px;right:-6px;min-width:26px;padding:1px 4px;border-radius:999px;background:rgba(20,15,30,0.95);border:1px solid rgba(224,182,255,0.45);font-size:max(11px,calc(11px * var(--font-scale,1)));font-weight:700;color:#e6d0ff;line-height:1.2;text-align:center;pointer-events:none;">0/12</span>
+            </button>
+            <button type="button" hidden id="art-btn" aria-keyshortcuts="R" class="action-btn" data-state="idle">
+                <svg width="25" height="22" viewBox="0 0 26 24" fill="currentColor" aria-hidden="true"><path d="M13 0l3 10 9 2-9 3-3 9-3-9-9-3 9-2zM2 2l6 3-2 3zM24 2l-6 3 2 3z"/></svg>
+                <span>0/2</span>
             </button>
             <button id="dodge-btn" class="action-btn dodge" data-i18n-aria-label="a11y.dodge" style="width:min(calc(56px * var(--ui-btn-scale,1)),18vw);height:min(calc(56px * var(--ui-btn-scale,1)),18vw);min-width:48px;min-height:48px;">
                 <svg class="icon-inline" width="22" height="22"><use href="#ic-dodge"/></svg>
@@ -3116,6 +3168,7 @@ const SaveSystem = {
             lifestealBonus: player.lifestealBonus || 0,
             equipLifesteal: player.equipLifesteal || 0,
             // Pets are not saved: persist the unmounted values, or the mount bonus becomes permanent on CONTINUE.
+            art: player.art ? CombatArts.clean(player.type,player.art) : null,
             speed: player._preMountSpeed != null ? player._preMountSpeed : player.speed,
             poisonPotency: player.poisonPotency || 1,
             dodgeChance: player.dodgeChance || 0,
@@ -3583,6 +3636,8 @@ const SaveSystem = {
         p.pierce = !!data.pierce; p.poison = !!data.poison; p.spellEcho = !!data.spellEcho;
         p.damageBoost = data.damageBoost || 0; p.critChance = data.critChance || 0;
         p.damageMult = data.damageMult || 1;
+        p.art = window._currentDailyChallenge || window.CoopP2P?.isActive() ? null : CombatArts.clean(p.type,data.art);
+        CombatArts.reset(p);
         if (typeof data.speed === 'number') p.speed = data.speed;
         else if (data.equipment) {
             const legacyGearSpeed = Object.values(data.equipment).reduce((mult, item) => mult * (1 + ((item && item.stats && item.stats.speedMult) || 0)), 1);
@@ -3818,8 +3873,92 @@ window._tryStartClass = function (cls) {
         window._overwriteRunArm = null;
     }
     if (window.SND) { try { SND.init(); SND.playShoot(cls); } catch (e) {} }
-    window.startGame(cls);
+    if (window._dailyOptIn) window.startGame(cls);
+    else _openHeroForge(cls);
 };
+
+function _openHeroForge(cls) {
+    if (document.getElementById('hero-forge')) return;
+    const dlg = document.createElement('dialog');
+    dlg.id = 'hero-forge';
+    dlg.setAttribute('aria-labelledby', 'hf-title');
+    const draft = {type:cls, school:cls, vigor:0, power:0, agility:0};
+    const stats = ['vigor','power','agility'];
+    const labels = {warrior:'start.classWarrior', rogue:'start.classRogue', mage:'start.classMage', elf:'start.classElf'};
+    const group = field => Object.keys(labels).map(id => {
+        const portrait = field === 'type' ? `<img alt="" src="art/hero-${id}.webp">` : '';
+        return `<button type="button" data-field="${field}" data-id="${id}" ${MetaSystem.isClassUnlocked(id) ? '' : 'disabled'}>${portrait}${_L(labels[id])}</button>`;
+    }).join('');
+    const statRows = stats.map(id => {
+        const label = _L('forge.' + id);
+        return `<div class="hf-stat"><span>${label}</span>
+            <button type="button" data-stat="${id}" data-step="-1" aria-label="− ${label}">−</button>
+            <b id="hf-${id}">0</b>
+            <button type="button" data-stat="${id}" data-step="1" aria-label="+ ${label}">+</button></div>`;
+    }).join('');
+    dlg.innerHTML = `
+        <h2 id="hf-title">${_L('forge.title')}</h2>
+        <div class="hf-body">
+            <div>
+                <h3 id="hf-type">${_L('forge.base')}</h3>
+                <div class="hf-grid" role="group" aria-labelledby="hf-type">${group('type')}</div>
+                <h3 id="hf-school">${_L('forge.school')} <span id="hf-mode"></span></h3>
+                <div class="hf-grid" role="group" aria-labelledby="hf-school">${group('school')}</div>
+                <div class="hf-art" aria-live="polite">
+                    <strong></strong> <span></span>
+                    <p>${_L('forge.how')}</p>
+                </div>
+            </div>
+            <div>
+                <h3><label for="hf-name">${_L('forge.name')}</label></h3>
+                <input id="hf-name" maxlength="16" autocomplete="off" spellcheck="false">
+                <h3>${_L('forge.points')} <span id="hf-points" aria-live="polite"></span></h3>
+                ${statRows}
+                <div class="hf-actions">
+                    <button type="button" class="hf-cancel">${_L('forge.cancel')}</button>
+                    <button type="button" class="hf-go">${_L('forge.go')}</button>
+                </div>
+            </div>
+        </div>`;
+    const find = selector => dlg.querySelector(selector);
+    function refresh() {
+        const left = 3 - draft.vigor - draft.power - draft.agility;
+        find('#hf-points').textContent = left + ' / 3';
+        find('#hf-mode').textContent = _L(draft.type === draft.school ? 'forge.pure' : 'forge.hybrid');
+        find('.hf-art strong').textContent = _L('art.' + draft.school);
+        find('.hf-art span').textContent = _L('art.desc.' + draft.school);
+        for (const id of stats) find('#hf-' + id).textContent = draft[id];
+        for (const b of dlg.querySelectorAll('[data-field]'))
+            b.setAttribute('aria-pressed', String(draft[b.dataset.field] === b.dataset.id));
+        for (const b of dlg.querySelectorAll('[data-stat]'))
+            b.disabled = b.dataset.step === '1' ? !left : !draft[b.dataset.stat];
+    }
+    dlg.addEventListener('keydown', e => e.stopPropagation());
+    dlg.addEventListener('close', () => dlg.remove(), {once:true});
+    dlg.addEventListener('click', e => {
+        const b = e.target.closest('button');
+        if (!b || b.disabled || !dlg.open) return;
+        const {field, id, stat, step} = b.dataset;
+        if (field) {
+            if (field === 'type' && draft.type === draft.school) draft.school = id;
+            draft[field] = id;
+        } else if (stat) {
+            draft[stat] += Number(step);
+        } else {
+            dlg.close();
+            if (b.classList.contains('hf-go')) {
+                CombatArts.prepare({...draft, name:find('#hf-name').value.trim()});
+                window.startGame(draft.type);
+            }
+            return;
+        }
+        refresh();
+    });
+    refresh();
+    find('[data-field="type"][data-id="' + cls + '"]').autofocus = true;
+    document.body.appendChild(dlg);
+    dlg.showModal();
+}
 
 // Trava visual das classes assim que o DOM do menu estiver pronto
 if (typeof document !== 'undefined') {
@@ -4652,6 +4791,24 @@ const I18n = {
         'tutorial.chill': 'Esfriando',
         'tutorial.heatMeter': 'Calor',
         'tutorial.comboMeter': 'Combo',
+        'art.warrior': 'Quebra-cerco',
+        'art.rogue': 'Corte fantasma',
+        'art.mage': 'Estrela de gelo',
+        'art.elf': 'Raio da caça',
+        'art.desc.warrior': 'Um giro repele os inimigos ao redor.',
+        'art.desc.rogue': 'Um corte em X atinge um alvo e protege você por um instante.',
+        'art.desc.mage': 'Congele o grupo ao redor do alvo. Chefes resistem ao gelo.',
+        'art.desc.elf': 'Perfure uma fileira e marque os alvos para sofrerem mais 15% de dano direto.',
+        'art.help': 'Acerte dois ataques e toque na estrela dourada ou use R. Treine com seis especiais.',
+        'art.learn4': 'Ruptura · Acerte quatro ataques antes da estrela para ampliar o golpe.',
+        'art.learnCounter': 'Revide · Após esquiva perfeita ou aparada, toque na estrela para contra-atacar sem recarga.',
+        'art.range': 'Aproxime-se',
+        'art.full': 'Ruptura',
+        'art.counter': 'Revide',
+        'update.entry.v137.title': 'v137 — Escolas do Véu',
+        'update.entry.v137.l1': 'Crie seu personagem, distribua três pontos e combine sua classe com uma escola de combate.',
+        'update.entry.v137.l2': 'Acerte dois ataques e toque na estrela dourada. Aprenda Ruptura e Revide praticando especiais.',
+        'update.entry.v137.l3': 'Novos sons de impacto e defesa. A partir do piso 2 da História, interrompa o segundo golpe das sentinelas.',
         'update.entry.v136.title': 'v136 — O sino do Arauto',
         'update.entry.v136.l1': 'Enfrente o Arauto da Morte no piso 3 da História. Duas badaladas e um círculo anunciam o golpe de foice, que cai na segunda badalada.',
         'update.entry.v136.l2': 'Sem as quatro cartas, saia do círculo antes da segunda badalada.',
@@ -5994,6 +6151,19 @@ const I18n = {
             'start.seedRandom': 'Aleatório',
             'start.seedStatus': 'Mesmo seed + mesmo piso = mesmo mapa e mesmos encontros.',
             'start.continueRun': 'Continuar Jogo',
+            'forge.title': 'Criar personagem',
+            'forge.base': 'Classe principal',
+            'forge.school': 'Escola de combate',
+            'forge.pure': 'Classe pura',
+            'forge.hybrid': 'Classe híbrida',
+            'forge.how': 'Acerte dois ataques e toque na estrela dourada ou use R.',
+            'forge.name': 'Nome (opcional)',
+            'forge.points': 'Pontos disponíveis',
+            'forge.vigor': 'Vigor · +6 PV',
+            'forge.power': 'Poder · +4% de dano',
+            'forge.agility': 'Agilidade · +3% de velocidade',
+            'forge.cancel': 'Cancelar',
+            'forge.go': 'Começar',
             'start.classWarrior': 'Guerreiro',
             'start.classRogue': 'Ladino',
             'start.classMage': 'Mago',
@@ -7245,6 +7415,24 @@ const I18n = {
         'tutorial.chill': 'Cooling',
         'tutorial.heatMeter': 'Heat',
         'tutorial.comboMeter': 'Combo',
+        'art.warrior': 'Siegebreaker',
+        'art.rogue': 'Phantom cross',
+        'art.mage': 'Frost star',
+        'art.elf': 'Hunter’s ray',
+        'art.desc.warrior': 'Spin to knock back surrounding foes.',
+        'art.desc.rogue': 'Cross slash one foe and briefly evade damage.',
+        'art.desc.mage': 'Freeze a cluster around your target. Bosses resist frost.',
+        'art.desc.elf': 'Pierce a line and mark targets for 15% more direct damage.',
+        'art.help': 'Land two attacks and tap the gold star or press R. Practice with six specials.',
+        'art.learn4': 'Rupture · Land four attacks before the star to empower the strike.',
+        'art.learnCounter': 'Riposte · Tap the star after a perfect dodge or parry to counter even on cooldown.',
+        'art.range': 'Move closer',
+        'art.full': 'Rupture',
+        'art.counter': 'Riposte',
+        'update.entry.v137.title': 'v137 — Schools of the Veil',
+        'update.entry.v137.l1': 'Create your hero, assign three points and pair a class with a combat school.',
+        'update.entry.v137.l2': 'Land two attacks and tap the gold star. Learn Rupture and Riposte by using specials.',
+        'update.entry.v137.l3': 'New impact and defense sounds. Interrupt the sentries’ follow-up starting on Story floor 2.',
         'update.entry.v136.title': 'v136 — The Herald’s Bell',
         'update.entry.v136.l1': 'Face the Herald of Death on floor 3 of Story mode. Two chimes and a circle telegraph the scythe strike, which lands on the second chime.',
         'update.entry.v136.l2': 'If you’re missing any of the four letters, leave the circle before the second chime.',
@@ -8587,6 +8775,19 @@ const I18n = {
             'start.seedRandom': 'Random',
             'start.seedStatus': 'Same seed + same floor = same map and encounters.',
             'start.continueRun': 'Continue Run',
+            'forge.title': 'Create character',
+            'forge.base': 'Main class',
+            'forge.school': 'Combat school',
+            'forge.pure': 'Pure class',
+            'forge.hybrid': 'Hybrid class',
+            'forge.how': 'Land two attacks, then tap the gold star or press R.',
+            'forge.name': 'Name (optional)',
+            'forge.points': 'Points available',
+            'forge.vigor': 'Vigor · +6 HP',
+            'forge.power': 'Power · +4% damage',
+            'forge.agility': 'Agility · +3% speed',
+            'forge.cancel': 'Cancel',
+            'forge.go': 'Start',
             'start.classWarrior': 'Warrior',
             'start.classRogue': 'Rogue',
             'start.classMage': 'Mage',
@@ -9838,6 +10039,24 @@ const I18n = {
         'tutorial.chill': 'Enfriando',
         'tutorial.heatMeter': 'Calor',
         'tutorial.comboMeter': 'Combo',
+        'art.warrior': 'Rompecerco',
+        'art.rogue': 'Corte fantasma',
+        'art.mage': 'Estrella de hielo',
+        'art.elf': 'Rayo de caza',
+        'art.desc.warrior': 'Un giro repele a los enemigos cercanos.',
+        'art.desc.rogue': 'Un corte en X golpea a un objetivo y te protege un instante.',
+        'art.desc.mage': 'Congela al grupo alrededor del objetivo. Los jefes resisten el hielo.',
+        'art.desc.elf': 'Atraviesa una fila y marca a los objetivos para que reciban un 15% más de daño directo.',
+        'art.help': 'Acierta dos ataques y toca la estrella dorada o pulsa R. Practica con seis especiales.',
+        'art.learn4': 'Ruptura · Acierta cuatro ataques antes de la estrella para potenciar el golpe.',
+        'art.learnCounter': 'Réplica · Tras una esquiva perfecta o parada, toca la estrella para contraatacar incluso en recarga.',
+        'art.range': 'Acércate',
+        'art.full': 'Ruptura',
+        'art.counter': 'Réplica',
+        'update.entry.v137.title': 'v137 — Escuelas del Velo',
+        'update.entry.v137.l1': 'Crea tu personaje, reparte tres puntos y combina una clase con una escuela de combate.',
+        'update.entry.v137.l2': 'Acierta dos ataques y toca la estrella dorada. Aprende Ruptura y Réplica con la práctica.',
+        'update.entry.v137.l3': 'Nuevos sonidos de impacto y defensa. Interrumpe el segundo golpe de los centinelas desde el piso 2 de Historia.',
         'update.entry.v136.title': 'v136 — La campana del Heraldo',
         'update.entry.v136.l1': 'Enfréntate al Heraldo de la Muerte en el piso 3 del modo Historia. Dos campanadas y un círculo anuncian el golpe de guadaña, que cae en la segunda campanada.',
         'update.entry.v136.l2': 'Si te falta alguna de las cuatro cartas, sal del círculo antes de la segunda campanada.',
@@ -11177,6 +11396,19 @@ const I18n = {
             'start.seedRandom': 'Aleatorio',
             'start.seedStatus': 'Misma semilla + mismo piso = mismo mapa y encuentros.',
             'start.continueRun': 'Continuar Partida',
+            'forge.title': 'Crear personaje',
+            'forge.base': 'Clase principal',
+            'forge.school': 'Escuela de combate',
+            'forge.pure': 'Clase pura',
+            'forge.hybrid': 'Clase híbrida',
+            'forge.how': 'Acierta dos ataques y toca la estrella dorada o pulsa R.',
+            'forge.name': 'Nombre (opcional)',
+            'forge.points': 'Puntos disponibles',
+            'forge.vigor': 'Vigor · +6 PV',
+            'forge.power': 'Poder · +4% de daño',
+            'forge.agility': 'Agilidad · +3% de velocidad',
+            'forge.cancel': 'Cancelar',
+            'forge.go': 'Empezar',
             'start.classWarrior': 'Guerrero',
             'start.classRogue': 'Ladrón',
             'start.classMage': 'Mago',
@@ -13524,6 +13756,7 @@ function _startNewRunSameClass() {
     if (uiG) uiG.classList.remove('fade-in', 'fade-out');
     if (typeof TutorialSystem !== 'undefined' && TutorialSystem.active) { TutorialSystem.active = false; TutorialSystem.suppressEnemySpawns = false; TutorialSystem._showControls(true); }
     if (typeof ScreenEffects !== 'undefined') { ScreenEffects._deathFlashTimer = 0; ScreenEffects._flashAlpha = 0; }
+    if (player?.art && player.type === cls) CombatArts.prepare({...player.art, type:cls, practice:0});
     GameBootstrap.start(cls);
 }
 
@@ -16107,6 +16340,7 @@ function _updateEntitySimulation() {
         if (e._freezeImmuneT > 0) e._freezeImmuneT--; // janela de imunidade ao gelo (ver ElementalSystem.applyFreeze)
         if (e._deathMarkT > 0) e._deathMarkT--;
         if (e._huntMarkT > 0) e._huntMarkT--;
+        if (e._artMark > 0) e._artMark--;
         if (e._petMarkT > 0) e._petMarkT--;
         if (e._petVulnT > 0) e._petVulnT--;
         if (e._slowT > 0) e._slowT--; // lentidão temporária (IceBarrier / aura / Faro), ver Enemy.move
@@ -16325,6 +16559,7 @@ function _updateFloorExitReveal() {
 
 // Estado por andar, zerado em todo andar novo (floor transition, início de run e continue)
 function _resetFloorExplore() {
+    if (player?.art) CombatArts.reset(player);
     _exitRevealed = false;
     _bloodAltar = null;
     _resetWaveState();
@@ -18609,6 +18844,7 @@ function _drawWorldLayer() {
     }
     wctx.globalAlpha = 1;
     ScreenEffects.drawRings(wctx, camX, camY);
+    if (player?.artFx) CombatArts.draw(wctx,player,camX,camY);
     DamageNumbers.draw(wctx, camX, camY);
     
 }
@@ -18890,6 +19126,7 @@ function _drawScreenSpaceHUD() {
             }
         }
 
+        CombatArts.hud(player);
         // Technique cooldown badge + overlay (#tech-btn)
         const techBtn = document.getElementById('tech-btn');
         const techCdEl = document.getElementById('tech-cd');
@@ -20615,17 +20852,31 @@ function V(c, d, o) {
 }
 // Ruído filtrado. O envelope fica dentro do buffer (sem automação de ganho sobre a
 // fonte): com automação, a Chrome gerava picos isolados de até 0.48 nos hi-hats.
+const combatNoise = new WeakMap();
 function N(c, d, o) {
-    const sr = c.sampleRate, len = Math.max(2, Math.floor(o.dur * sr));
-    const src = noiseBuf(c).getChannelData(0);
-    const buf = c.createBuffer(1, len, sr), x = buf.getChannelData(0);
-    const off = Math.floor(Math.random() * Math.max(1, src.length - len));
-    const att = Math.max(1, Math.floor((o.a || 0.002) * sr));
-    const tail = Math.max(1, Math.floor(0.002 * sr));
-    for (let i = 0; i < len; i++) {
-        const e = i < att ? i / att : Math.pow(0.0001, (i - att) / Math.max(1, len - att));
-        const k = Math.min(1, (len - 1 - i) / tail);
-        x[i] = src[off + i] * e * k * o.vol;
+    // Só o combate pede amostras reutilizáveis, com envelopes de duração e volume fixos.
+    // A variação por acerto vem do filtro, que fica fora do cache.
+    let buf, cache, key;
+    if (o.reuse) {
+        cache = combatNoise.get(c);
+        if (!cache) combatNoise.set(c, cache = new NativeMap());
+        key = o.dur + '/' + o.vol + '/' + o.a;
+        buf = cache.get(key);
+    }
+    if (!buf) {
+        const sr = c.sampleRate, len = Math.max(2, Math.floor(o.dur * sr));
+        const src = noiseBuf(c).getChannelData(0);
+        buf = c.createBuffer(1, len, sr);
+        const x = buf.getChannelData(0);
+        const off = Math.floor(Math.random() * Math.max(1, src.length - len));
+        const att = Math.max(1, Math.floor((o.a || 0.002) * sr));
+        const tail = Math.max(1, Math.floor(0.002 * sr));
+        for (let i = 0; i < len; i++) {
+            const e = i < att ? i / att : Math.pow(0.0001, (i - att) / Math.max(1, len - att));
+            const k = Math.min(1, (len - 1 - i) / tail);
+            x[i] = src[off + i] * e * k * o.vol;
+        }
+        if (cache) cache.set(key, buf);
     }
     const s = c.createBufferSource(); s.buffer = buf;
     const fl = c.createBiquadFilter();
@@ -21385,32 +21636,83 @@ function stepBoss(tr, s, t) {
 }
 
 
+function scrape(c, d, t, from, to, dur, vol, attack=.002) {
+    N(c,d,{t, f:from, f2:to, dur, vol, a:attack, q:.85, reuse:true});
+}
+function swingPitch(step) {
+    return step >= 3 ? .76 : step === 2 ? 1.14 : 1;
+}
+// A faixa média preserva o ataque em alto-falantes pequenos.
+function punch(c, d, t, k, heavy) {
+    V(c,d,{type:'triangle', t, f:325*k, f2:78, dur:heavy ? .15 : .085, vol:heavy ? .22 : .16, a:.001});
+    if (heavy) V(c,d,{t:t+.013, f:145*k, f2:39, dur:.29, vol:.29, a:.004});
+}
 const SFX_NEW = {
-    // Jogador: timbres orgânicos (ar, corpo, tecido). Sem onda quadrada/dente de serra nem FM de sino.
-    warrior(c, d, t, k) {
-        // Golpe de lâmina/machado: sopro filtrado que cai de tom, corpo grave em triângulo e um estalo de carne
-        N(c, d, { t, dur: 0.14, vol: 0.4, f: 900 * k, f2: 400, q: 0.7, a: 0.01 });
-        V(c, d, { type: 'triangle', f: 110 * k, f2: 55 * k, t, dur: 0.2, vol: 0.28, lp: 700, a: 0.003 });
-        N(c, d, { t: t + 0.04, dur: 0.06, vol: 0.1, ft: 'lowpass', f: 500 });
+    warrior(c,d,t,k,step) {
+        k *= swingPitch(step);
+        scrape(c,d,t,1650*k,240,.18,.46,.03);
+        V(c,d,{type:'triangle',t,f:215*k,f2:68,dur:.16,vol:.13,a:.026});
     },
-    arrow(c, d, t, k) {
-        // Flecha: assobio de ar (ruído que desce) e um "thwip" curto de corda
-        N(c, d, { t, dur: 0.12, vol: 0.26, f: 2200 * k, f2: 900, q: 0.8, a: 0.015 });
-        V(c, d, { type: 'triangle', f: 420 * k, f2: 180 * k, t, dur: 0.07, vol: 0.16, lp: 1400, a: 0.002 });
-        N(c, d, { t: t + 0.09, dur: 0.03, vol: 0.06, ft: 'lowpass', f: 1200 });
+    arrow(c,d,t,k,step) {
+        k *= swingPitch(step);
+        scrape(c,d,t+.008,3600*k,640,.14,.24,.014);
+        V(c,d,{type:'triangle',t,f:580*k,f2:145*k,dur:.08,vol:.18,a:.001});
+        V(c,d,{t:t+.018,f:285*k,f2:230*k,dur:.13,vol:.07});
     },
-    mage(c, d, t, k) {
-        // Magia: tom suave com varredura para cima, um eco em oitava e um sopro de ar
-        V(c, d, { type: 'sine', f: 340 * k, f2: 520 * k, t, dur: 0.3, vol: 0.16, a: 0.04 });
-        V(c, d, { type: 'sine', f: 680 * k, f2: 1000 * k, t: t + 0.02, dur: 0.22, vol: 0.05, a: 0.03 });
-        N(c, d, { t, dur: 0.1, vol: 0.05, f: 1800 * k, q: 0.6, a: 0.03 });
+    mage(c,d,t,k,step) {
+        k *= swingPitch(step);
+        scrape(c,d,t,390*k,3200,.19,.25,.027);
+        V(c,d,{t,f:213*k,f2:730*k,dur:.21,vol:.15,a:.015});
+        V(c,d,{t:t+.02,f:426*k,f2:1460*k,dur:.24,vol:.06,a:.018});
     },
-    hit(c, d, t, k) {
-        // Acerto em inimigo: baque de carne/madeira (ruído médio-grave), corpo em seno e cauda abafada
-        N(c, d, { t, dur: 0.04, vol: 0.3, f: 700 * k, q: 0.9, a: 0.001 });
-        V(c, d, { type: 'sine', f: 180 * k, f2: 85 * k, t, dur: 0.12, vol: 0.35, a: 0.001 });
-        V(c, d, { type: 'triangle', f: 260 * k, f2: 150 * k, t, dur: 0.05, vol: 0.08, lp: 900, a: 0.001 });
-        N(c, d, { t: t + 0.005, dur: 0.08, vol: 0.1, ft: 'lowpass', f: 650 });
+    rogue(c,d,t,k,step) {
+        k *= swingPitch(step);
+        scrape(c,d,t,3100*k,980,.083,.32,.008);
+        V(c,d,{type:'triangle',t,f:990*k,f2:345,dur:.065,vol:.08,a:.002});
+    },
+    // Apenas o contato produz o estalo e o corpo do golpe. O timbre vem da classe.
+    hit(c,d,t,k,type) {
+        punch(c,d,t,k,false);
+        scrape(c,d,t,1950*k,365,.08,.43);
+        if (type === 'mage') {
+            V(c,d,{t,f:740*k,f2:164,dur:.19,vol:.13,a:.003});
+            scrape(c,d,t+.011,4300*k,620,.16,.18);
+        } else if (type === 'elf') {
+            V(c,d,{type:'triangle',t:t+.009,f:485*k,f2:260,dur:.09,vol:.12});
+            scrape(c,d,t+.017,1100*k,170,.1,.32);
+        } else if (type === 'rogue') {
+            scrape(c,d,t+.023,4350*k,1350,.065,.31);
+            V(c,d,{t:t+.023,f:1460*k,f2:820,dur:.07,vol:.064,a:.001});
+        } else {
+            V(c,d,{t:t+.005,f:144*k,f2:55,dur:.19,vol:.23});
+            FM(c,d,{t,f:581*k,ratio:2.67,index:2.9,dur:.105,vol:.09,a:.001});
+        }
+    },
+    heavyHit(c,d,t,k,type) {
+        SFX_NEW.hit(c,d,t,k*.86,type);
+        scrape(c,d,t+.015,890*k,120,.25,.48,.006);
+        V(c,d,{t:t+.019,f:173*k,f2:49,dur:.29,vol:.26});
+    },
+    art(c,d,t,k,type) {
+        // Ritmo próprio de cada escola, seguido de um grave comum.
+        if (type === 'rogue') {
+            SFX_NEW.rogue(c,d,t,k);
+            SFX_NEW.rogue(c,d,t+.072,k*.72);
+            scrape(c,d,t+.141,4300*k,350,.22,.44,.012);
+        } else if (type === 'mage') {
+            SFX_NEW.mage(c,d,t,k);
+            V(c,d,{t:t+.078,f:946*k,f2:230,dur:.43,vol:.16,a:.03});
+            V(c,d,{t:t+.081,f:1419*k,f2:345,dur:.48,vol:.1,a:.03});
+        } else if (type === 'elf') {
+            SFX_NEW.arrow(c,d,t,k);
+            scrape(c,d,t+.054,3150*k,440,.27,.44,.038);
+            scrape(c,d,t+.103,2200*k,250,.27,.38,.039);
+        } else {
+            scrape(c,d,t,3600*k,160,.32,.54,.024);
+            FM(c,d,{t:t+.049,f:292*k,ratio:2.23,index:4,dur:.44,vol:.17,a:.003});
+            scrape(c,d,t+.115,1100*k,220,.32,.39);
+        }
+        punch(c,d,t+.064,k,true);
     },
     kill(c, d, t, k) {
         V(c, d, { type: 'sawtooth', f: 210 * k, f2: 42 * k, t, dur: 0.45, vol: 0.22, lp: 1600, lp2: 300, a: 0.004 });
@@ -21431,11 +21733,11 @@ const SFX_NEW = {
         });
         N(c, d, { t, dur: 0.5, vol: 0.08, ft: 'highpass', f: 400, f2: 6000 });
     },
-    hurt(c, d, t, k) {
-        // Golpe recebido pelo jogador: baque grave e abafado, sem quadrada (que soa metálica)
-        V(c, d, { type: 'sine', f: 150 * k, f2: 45, t, dur: 0.32, vol: 0.4, a: 0.002 });
-        V(c, d, { type: 'triangle', f: 170 * k, f2: 70, t, dur: 0.12, vol: 0.12, lp: 700, a: 0.002 });
-        N(c, d, { t, dur: 0.12, vol: 0.25, ft: 'lowpass', f: 600 });
+    hurt(c,d,t,k,heavy) {
+        scrape(c,d,t,1240*k,210,.21,.47);
+        V(c,d,{type:'triangle',t,f:232*k,f2:61,dur:.27,vol:.28,a:.002});
+        V(c,d,{t:t+.018,f:118*k,f2:41,dur:.29,vol:.31});
+        if (heavy) scrape(c,d,t+.071,570*k,118,.34,.45,.018);
     },
     crit(c, d, t, k) {
         // Crítico: impacto mais encorpado e grave, com um leve brilho (sem tilintar)
@@ -21461,15 +21763,25 @@ const SFX_NEW = {
         N(c, d, { t: t + 0.015, dur: 0.035, vol: 0.14, ft: 'highpass', f: 3200 });
         V(c, d, { type: 'triangle', f: 190 * k, f2: 88 * k, t, dur: 0.11, vol: 0.18, lp: 650, a: 0.003 });
     },
-    parry(c, d, t, k) {
-        FM(c, d, { f: 540 * k, ratio: 2.76, index: 3.1, t, dur: 0.42, vol: 0.24, a: 0.001 });
-        V(c, d, { type: 'sine', f: 1080 * k, f2: 1440 * k, t: t + 0.015, dur: 0.22, vol: 0.11, a: 0.002 });
-        V(c, d, { type: 'sine', f: 115 * k, f2: 52, t, dur: 0.18, vol: 0.26, a: 0.001 });
-        N(c, d, { t, dur: 0.03, vol: 0.22, ft: 'highpass', f: 4200 });
+    guard(c,d,t,k,broken) {
+        scrape(c,d,t,2550*k,480,.118,.37);
+        FM(c,d,{t,f:320*k,ratio:2.38,index:3.8,dur:.19,vol:.18,a:.001});
+        punch(c,d,t,k,false);
+        if (broken) {
+            scrape(c,d,t+.037,4800*k,700,.28,.36);
+            FM(c,d,{t:t+.07,f:1090*k,ratio:1.53,index:1.7,dur:.31,vol:.085,a:.002});
+        }
     },
-    perfectDodge(c, d, t, k) {
-        [660, 990, 1320].forEach((f, i) => V(c, d, { type: 'sine', f: f * k, t: t + i * 0.035, dur: 0.26, vol: 0.13 - i * 0.02, a: 0.003 }));
-        N(c, d, { t, dur: 0.16, vol: 0.14, f: 2200 * k, f2: 4200, q: 1.2, a: 0.01 });
+    parry(c,d,t,k) {
+        scrape(c,d,t,4710*k,1400,.092,.39);
+        FM(c,d,{t,f:635*k,ratio:2.76,index:3.1,dur:.48,vol:.22,a:.001});
+        V(c,d,{t:t+.036,f:952*k,f2:1270*k,dur:.31,vol:.115,a:.007});
+        punch(c,d,t,k,true);
+    },
+    perfectDodge(c,d,t,k) {
+        scrape(c,d,t,410*k,4800,.24,.58,.065);
+        V(c,d,{t,f:330*k,f2:990*k,dur:.22,vol:.16,a:.032});
+        V(c,d,{t:t+.074,f:990*k,f2:1320*k,dur:.29,vol:.089,a:.004});
     },
     overheat(c, d, t, k) {
         N(c, d, { t, dur: 0.26, vol: 0.24, ft: 'highpass', f: 2400 * k, f2: 850, a: 0.01 });
@@ -21738,7 +22050,7 @@ const SFX_NEW = {
 
     // Camada de SFX em tempo real (limite de vozes do SND).
     // Sons que se repetem muito na partida recebem variação de afinação maior (±6.5% por disparo).
-    const REPEAT_SFX = new Set(['hit', 'warrior', 'arrow', 'mage', 'rogue', 'coin']);
+    const REPEAT_SFX = new Set(['hit', 'heavyHit', 'guard', 'warrior', 'arrow', 'mage', 'rogue', 'coin']);
     // Teto único (ver AUDIO_VOICE_CAP): prio=true passa até CAP + margem; os demais param no CAP.
     function canVoice(prio) { return voices < AUDIO_VOICE_CAP + (prio ? AUDIO_VOICE_PRIO_MARGIN : 0); }
     function addVoice(delta) { voices = Math.max(0, voices + delta); }
@@ -21755,10 +22067,10 @@ const SFX_NEW = {
             addVoice(1);
         }
     }
-    function playLayer(name, dur, prio, arg) {
+    function playLayer(name, dur, prio, arg, volume = 1) {
         const bus = name === 'cinemaPad' ? BUS : SFXBUS;
         if (!C || !bus || !SFX_NEW[name] || !canVoice(prio)) return false;
-        const gn = C.createGain(); gn.gain.value = rnd(0.08); gn.connect(bus);
+        const gn = C.createGain(); gn.gain.value = volume * rnd(0.08); gn.connect(bus);
         SFX_NEW[name](C, gn, C.currentTime + 0.02, rnd(REPEAT_SFX.has(name) ? 0.065 : 0.04), arg);
         // Conta a voz só depois de montar o grafo: se SFX_NEW lançar, não vaza vaga (como em SND.play).
         addVoice(1);
@@ -21801,11 +22113,6 @@ const SFX_NEW = {
         } finally { C = saveC; BUS = saveBus; }
         return analyzeBuf(await c.startRendering());
     }
-    SFX_NEW.rogue = (c, d, t, k) => {
-        // Adaga: um golpe rápido de ar (sopro de tecido) e um toque grave curto
-        N(c, d, { t, dur: 0.06, vol: 0.12, f: 1600 * k, f2: 900, q: 1, a: 0.005 });
-        V(c, d, { type: 'triangle', f: 260 * k, f2: 160 * k, t, dur: 0.05, vol: 0.1, lp: 900, a: 0.002 });
-    };
     return {
         noise: N, init, start, stop, bossStart, bossPhase2, bossEnd, playLayer, lesson, canVoice, addVoice, status, renderTrack, biomes: BIOMES
     };
@@ -22063,14 +22370,33 @@ window.SND = {
         return buffer;
     },
 
+    // Uma voz por grupo de contatos simultâneos, inclusive rajadas e dano em área.
+    // Usa o relógio do áudio, sem depender da taxa de quadros ou da semente da partida.
+    _combatTimes: Object.create(null),
+    _combatSound(group, gap, name, duration, priority, arg, volume) {
+        if (!this.ctx || this.ctx.state !== 'running' || this.sfxGain?.gain.value === 0) return false;
+        const now = this.ctx.currentTime, last = this._combatTimes[group];
+        if (last != null && now >= last && now - last < gap) return false;
+        if (!MusicEngine.playLayer(name, duration, priority, arg, volume)) return false;
+        this._combatTimes[group] = now;
+        return true;
+    },
+    playGuard(broken=false) {
+        this._combatSound('guard', .084, 'guard', broken ? .44 : .25, true, broken);
+    },
+    playArt(type) {
+        if (this._combatSound('art', .105, 'art', .64, true, type)) this._duckMusic();
+    },
     // heavy: dano grave (ver Player.takeDamage) — só este dispara o ducking da música.
     playHit(heavy = false) {
         // Dano ao jogador (camadas: impacto, corpo grave e cauda curta)
         // Vibração do dano recebido fica em Player.takeDamage ('hitTaken'); aqui não, para não duplicar
-        MusicEngine.playLayer('hurt', 0.6, true); // prioritário: dano recebido não some no teto
-        if (heavy) this._duckMusic();
+        if (this._combatSound('hurt', .085, 'hurt', .49, true, heavy) && heavy) this._duckMusic();
     },
-    playEnemyHit() { MusicEngine.playLayer('hit', 0.5); },
+    playEnemyHit(type, heavy, crit) {
+        if (this._combatSound('impact', .058, heavy || crit ? 'heavyHit' : 'hit', heavy || crit ? .37 : .25, !!crit, type) && crit)
+            this._duckMusic();
+    },
 
 
 
@@ -22083,7 +22409,7 @@ window.SND = {
 
 
     playKill() {
-        MusicEngine.playLayer('kill', 0.9);
+        this._combatSound('kill', .09, 'kill', .53);
         Vibrate.trigger('kill');
     },
     playPickup() {
@@ -22106,8 +22432,8 @@ window.SND = {
         Vibrate.trigger('ui');
     },
     playDash() { MusicEngine.playLayer('dash', 0.35); },
-    playParry() { MusicEngine.playLayer('parry', 0.65, true); this._duckMusic(); Vibrate.trigger('normalHit'); },
-    playPerfectDodge() { MusicEngine.playLayer('perfectDodge', 0.5, true); Vibrate.trigger('dodge'); },
+    playParry() { if (this._combatSound('parry', .11, 'parry', .56, true)) this._duckMusic(); Vibrate.trigger('normalHit'); },
+    playPerfectDodge() { this._combatSound('dodge', .1, 'perfectDodge', .45, true); Vibrate.trigger('dodge'); },
     playOverheat() { MusicEngine.playLayer('overheat', 0.4); },
     playComboNote(n) { if (n >= 2) MusicEngine.playLayer('comboNote', 0.42, false, n); },
     playLesson(step) {
@@ -22261,10 +22587,11 @@ window.SND = {
     },
 
     // Crossfade ambient sounds
-    playShoot(type) {
+    playShoot(type, step = 1, contact = false) {
         if (!this.ctx) return;
         const name = type === 'warrior' ? 'warrior' : type === 'elf' ? 'arrow' : type === 'mage' ? 'mage' : type === 'rogue' ? 'rogue' : null;
-        if (name) MusicEngine.playLayer(name, 0.5);
+        // Quando a espada acerta, o sopro cede espaço ao contato.
+        if (name) this._combatSound('swing', .045, name, .32, false, step, contact ? .62 : 1);
         else this.play(440 + (Math.random() - 0.5) * 60, 'triangle', 0.08, 0.15);
     },
     // Ducking leve da música (−15%) em sons de alta prioridade. Ataque de 0,04 s e liberação de 0,35 s.
@@ -33894,7 +34221,7 @@ class Entity {
             // Enemies that crit against the player used to trigger them too,
             // which read as "I landed a crit" while actually taking one.
             if(source === player) {
-                SND.playCrit(); ScreenEffects.onCrit(this.x, this.y);
+                ScreenEffects.onCrit(this.x, this.y);
                 if(!dot && this !== player && typeof ScreenEffects !== 'undefined') ScreenEffects._hitstopShared(3, !!(this.isB || this.elite)); // crit: 3 frames, com cooldown comum (chefe/elite passam)
             }
             // Synergy B: critical hits reapply/amp poison for poison builds
@@ -33921,6 +34248,7 @@ if(RunBoons.hasSynergy(player,'mira_certeira')&&!this._fromSplinter){const sd=Ma
         // Powerup Fúria (raro): mesmo ponto do damageBoost, aplicado uma única vez aqui
         if(source && source.furyTimer > 0) finalDmg *= CONFIG.POWERUP_FURY_DAMAGE_MULT;
         if(currentEvent && currentEvent.type === 'bloodMoon' && source === player) finalDmg *= CONFIG.BLOOD_MOON_DAMAGE_BOOST;
+        if (this._artMark > 0 && source === player && !dot) finalDmg *= 1.15;
         if(source === player && player && player.damageMult > 1) finalDmg *= player.damageMult;
         // Marcas dos Companheiros (Lobo +15% e +3 Chama; Coruja +18% Vulnerável)
         if(source === player && this !== player) {
@@ -33945,6 +34273,7 @@ if(RunBoons.hasSynergy(player,'mira_certeira')&&!this._fromSplinter){const sd=Ma
         }
         // Track lifetime damage dealt by the player (used by achievements + stats)
         if (source === player && typeof Statistics !== 'undefined') { Statistics.data.totalDamageDealt = (Statistics.data.totalDamageDealt || 0) + finalDmg; if (window.RunStats) RunStats.damageDealt += finalDmg; }
+        const shieldBeforeHit = this.shield || 0;
 if(this.shield>0){this.shield-=finalDmg;if(this.shield<=0){if(this.shield<0){this.hp+=this.shield;this.shield=0;}if(this.elite&&this._affix==='bastion'&&!this._affixBroken){this._affixBroken=true;this._staggerT=72;DamageNumbers.add(this.x,this.y,_L('hd.st'),'crit');spawnParticles(this.x,this.y,'#44ccff',16,5);for(let bc=-1;bc<=1;bc++)pickups.push(new Pickup(this.x+bc*14,this.y,'currency'));}}}else{this.hp-=finalDmg;if(source===player||(source&&source.owner===player))DamageNumbers.add(this.x,this.y,finalDmg,dmgType);}
 
         // Chain lightning (Cajado Trovão weapon unique / relic "trovao"): a
@@ -34019,7 +34348,13 @@ if(this.shield>0){this.shield-=finalDmg;if(this.shield<=0){if(this.shield<0){thi
             }
         }
         
-        if(this === player) { if (finalDmg > 4 && (typeof ScreenEffects === 'undefined' || ScreenEffects._hurtShakeCd <= 0)) shake = Math.min(CONFIG.SHAKE_HIT, 3.5); SND.playHit(finalDmg >= this.maxHp * 0.2);Statistics.data.totalDamageTaken += finalDmg; if (window.RunStats) RunStats.damageTaken += finalDmg; if (window.RunObjectiveSystem) RunObjectiveSystem.onDamage(finalDmg); ScreenEffects.onHitEnemy(finalDmg, source ? source.x : 0, source ? source.y : 0, this.x, this.y, true); this.combatTimer = 0;
+        if(this === player) {
+            if (finalDmg > 4 && (typeof ScreenEffects === 'undefined' || ScreenEffects._hurtShakeCd <= 0)) shake = Math.min(CONFIG.SHAKE_HIT, 3.5);
+            if (finalDmg > 0) {
+                if (shieldBeforeHit >= finalDmg) SND.playGuard(this.shield <= 0);
+                else SND.playHit(finalDmg - shieldBeforeHit >= this.maxHp * 0.2);
+            }
+            Statistics.data.totalDamageTaken += finalDmg; if (window.RunStats) RunStats.damageTaken += finalDmg; if (window.RunObjectiveSystem) RunObjectiveSystem.onDamage(finalDmg); ScreenEffects.onHitEnemy(finalDmg, source ? source.x : 0, source ? source.y : 0, this.x, this.y, true); this.combatTimer = 0;
             // The number only rendered for damage the player DEALT. Taking a hit
             // showed a flash but no magnitude; a red number closes that gap.
             if(typeof DamageNumbers !== 'undefined' && finalDmg >= 1) DamageNumbers.add(this.x, this.y, Math.round(finalDmg), 'hurt');
@@ -34033,7 +34368,8 @@ if(this.shield>0){this.shield-=finalDmg;if(this.shield<=0){if(this.shield<0){thi
         if (source === player && this !== player && !this.isP && typeof ScreenEffects !== 'undefined' && !dot) {
             ScreenEffects.onHitEnemy(finalDmg, source.x, source.y, this.x, this.y, false, this);
             ScreenEffects.impactHit(finalDmg, source.x, source.y, this.x, this.y, dmgType === 'crit', this);
-            SND.playEnemyHit();
+            if (shieldBeforeHit > 0) SND.playGuard(this.shield <= 0);
+            else if (finalDmg > 0) SND.playEnemyHit(source.type, this.isB || this.elite, dmgType === 'crit');
         }
         
                 // Furto (ladino, v56): chance de ouro extra ao acertar um inimigo
@@ -34324,7 +34660,7 @@ function _drawStatusMarks(ctx, e, px, py) {
         }
         ctx.restore();
     }
-    if (e._deathMarkT > 0 || e._huntMarkT > 0) {
+    if (e._deathMarkT > 0 || e._huntMarkT > 0 || e._artMark > 0) {
         const mk = PixelFX.bake('mark|chevron', _MARK_CHEVRON, { x: '#ff3344' }, 2);
         ctx.save();
         ctx.globalAlpha = 0.95;
@@ -34450,6 +34786,31 @@ function _firstThreat(e, p, who) {
 // A simulação determina o traçado. O desenho e a esquiva leem o mesmo segmento.
 const VeilPatrol = {
     windup: 28,
+    sweepTicks: 34,
+    sweepExtra: 18,
+    reach(e, p) {
+        return _contactReach(e, p) + (e._sweeping ? this.sweepExtra : 0);
+    },
+    interrupt(e, ticks = 40) {
+        if (!e._patrol || !e.alive) return false;
+        this.resetAim(e);
+        e._meleeWindup = e.attackAnim = 0;
+        e._sweeping = false;
+        e._patrolStun = Math.max(e._patrolStun, ticks);
+        return true;
+    },
+    // A segunda volta fecha o espaço de quem recuou só um passo.
+    followUp(e, p, m, d) {
+        if (dungeonLevel < 2 || !e.alive || !p.alive || e._patrolStun || e.frozen > 0 ||
+            !_storyRules() || TutorialSystem.active || window.CoopP2P?.isActive()) return;
+        const r = _contactReach(e, p);
+        if (d >= r + this.sweepExtra || !hasLineOfSight(m, e.x, e.y, p.x, p.y)) return;
+        e._sweeping = true;
+        e._meleeWindup = this.sweepTicks;
+        e.angle = Math.atan2(p.y - e.y, p.x - e.x);
+        DamageNumbers.addSlash(e.x, e.y, e.angle, r, '#ffa68a', Math.PI / 2, 1, 1);
+        _fxWarnSfx(e.x, e.y);
+    },
     gold: 16,
     aimTicks: 42,
     lockTicks: 21,
@@ -34586,16 +34947,13 @@ const VeilPatrol = {
             if (e._aimLocked) {
                 this.trace(e, m);
                 if (!e._rayLength || !this.cutsRay(e, x, y, vx, vy, hero.radius)) continue;
-                this.resetAim(e);
             } else if (e._meleeWindup > 0 && e._meleeWindup <= this.gold) {
                 const t = Math.max(0, Math.min(1, ((e.x - x) * vx + (e.y - y) * vy) / len2));
                 const px = x + vx*t, py = y + vy*t;
-                if ((px-e.x)**2 + (py-e.y)**2 > _contactReach(e, hero)**2 ||
+                if ((px-e.x)**2 + (py-e.y)**2 > this.reach(e, hero)**2 ||
                     !hasLineOfSight(m, e.x, e.y, px, py)) continue;
-                e._meleeWindup = 0;
             } else continue;
-            e._patrolStun = 54;
-            e.attackAnim = 0;
+            this.interrupt(e, 54);
             count++;
             ScreenEffects._addRing(e.x, e.y, '#ffdc78', 36, 16, 2, 0);
             if (dungeonLevel === 1 && _storyRoom && _storyRules() && !bossActive) {
@@ -34607,6 +34965,7 @@ const VeilPatrol = {
             }
         }
         if (count) {
+            CombatArts.counter(hero);
             hero.addSurge(count > 1 ? 24 : 12);
             DamageNumbers.add(hero.x, hero.y - 26, _L(count > 1 ? 'patrol.double' : 'patrol.break'), 'crit');
             SND.play(784, 'triangle', 0.19, 0.10);
@@ -34648,6 +35007,7 @@ class Enemy extends Entity {
         this.shootTimer = 0; this.phase = 1;
         this._patrol = new.target === Enemy && !isB && (this.enemyType === 'ranged' || this.enemyType === 'melee');
         this._patrolStun = 0;
+        this._sweeping = false;
         this._patrolMoving = false;
         this._aimLocked = false;
         this.elite = false;
@@ -34732,7 +35092,7 @@ class Enemy extends Entity {
             p._patrolHint = true;
             ToastSystem.show(_L('patrol.hint'), 'info', 3200);
         }
-        this._separateFromOthers(m);
+        if (!this._sweeping) this._separateFromOthers(m);
         // --- Phase 4: Berserker rage on low HP ---
         if(!this._berserk && this.hp < this.maxHp * CONFIG.BERSERKER_HP_THRESHOLD && this.enemyType === 'melee' && !this.isB) {
             this._berserk = true;
@@ -34797,13 +35157,22 @@ class Enemy extends Entity {
             const meleeDmg = this._berserkerDmgMult ? this.scaledDamage * this._berserkerDmgMult : this.scaledDamage;
             if(_winding) {
                 // O golpe sai ao fim do pré-golpe, só se o jogador ainda estiver no alcance (esquivar do telegraph funciona)
-                if(--this._meleeWindup === 0 && d < _contactReach(this, p) &&
-                    (!this._patrol || hasLineOfSight(m, this.x, this.y, p.x, p.y))) {
+                if (--this._meleeWindup > 0) return;
+                const sweep = this._sweeping;
+                const reach = VeilPatrol.reach(this, p);
+                if (sweep) {
+                    // Mesmo errando, a sentinela abaixa a guarda por um instante.
+                    this._sweeping = false;
+                    this._patrolStun = 44;
+                    DamageNumbers.addSlash(this.x, this.y, this.angle, reach, '#ff8269', Math.PI, -1, 1.35);
+                }
+                if (d < reach && (!this._patrol || hasLineOfSight(m, this.x, this.y, p.x, p.y))) {
                     this.attackAnim = 12; // mostra a pose de ataque da planilha
                     const _hit = p.takeDamage(meleeDmg, m) !== false;
                     // Elemento do bioma aplicado no contato (fogo/gelo/veneno/raio), só se o golpe entrou
                     if(_hit && this.element && typeof ElementalSystem !== 'undefined') ElementalSystem.applyStatus(p, this.element, 1, 120, this);
                 }
+                if (this._patrol && !sweep) VeilPatrol.followUp(this, p, m, d);
             } else if(d < _contactReach(this, p)) {
                 if (this._patrol) this.angle = Math.atan2(dy, dx);
                 this._meleeWindup = this._patrol ? VeilPatrol.windup : CONFIG.ENEMY_MELEE_WINDUP_FRAMES;
@@ -34820,11 +35189,12 @@ class Enemy extends Entity {
     _drawMeleeWindup(ctx, cx, cy) {
         if(!(this._meleeWindup > 0)) return;
         if (this._patrol) {
-            const r = _contactReach(this, player), x = this.x - cx, y = this.y - cy;
+            const r = VeilPatrol.reach(this, player), x = this.x - cx, y = this.y - cy;
             const gold = this._meleeWindup <= VeilPatrol.gold;
             ctx.save();
             ctx.globalAlpha = gold ? 0.95 : 0.78;
             PixelFX.draw(ctx, PixelFX.patrolRing(r, gold), x, y);
+            if (this._sweeping) PixelFX.draw(ctx, PixelFX.patrolRing(r - 6, gold), x, y);
             if (gold) {
                 ctx.fillStyle = '#fff3c2';
                 const offset = Math.round(r - 8 + 8 * this._meleeWindup / VeilPatrol.gold);
@@ -41556,6 +41926,7 @@ class Bullet {
         this._splinter = false;
         this.blastMult = 1;
         this.isFinisher = false;
+        this.artVolley = null;
         this.spd = Math.sqrt(vx * vx + vy * vy);
         this.poisonDmg = weapon && weapon.poison ? Math.floor(dmg * 0.3) : 0;
         this.hitCount = 0;
@@ -41627,7 +41998,7 @@ class Bullet {
                             e._blocks++;
                             if(e._blocks < CONFIG.SHIELDER_SHIELD_BLOCKS) {
                                 spawnParticles(e.x, e.y, '#8888ff', 5, 3);
-                                SND.play(300, 'square', 0.05, 0.08);
+                                SND.playGuard();
                                 this.alive = false;
                                 break;
                             }
@@ -41643,6 +42014,10 @@ class Bullet {
                     // não inflar dano recebido com damageMult/damageBoost do jogador.)
                     if (this._splinter) e._fromSplinter = true;
                     const _landed = e.takeDamage(this.dmg, m, this.isP ? source : null) !== false; this.hitCount++;
+                    if (_landed && this.isP && source === player && this.artVolley && !this.artVolley.used) {
+                        this.artVolley.used = true;
+                        CombatArts.hit(source);
+                    }
                     if (this._splinter) e._fromSplinter = false;
                     if (this.isP && this.isFinisher && this.hitCount === 1 && source === player) {
                         if (e.isB && e.addStagger) e.addStagger(10);
@@ -41906,6 +42281,192 @@ function playerSpeedCapped(p) {
     const cap = base * (CONFIG.PLAYER_SPEED_CAP_MULT || 1.9);
     return Math.min(p.speed || 0, cap);
 }
+// A escola altera o finalizador. A classe mantém os ataques, a técnica e a árvore.
+const CombatArts = {
+    schools: ['warrior','rogue','mage','elf'],
+    colors: {warrior:'#ffbc56', rogue:'#65ffbb', mage:'#d7a1ff', elf:'#99f5ff'},
+    prepare(draft) { this.pending = draft; },
+    clean(type, raw) {
+        const a = raw || {};
+        const school = this.schools.includes(a.school) ? a.school : type;
+        const name = typeof a.name === 'string' ? Array.from(a.name.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,'').trim()).slice(0,16).join('') : '';
+        const stat = n => Number.isInteger(n) && n >= 0 && n <= 3 ? n : 0;
+        const out = { school, name, vigor:stat(a.vigor), power:stat(a.power), agility:stat(a.agility),
+            practice:Number.isSafeInteger(a.practice) ? Math.max(0, Math.min(6,a.practice)) : 0 };
+        if (out.vigor+out.power+out.agility > 3) out.vigor = out.power = out.agility = 0;
+        return out;
+    },
+    begin(p) {
+        const raw = this.pending;
+        this.pending = null;
+        if (window._currentDailyChallenge || window.CoopP2P?.isActive()) return;
+        const a = p.art = this.clean(p.type, raw?.type === p.type ? raw : null);
+        p.maxHp += a.vigor*6;
+        p.hp += a.vigor*6;
+        p.speed *= 1 + .03*a.agility;
+        p.damageMult *= 1 + .04*a.power;
+    },
+    reset(p) {
+        p.artHits = p.artTime = p.artCd = p.artCounter = 0;
+        p.artFx = null;
+    },
+    tick(p) {
+        if (p.artTime > 0 && !--p.artTime) p.artHits = 0;
+        if (p.artCd > 0) p.artCd--;
+        if (p.artCounter > 0) p.artCounter--;
+        if (p.artFx && !--p.artFx.left) p.artFx = null;
+    },
+    // Um avanço por ataque acertado. As flechas de uma salva compartilham o mesmo objeto.
+    hit(p) {
+        if (!p.art || !p.alive || TutorialSystem.active) return;
+        p.artHits = Math.min(p.art.practice >= 3 ? 4 : 2, (p.artHits || 0)+1);
+        p.artTime = 90;
+    },
+    counter(p) {
+        if (p.art?.practice >= 6 && !TutorialSystem.active) p.artCounter = 75;
+    },
+    ready(p) {
+        return p.artCounter > 0 || (p.artHits >= 2 && p.artTime > 0 && !p.artCd);
+    },
+    use() {
+        if (gameState !== 'PLAYING' || _transitioning || !player?.alive || !player.art ||
+            TutorialSystem.active || window.isAnyPanelOpen?.() || player.frozen > 0 || !this.ready(player)) return false;
+        const p = player, a = p.art, school = a.school;
+        const counter = p.artCounter > 0, full = p.artHits >= 4;
+        const power = counter || full, color = this.colors[school];
+        const range = school === 'warrior' ? (power ? 154 : 112) : school === 'rogue' ? 255 : 420;
+        let target = null, best = Infinity;
+        // A mira manual desempata pela direção. Sempre exige um alvo visível em alcance.
+        const ax = Math.cos(p.angle), ay = Math.sin(p.angle);
+        _losFoes(p.x,p.y,range,p,(e,x,y,d2) => {
+            if (_isHiddenEnemy(e)) return;
+            const score = Math.sqrt(d2) - .58*(x*ax + y*ay);
+            if (score < best) { best = score; target = e; }
+        },map);
+        if (!target) {
+            if (!(p._artMiss > gameTime)) {
+                p._artMiss = gameTime + 60;
+                DamageNumbers.add(p.x,p.y-24,_L('art.range'),'normal');
+            }
+            return false;
+        }
+        const angle = Math.atan2(target.y-p.y,target.x-p.x);
+        const ux = Math.cos(angle), uy = Math.sin(angle);
+        const base = CONFIG.PLAYER[p.type].baseDmg * p.weaponLevel * (p.weaponDamageMult || 1);
+        const dmg = Math.round(base*(power ? 2.65 : 1.65));
+        const fx = p.artFx = {left:18, school, color, power, x:p.x, y:p.y, tx:target.x, ty:target.y, angle, range};
+        p.artCounter = p.artHits = p.artTime = 0;
+        p.artCd = 105;
+        p.chainStep = 0;
+        p.chainTimer = CONFIG.COMBO_CHAIN_WINDOW;
+        p.scd = Math.max(p.scd, 12);
+        p.angle = angle; p.shootAnim = 12; p._skillPose = true;
+        const impact = (e, amount) => {
+            e.takeDamage(Math.max(1,Math.round(amount)),map,p);
+            if (e.alive && e.isB && e.addStagger) e.addStagger(power ? 28 : 15);
+            if (e.alive && e._patrol) VeilPatrol.interrupt(e);
+        };
+        if (school === 'warrior') {
+            _losFoes(p.x,p.y,range,p,(e,x,y,d2) => {
+                impact(e,dmg);
+                if (e.alive && !e.isB && d2 > 0) e.knockback(x/Math.sqrt(d2),y/Math.sqrt(d2),power ? 12 : 8);
+            },map);
+            ScreenEffects._addRing(p.x,p.y,color,range,16,5,0);
+        } else if (school === 'rogue') {
+            // Duas lâminas cruzadas, com uma janela de evasão durante o corte.
+            p.invincibleTimer = Math.max(p.invincibleTimer || 0, power ? 24 : 14);
+            for (const dir of [-1,1]) DamageNumbers.addSlash(fx.tx,fx.ty,angle+dir*.8,80,color);
+            impact(target,dmg*1.42);
+        } else if (school === 'mage') {
+            const radius = power ? 124 : 88;
+            _losFoes(fx.tx,fx.ty,radius,p,e => {
+                if (!hasLineOfSight(map,p.x,p.y,e.x,e.y)) return;
+                impact(e,dmg*.9);
+                if (e.alive && !e.isB) ElementalSystem.applyFreeze(e,power ? 46 : 26,p);
+            },map);
+            ScreenEffects._addRing(fx.tx,fx.ty,color,radius,15,3,0);
+        } else {
+            // Flecha de luz. Seu rastro termina na primeira parede.
+            for (let d=4;d<=range;d+=4) {
+                if (map.isWall(p.x+ux*d,p.y+uy*d)) { fx.range = d-4; break; }
+            }
+            _losFoes(p.x,p.y,range,p,(e,x,y) => {
+                const along = x*ux+y*uy;
+                if (e !== target && (along < 0 || along > fx.range || Math.abs(x*uy-y*ux) > e.radius+(power ? 24 : 10))) return;
+                impact(e,dmg);
+                if (e.alive) e._artMark = 150;
+            },map);
+        }
+        if (a.practice < 6) {
+            a.practice++;
+            if (a.practice === 3 || a.practice === 6) {
+                const msg = _L(a.practice === 3 ? 'art.learn4' : 'art.learnCounter');
+                ToastSystem.show(msg,'info',4100);
+                addLog(msg,true);
+            }
+        }
+        DamageNumbers.add(p.x,p.y-30,_L(counter ? 'art.counter' : full ? 'art.full' : 'art.'+school),'crit');
+        ScreenEffects._hitstopShared(power ? 5 : 3,true);
+        ScreenEffects.triggerShake(power ? 5 : 3,ux,uy);
+        SND.playArt(school);
+        return true;
+    },
+    draw(c,p,cx,cy) {
+        const f = p.artFx;
+        if (!f || GameSettings.reducedMotion) return;
+        const x=f.x-cx, y=f.y-cy, tx=f.tx-cx, ty=f.ty-cy, t=1-f.left/18;
+        c.save();
+        c.globalAlpha = Math.min(1,f.left/9);
+        const n = f.power ? 3 : 2;
+        if (f.school === 'warrior') {
+            for(let i=0;i<n;i++) {
+                const a=f.angle+i*Math.PI*2/n+t*4;
+                PixelFX.ring(c,x,y,f.range*(.42+.56*t),i ? f.color : '#fff7cd',5,{a0:a,a1:a+1.5});
+            }
+        } else if (f.school === 'mage') {
+            for(let i=0;i<n*3;i++) {
+                const a=i*2*Math.PI/(n*3)+t, r=(f.power?117:81)*(1-t);
+                const sx=tx+Math.cos(a)*r, sy=ty+Math.sin(a)*r;
+                PixelFX.line(c,sx,sy,sx,sy-26*(1-t),f.color,.9);
+                c.fillStyle='#fff'; c.fillRect(Math.round(sx)-2,Math.round(sy)-2,5,5);
+            }
+        } else {
+            const ux=Math.cos(f.angle), uy=Math.sin(f.angle);
+            const d=f.school==='elf' ? f.range : Math.hypot(tx-x,ty-y);
+            for(let i=1-n;i<n;i++) {
+                const off = i*(3+7*t);
+                PixelFX.line(c,x-uy*off,y+ux*off,x+ux*d+uy*off,y+uy*d-ux*off,i ? f.color : '#fff',1-t);
+            }
+        }
+        c.restore();
+    },
+    hud(p) {
+        const b = document.getElementById('art-btn');
+        if (!b) return;
+        const visible = !!p.art && !TutorialSystem.active;
+        if (b.hidden === visible) b.hidden = !visible;
+        if (!visible) return;
+        const state = p.artCounter > 0 ? 'counter' : !this.ready(p) ? 'idle' : p.artHits >= 4 ? 'full' : 'ready';
+        const label = state === 'counter' ? '↶' : p.artCd > 0 ? Math.ceil(p.artCd/60)+'s' : (p.artHits || 0)+'/'+(p.art.practice>=3 ? 4 : 2);
+        if (b.dataset.state !== state) b.dataset.state = state;
+        if (b.lastElementChild.textContent !== label) b.lastElementChild.textContent = label;
+        if (b._school === p.art.school && b._language === document.documentElement.lang) return;
+        b._school = p.art.school;
+        b._language = document.documentElement.lang;
+        const title = _L('art.'+p.art.school)+' · '+_L('art.help');
+        if (b.title !== title) { b.title = title; b.setAttribute('aria-label',title); }
+    },
+    sheet(p) {
+        if (!p.art) return '';
+        const a = p.art, c = this.colors[a.school];
+        return '<div style="margin:8px 0 12px;border-left:3px solid '+c+';background:#191424;border-radius:6px;padding:10px;color:#e6dff8;font-size:13px;line-height:1.45">'+
+            '<strong style="color:'+c+'">'+(a.name ? BagPanel._esc(a.name)+' · ' : '')+_L('art.'+a.school)+' · '+a.practice+'/6</strong><br>'+
+            _L('art.desc.'+a.school)+' '+_L('art.help')+'<br>'+
+            (a.practice>=3?'✓ ':'3/6 · ')+_L('art.learn4')+'<br>'+(a.practice>=6?'✓ ':'6/6 · ')+_L('art.learnCounter')+'</div>';
+    }
+};
+window.CombatArts = CombatArts;
+
 class Player extends Entity {
     constructor(x,y,t) {
         let stats = CONFIG.PLAYER[t];
@@ -42103,7 +42664,7 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
         const rSq = pu.r * pu.r;
         ScreenEffects._addRing(pu.x, pu.y, pu.color, pu.r, 14, 4, 0);
         ScreenEffects.triggerShake(6);
-        SND.play(90, 'sawtooth', 0.12, 0.18);
+        SND.playArt(this.type);
         for(let i = 0; i < entities.length; i++) {
             const e = entities[i];
             if(e !== this && e.alive && typeof Enemy !== 'undefined' && (e instanceof Enemy || e.isEnemy)) {
@@ -42240,7 +42801,7 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
             ScreenEffects.triggerShake(18);
             ScreenEffects.triggerFlash(0.4, '#ff8800', 15);
             ScreenEffects.triggerChromatic(4);
-            SND.play(120, 'sawtooth', 0.3, 0.3);
+            SND.playArt(this.type);
             ScreenEffects.specialFX(this.x, this.y, '#ff8800', slamRange, 'ring', 4, 8);
             const slamRangeSq = slamRange * slamRange;
             for(let i = 0; i < entities.length; i++) {
@@ -42271,7 +42832,6 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
                 spawnParticles(this.x, this.y, '#ff8800', 30, 4, 24);
                 ScreenEffects.triggerFlash(0.3, '#ff0000', 14);
                 ScreenEffects.triggerChromatic(6);
-                SND.play(80, 'sawtooth', 0.4, 0.4);
                 addLog(I18n.t('log.berserkerRage'));
             }
         } else if(this.type === 'rogue') {
@@ -42311,7 +42871,7 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
                     }
                 }
             }
-            spawnParticles(this.x, this.y, '#33ff33', 25, 5); SND.play(600, 'square', 0.1, 0.25); SND.schedule(() => SND.play(800, 'square', 0.08, 0.2), 60); shake = 5; addLog(this.skills.ult1 ? I18n.t('log.arrowStorm') : I18n.t('log.arrowBarrage'));
+            spawnParticles(this.x, this.y, '#33ff33', 25, 5); SND.playArt(this.type); shake = 5; addLog(this.skills.ult1 ? I18n.t('log.arrowStorm') : I18n.t('log.arrowBarrage'));
             ScreenEffects.specialFX(this.x, this.y, '#33ff33', 150, 'spokes', 3, 6);
             if(this.skills.deathmark) {
                 const markRangeSq = 300 * 300;
@@ -42328,7 +42888,6 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
                     }
                 }
                 ScreenEffects.triggerFlash(0.25, '#ff00ff', 12);
-                SND.play(300, 'sawtooth', 0.15, 0.2);
                 addLog(I18n.t('log.deathMark'));
             }
         } else if(this.type === 'mage') {
@@ -42363,7 +42922,7 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
                 }
                 addLog(I18n.t('log.meteor'));
             } else {
-                SND.play(500, 'sine', 0.5, 0.2);
+                SND.playArt(this.type);
                 spawnParticles(this.x, this.y, '#9966ff', 25, 5, 18);
                 spawnParticles(this.x, this.y, '#ffffff', 15, 5);
                 ScreenEffects.triggerFlash(0.2, '#9966ff', 10);
@@ -42402,7 +42961,7 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
                 }
                 ScreenEffects.triggerFlash(0.25, '#66ccff', 12);
                 ScreenEffects.triggerShake(10);
-                SND.play(200, 'sine', 0.35, 0.3);
+                SND.playArt(this.type);
                 ScreenEffects.specialFX(this.x, this.y, '#66ccff', 210, 'double', 3, 6);
                 addLog(I18n.t('log.arcaneBarrier'));
             }
@@ -42410,7 +42969,7 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
             this.skillCooldown = Math.floor(CONFIG.ELF_GUST_COOLDOWN * Math.max(0.5, 1 - (this.cdrMult || 0)));
             if(this.skills.ult1) {
                 // Fúria da Natureza: flechas de vento que enraízam e envenenam
-                SND.play(700, 'sine', 0.2, 0.2);
+                SND.playArt(this.type);
                 ScreenEffects.triggerFlash(0.25, '#58e08a', 12);
                 spawnParticles(this.x, this.y, '#58e08a', 25, 5, 18);
                 spawnParticles(this.x, this.y, '#ffffff', 15, 5);
@@ -42444,7 +43003,7 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
                 addLog(I18n.t('log.natureFury'));
             } else {
                 // Tempestade de Vento: empurra inimigos e dispara flechas cortantes
-                SND.play(300, 'sine', 0.3, 0.25);
+                SND.playArt(this.type);
                 ScreenEffects.triggerFlash(0.2, '#7fffd4', 10);
                 ScreenEffects.triggerShake(10);
                 spawnParticles(this.x, this.y, '#7fffd4', 20, 5, 20);
@@ -42546,7 +43105,7 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
             }, map);
             ScreenEffects._addRing(this.x, this.y, '#7ee8ff', bashRange, 16, 4, 0);
             ScreenEffects.triggerShake(10);
-            SND.play(160, 'triangle', 0.25, 0.28);
+            SND.playArt(this.type);
             DamageNumbers.add(this.x, this.y - 14, _L('tech.warrior.float', 'ÉGIDE DE FERRO!'), 'heal');
         } else if (this.type === 'rogue') {
             // Fio das Sombras: leque de kunais + passo-relâmpago seguro até alvo em LoS + poça de fumaça venenosa
@@ -42592,7 +43151,7 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
             this.invincibleTimer = Math.max(this.invincibleTimer || 0, 24);
             this.stealth = Math.max(this.stealth || 0, 75);
             ScreenEffects._addRing(this.x, this.y, '#5cff82', 64, 14, 3, 0);
-            SND.play(520, 'sine', 0.16, 0.22);
+            SND.playArt(this.type);
             DamageNumbers.add(this.x, this.y - 14, _L('tech.rogue.float', 'FIO DAS SOMBRAS!'), 'crit');
         } else if (this.type === 'mage') {
             // Glifo Temporal: selo rúnico no chão (4s) que desacelera projéteis inimigos, resfria calor e pulsa choque LoS
@@ -42606,7 +43165,7 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
                 spawnParticles(e.x, e.y, '#7ee8ff', 6, 3);
             }, map);
             ScreenEffects._addRing(this.x, this.y, '#7ee8ff', 115, 18, 4, 0);
-            SND.play(420, 'sine', 0.24, 0.22);
+            SND.playArt(this.type);
             DamageNumbers.add(this.x, this.y - 14, _L('tech.mage.float', 'GLIFO TEMPORAL!'), 'heal');
         } else if (this.type === 'elf') {
             // Vórtice de Espinhos: planta um vórtice espiritual à frente que puxa inimigos em LoS e aplica Marca da Caçada
@@ -42626,7 +43185,7 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
                 bullets.push(b);
             }
             ScreenEffects._addRing(vx, vy, '#58e08a', 118, 16, 4, 0);
-            SND.play(380, 'sine', 0.22, 0.24);
+            SND.playArt(this.type);
             DamageNumbers.add(this.x, this.y - 14, _L('tech.elf.float', 'VÓRTICE SILVESTRE!'), 'crit');
         }
     }
@@ -42761,6 +43320,7 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
         if(this.shootAnim > 0) { this.shootAnim--; if (this.shootAnim <= 0) this._skillPose = false; }
         if(this.dodgeAnim > 0) this.dodgeAnim--;
         if(this.levelUpAnim > 0) this.levelUpAnim--;
+        if (this.art) CombatArts.tick(this);
         if(this.scd > 0) this.scd--; if(this.skillCooldown > 0) this.skillCooldown--; if(this.speedBoost > 0) this.speedBoost--;
         if(this.furyTimer > 0) this.furyTimer--;
         if(this.frenzyTimer > 0) this.frenzyTimer--;
@@ -42919,7 +43479,6 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
                     ScreenEffects.triggerFlash(0.2, wCol);
                     ScreenEffects.triggerShake(16);
                     ScreenEffects._hitstop(3);
-                    SND.play(70, 'sawtooth', 0.18, 0.25);
                 }
                 let hitAny = false;
                 if (this.fireTrail && typeof hazards !== 'undefined') { const fx = this.x + Math.cos(attackAngle) * 40, fy = this.y + Math.sin(attackAngle) * 40; if (!m.isWall(fx, fy)) hazards.push(new Hazard(fx, fy, 'fire', true)); }
@@ -42971,13 +43530,13 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
                     ScreenEffects.triggerFlash(0.24, '#ff6622');
                     ScreenEffects.triggerShake(20);
                     ScreenEffects._hitstop(4);
-                    SND.play(58, 'sawtooth', 0.22, 0.3);
                     this._staggerNearbyBoss(16);
                     this._schedulePulse(this.x, this.y, Math.max(1, Math.floor(dmg * 0.6)), '#ff4422', Math.round(reach * 1.35), 9);
                     DamageNumbers.add(this.x, this.y - 18, _L('combo.finisher4.warrior', 'MARTELO DO ABISMO!'), 'crit');
                 }
                 if(this.overdriveTimer>0)_mkShot(this.x,this.y,Math.cos(attackAngle)*11,Math.sin(attackAngle)*11,'#ffd86b',Math.max(1,Math.floor(dmg*0.55)),220,'magic',b=>{b.chainPierce=true;});
-                this.scd = effectiveFireRate; if(hitAny) SND.play(150, 'sawtooth', 0.15, 0.3); else SND.play(80, 'triangle', 0.04, 0.08);
+                if (hitAny) CombatArts.hit(this);
+                this.scd = effectiveFireRate; SND.playShoot(this.type, chainStep, hitAny);
             } else {
                 let dmg = Math.floor(cls.baseDmg * this.weaponLevel * this.weaponDamageMult);
                 if(this.mutations.berserk) dmg *= CONFIG.BERSERK_DAMAGE_MULT;
@@ -43006,7 +43565,7 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
                             }
                         }
                         DamageNumbers.add(this.x, this.y, window.I18n ? I18n.t('hud.spellCombo') : 'SPELL COMBO!', 'crit');
-                        SND.play(660, 'sine', 0.3, 0.15);
+                        SND.playArt(this.type);
                     }
                 }
                 const projType = this.type === 'elf' ? 'arrow' : this.type === 'rogue' ? 'knife' : this.type === 'mage' ? 'magic' : null;
@@ -43028,11 +43587,13 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
                 }
                 let mainBullet = null;
                 const _od = this.overdriveTimer > 0;
+                const volley = this.art ? {used:false} : null;
                 for (let ci = 0; ci < chainOffs.length + _twin; ci++) {
                     const _off = ci < chainOffs.length ? chainOffs[ci] : 0;
                     const cco = Math.cos(_off), cso = Math.sin(_off);
                     const cvx = (sx*cco - sy*cso)*bulletSpeed, cvy = (sx*cso + sy*cco)*bulletSpeed;
                     const shot = window.PoolManager ? PoolManager.acquire('Bullet', this.x, this.y, cvx, cvy, this.color, chainDmg, true, this.currentWeapon, range, projType) : new Bullet(this.x, this.y, cvx, cvy, this.color, chainDmg, true, this.currentWeapon, range, projType);
+                    shot.artVolley = volley;
                     if(chainStep === 3) shot.isFinisher = true;
                     if((chainStep === 3 && this.type !== 'mage') || (_od && this.type === 'elf')) shot.chainPierce = true;
                     if(chainStep === 2 && this.type === 'mage') { shot.chainBlast = true; if(_od) shot.blastMult = 1.35; }
@@ -43067,7 +43628,6 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
                     ScreenEffects.triggerFlash(0.18, this.color);
                     ScreenEffects.triggerShake(8);
                     ScreenEffects._hitstop(2);
-                    SND.play(90, 'triangle', 0.15, 0.2);
                     // Combo Nv. 3+ (3º golpe aprimorado para Ladino, Mago e Elfa; Nv. 1 fica 100% inalterado)
                     if (this.lvl >= (CONFIG.COMBO_LVL_TIER2 || 3)) {
                         const ba3 = Math.atan2(sy, sx);
@@ -43093,7 +43653,6 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
                     ScreenEffects.triggerFlash(0.22, this.color);
                     ScreenEffects.triggerShake(12);
                     ScreenEffects._hitstop(3);
-                    SND.play(115, 'sawtooth', 0.18, 0.24);
                     if (this.type === 'rogue') {
                         // Lâmina Fantasma: micro-avanço seguro + crítico garantido
                         const stepX = this.x + Math.cos(ba4) * 24, stepY = this.y + Math.sin(ba4) * 24;
@@ -43135,7 +43694,7 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
                         bullets.push(extraBullet);
                     }
                 }
-                this.scd = effectiveFireRate; SND.playShoot(this.type);
+                this.scd = effectiveFireRate; SND.playShoot(this.type, chainStep);
             }
             if(chainStep===3){const ff=RunBoons.count(this,'frost_finisher');if(ff>0){_losFoes(this.x,this.y,115,this,e=>{e.takeDamage(10*ff,m,this,true,true);ElementalSystem.applyStatus(e,'ice',1,150,this);},m);ScreenEffects._addRing(this.x,this.y,'#88ddff',115,14,3,0);}}
             // Maestria Ascendida (Nv. 8+): ao fechar o combo máximo, gera +6 Chama do Véu e reduz 0.75s da Técnica
@@ -43478,6 +44037,7 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
     // texto PERFEITO! e, em classes não-guerreiras, o próximo golpe do jogador sai crítico (ver Entity.takeDamage).
     _onPerfectDodge() {
         if (this._perfectDodgeCd > 0) return;
+        CombatArts.counter(this);
         this._perfectDodgeCd = CONFIG.PERFECT_DODGE_COOLDOWN;
         if (typeof Statistics !== 'undefined') Statistics.data.perfectDodges = (Statistics.data.perfectDodges || 0) + 1;
         this.addSurge(22);
@@ -43539,6 +44099,7 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
             ScreenEffects.triggerShake(CONFIG.SHAKE_HIT, Math.cos(this.angle), Math.sin(this.angle));
             ScreenEffects.triggerFlash(0.12, '#ffcc00');
             ScreenEffects._hitstop(CONFIG.HITSTOP_ELITE);
+            CombatArts.counter(this);
             if (SND.playParry) SND.playParry(); else { SND.play(660, 'square', 0.12, 0.14); if(window.Vibrate) Vibrate.trigger('normalHit'); }
             return false;
         }
@@ -43549,12 +44110,13 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
         }
         // Powerup Égide (raro): bloqueia todo dano enquanto aegisTimer > 0; não toca no invincibleTimer
         if (this.aegisTimer > 0 && a > 0) {
+            SND.playGuard();
             DamageNumbers.add(this.x, this.y, window.I18n ? I18n.t('powerup.aegis.block') : 'ÉGIDE!', 'heal');
             if (!(window.GameSettings && GameSettings.reducedMotion)) spawnParticles(this.x, this.y, COLORS.PICKUP_AEGIS, 4, 2);
             return false;
         }
         if (this.dodgeChance && a > 0 && SeedSystem.random() < Math.min(0.75, this.dodgeChance)) { spawnParticles(this.x, this.y, '#33ff33', 8, 4); DamageNumbers.add(this.x, this.y, window.I18n ? I18n.t('hud.dodge') : 'ESQUIVA!', 'heal'); return false; }
-        if(this.type === 'mage' && this.orbShieldReady && a > 0) { this.orbShieldReady = false; this.orbShieldTimer = 0; spawnParticles(this.x, this.y, COLORS.CLASS_MAGE, 15, 4); SND.play(440, 'sine', 0.2, 0.2); DamageNumbers.add(this.x, this.y, window.I18n ? I18n.t('hud.orbShield') : 'ORB SHIELD!', 'heal'); return false; }
+        if(this.type === 'mage' && this.orbShieldReady && a > 0) { this.orbShieldReady = false; this.orbShieldTimer = 0; spawnParticles(this.x, this.y, COLORS.CLASS_MAGE, 15, 4); SND.playGuard(true); DamageNumbers.add(this.x, this.y, window.I18n ? I18n.t('hud.orbShield') : 'ORB SHIELD!', 'heal'); return false; }
         if(this.type === 'rogue' || this.type === 'mage') this.mageComboCount = 0;
         let dmg = a;
         // Daily challenge 'oneshot': the player dies in a single hit
@@ -48498,6 +49060,13 @@ window.SkillTreeUI = SkillTreeUI;
             if(btns.shop) btns.shop.onclick = () => window.toggleShop ? window.toggleShop() : this.openPanel('shop');
             if(btns.skills) btns.skills.onclick = () => window.toggleSkillTree ? window.toggleSkillTree() : this.openPanel('skills');
             if(btns.stats) btns.stats.onclick = () => window.toggleStats ? window.toggleStats() : this.openPanel('stats');
+            const artBtn = document.getElementById('art-btn');
+            artBtn.onclick = () => CombatArts.use();
+            artBtn.ontouchstart = e => {
+                e.stopPropagation();
+                if (e.cancelable) e.preventDefault();
+                CombatArts.use();
+            };
             if(btns.tech) {
                 let _lastTechBtn = 0;
                 const fireTech = () => {
@@ -49421,6 +49990,7 @@ window.SkillTreeUI = SkillTreeUI;
                 <div style="text-align:center;margin-bottom:10px;font-size:calc(11px * var(--font-scale,1));font-weight:bold;padding:6px 0;border-radius:10px;border:1px solid ${floorReached ? 'rgba(248,113,113,0.4)' : 'rgba(255,255,255,0.12)'};background:${floorReached ? 'rgba(248,113,113,0.12)' : 'rgba(255,255,255,0.04)'};color:${floorReached ? '#f87171' : COLORS.TEXT_DIM}">
                     ${_L('skills.floorPurchases', 'HABILIDADES DESTE ANDAR')}: ${floorUsed}/${floorLimit}${floorReached ? ' — ' + _L('skills.floorLimitShort', 'limite atingido, desça um andar') : ''}
                 </div>
+                ${CombatArts.sheet(p)}
                 <div style="display:flex;gap:6px;margin-bottom:10px">
                     ${statChip('HP', p.maxHp, '#4ade80')}
                     ${statChip(_L('skills.damage', 'DANO'), dmg, '#f87171')}
@@ -49965,7 +50535,7 @@ renderStatsContent() {
             const mins = Math.floor((playSeconds % 3600) / 60);
             const clearMsg = JSON.stringify(_L('stats.clearConfirm', 'Limpar TODAS as estatísticas de carreira?')).replace(/"/g, '&quot;');
             const heroSheetHtml = this._renderHeroCharacterSheet(p, dmg);
-            return tabs + heroSheetHtml + `
+            return tabs + CombatArts.sheet(p) + heroSheetHtml + `
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px">
                     ${statCard(_L('stats.card.baseDmg', 'DANO BASE'), dmg)}
                     ${statCard(_L('eqStat.speedMult', 'Velocidade'), playerSpeedCapped(p).toFixed(1))}
@@ -51923,6 +52493,7 @@ window.GameBootstrap = {
             PetSystem.reset(); // run nova começa sem pets (o continue não passa por aqui)
             Inventory.clear(); // e com a bolsa vazia (o continue restaura a bolsa do save)
             this._resetState(cls);
+            CombatArts.begin(player);
             // Aplica o build pendente (arquétipo ou build-code) se a classe bater
             if (window.BuildSystem && window._pendingBuild && window._pendingBuild.c === cls && player) {
                 var _nb = BuildSystem.applyBuild(player, window._pendingBuild.s);
@@ -54276,6 +54847,7 @@ const Input = {
             if (CanvasMenuNav.handleKey(e)) return;
             const k = e.key.toLowerCase();
             this.keys[k] = true;
+            if (k === 'r' && !e.repeat && !e.target.closest?.('input,textarea,select,[contenteditable]')) CombatArts.use();
             // Dash no Shift: uma vez por pressão (segurar a tecla não repete o dash).
             if (k === 'shift' && !e.repeat && gameState === 'PLAYING') {
                 const _tag = e.target && e.target.tagName;
@@ -54520,11 +55092,13 @@ const Input = {
         const abilityPressed = justPressed(map.ability);
         const dodgePressed = justPressed(map.dodge);
         const techPressed = justPressed(2) || justPressed(5);
+        const artPressed = justPressed(3) && !Object.values(map).includes(3);
         const pausePressed = justPressed(map.pause);
         this._gamepadButtons = Array.from(buttons, button => !!(button && (button.pressed || button.value > 0.5)));
         if (gameState === 'PLAYING' && player) {
             if (abilityPressed && player.useSkill) player.useSkill();
             if (techPressed && player.useTechnique) player.useTechnique();
+            if (artPressed) CombatArts.use();
             if (dodgePressed && player.dodge) player.dodge();
             if (pausePressed && window.PauseSystem) PauseSystem.toggle();
         }
@@ -55075,8 +55649,11 @@ Input.init();
        current MUST stay in sync with the SW CACHE_VERSION suffix (sw.js).
     */
     window.UPDATE_LOG = {
-        current: 'v136',
+        current: 'v137',
         entries: [
+            { v: 'v137', date: '2026-12-14', titleKey: 'update.entry.v137.title', title: 'v137 — Escolas do Véu',
+              linesKeys: ['update.entry.v137.l1', 'update.entry.v137.l2', 'update.entry.v137.l3'],
+              lines: ['Crie seu personagem, distribua três pontos e combine sua classe com uma escola de combate.', 'Acerte dois ataques e toque na estrela dourada. Aprenda Ruptura e Revide praticando especiais.', 'Novos sons de impacto e defesa. A partir do piso 2 da História, interrompa o segundo golpe das sentinelas.'] },
             { v: 'v136', date: '2026-12-14', titleKey: 'update.entry.v136.title', title: 'v136 — O sino do Arauto',
               linesKeys: ['update.entry.v136.l1', 'update.entry.v136.l2', 'update.entry.v136.l3'],
               lines: ['Enfrente o Arauto da Morte no piso 3 da História. Duas badaladas e um círculo anunciam o golpe de foice, que cai na segunda badalada.', 'Sem as quatro cartas, saia do círculo antes da segunda badalada.', 'Com as quatro cartas das Casernas, esquive dentro do círculo quando ele ficar dourado para interromper o golpe e atordoar o Arauto.'] },

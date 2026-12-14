@@ -614,6 +614,153 @@ return { falhas };
     verificar(r) { return r.falhas || [r.erro || 'sem resultado']; }
   },
   {
+    nome: 'escolas_do_veu',
+    codigo: `(async () => {
+${PREPARO}
+${ACHAR_CANTO}
+${LIMPAR_MUNDO}
+TutorialSystem.active=false;
+const falhas=[], check=(v,msg)=>{if(!v) falhas.push(msg)};
+const oldMap=map, daily=window._currentDailyChallenge;
+try {
+const draft={type:'mage',school:'warrior',name:'<Ayla>',power:1,vigor:1,agility:1};
+CombatArts.prepare(draft);
+player=new Player(px,py,'mage');
+const hp=player.maxHp,speed=player.speed;
+CombatArts.begin(player);
+check(player.maxHp===hp+6 && player.speed===speed*1.03 && player.damageMult===1.04,'atributos');
+check(CombatArts.sheet(player).includes('&lt;Ayla&gt;'),'nome não escapado');
+player.art.practice=4;
+const sv=SaveSystem.prepare(JSON.parse(JSON.stringify(SaveSystem._serialize())));
+const restored=new Player(px,py,'mage');
+SaveSystem.applyTo(restored,sv);
+check(restored.art.school==='warrior' && restored.art.practice===4 && restored.maxHp===hp+6 && restored.speed===player.speed && restored.damageMult===1.04,'continuar híbrido');
+delete sv.art;
+SaveSystem.applyTo(restored,sv);
+check(restored.art.school==='mage' && !restored.art.practice,'save antigo');
+window._currentDailyChallenge={id:'test'};
+SaveSystem.applyTo(restored,sv);
+check(!restored.art,'diário');
+window._currentDailyChallenge=daily;
+const enemy=new Enemy(px+40,py,false,'melee');
+enemy.maxHp=enemy.hp=100000;
+entities=[player,enemy];
+spatialHash.clear(); spatialHash.insert(enemy);
+player.art.practice=0;
+player.chainStep=0;player.scd=0;
+Input.right.active=true;Input.right.dx=1;Input.right.dy=0;
+const fire=()=>{
+  player.scd=0; bullets=[]; player.update(map);
+  for(const b of bullets.slice()) if(b.artVolley) {
+    b.x=enemy.x-b.vx;b.y=enemy.y-b.vy;
+    b.update(map,entities,player);
+  }
+};
+fire();check(player.artHits===1,'primeiro ataque');
+fire();check(player.artHits===2 && CombatArts.ready(player),'segundo ataque');
+map={isWall:()=>true};
+check(!CombatArts.use() && player.artHits===2,'parede consumiu arte');
+map={isWall:()=>false};
+enemy._meleeWindup=5;
+document.getElementById('art-btn').click();
+check(enemy._patrolStun && !enemy._meleeWindup && player.art.practice===1 && !CombatArts.use(),'interrupção e recarga');
+const strike=school=>{
+  player.art.school=school;
+  CombatArts.reset(player);
+  for(let i=0;i<4;i++) CombatArts.hit(player);
+  const before=enemy.hp;
+  check(CombatArts.use() && enemy.hp<before,'impacto '+school);
+};
+strike('rogue');check(player.invincibleTimer>0,'evasão');
+strike('mage');check(enemy.frozen>0 && player.art.practice===3,'gelo e aprendizado');
+enemy.frozen=0;enemy._freezeImmuneT=100;
+strike('mage');check(!enemy.frozen && player.artFx.power,'imunidade e ruptura');
+strike('elf');check(enemy._artMark>0,'marca');
+strike('warrior');check(player.art.practice===6,'maestria');
+CombatArts.counter(player);
+check(CombatArts.use() && !CombatArts.use(),'revide');
+const boss=new Boss(px+55,py);boss.hp=boss.maxHp=100000;
+entities=[player,boss];
+player.art.school='mage';CombatArts.counter(player);
+check(CombatArts.use() && !boss.frozen && boss._stagger>0,'chefe');
+CombatArts.reset(player);CombatArts.hit(player);CombatArts.hit(player);
+for(let i=0;i<90;i++) CombatArts.tick(player);
+check(!CombatArts.ready(player),'combo expirado');
+} finally {map=oldMap;window._currentDailyChallenge=daily;}
+return {falhas};
+})()`,
+    verificar(r) { return r.falhas || [r.erro || 'sem resultado']; }
+  },
+  {
+    nome: 'sentinela_giro',
+    codigo: `(async () => {
+${PREPARO}
+TutorialSystem.active = false;
+player._patrolHint = true;
+const falhas = [], arena = {isWall:()=>false}, muro = {isWall:()=>true};
+const x=player.x, y=player.y, dano=player.takeDamage;
+let s, hits=0;
+const tick=(n,m=arena)=>{for(let i=0;i<n;i++) s.update(player,m)};
+const dash=(m=arena)=>VeilPatrol.onDash(player,player.x,y-15,m);
+const armar=(recuo=0)=>{
+  hits=0;
+  s=new Enemy(x,y,false,'melee');
+  s.s=0;
+  entities=[player,s];
+  spatialHash.clear();
+  const r=_contactReach(s,player);
+  player.x=x+r-1;
+  tick(1);
+  player.x+=recuo;
+  tick(VeilPatrol.windup);
+};
+try {
+  player.takeDamage=()=>{hits++;return false};
+  dungeonLevel=1;
+  armar();
+  if(s._meleeWindup || hits!==1) falhas.push('giro no piso 1');
+  dungeonLevel=2;
+  armar();
+  if(!s._sweeping || hits!==1) falhas.push('primeiro golpe');
+  tick(VeilPatrol.sweepTicks);
+  if(s._sweeping || !s._patrolStun || hits!==2) falhas.push('giro ou recuperação');
+  tick(s._patrolStun);
+  if(s._meleeWindup || hits!==2) falhas.push('ataque durante recuperação');
+  armar(10);
+  if(!s._sweeping || hits) falhas.push('não respondeu ao recuo curto');
+  s.frozen=2;
+  tick(1);
+  if(s._meleeWindup!==VeilPatrol.sweepTicks) falhas.push('giro avançou no gelo');
+  s.frozen=0;
+  tick(VeilPatrol.sweepTicks - VeilPatrol.gold - 1);
+  dash();
+  if(!s._sweeping) falhas.push('interrompeu antes do dourado');
+  tick(1);
+  s._drawMeleeWindup(document.createElement('canvas').getContext('2d'),x-90,y-90);
+  dash(muro);
+  if(!s._sweeping) falhas.push('interrompeu pela parede');
+  dash();
+  if(s._meleeWindup || s._sweeping || !s._patrolStun || hits) falhas.push('esquiva no segundo anel');
+  armar(10);
+  tick(VeilPatrol.sweepTicks,muro);
+  if(hits || s._sweeping) falhas.push('giro pela parede');
+  armar(10);
+  tick(VeilPatrol.sweepTicks);
+  if(hits!==1) falhas.push('alcance do giro');
+  armar(10);
+  VeilPatrol.interrupt(s);
+  if(s._meleeWindup || s._sweeping || s._patrolStun!==40) falhas.push('arte contra sentinela');
+  s=new Enemy(x,y,false,'ranged');
+  s.shootTimer=CONFIG.ENEMY_RANGED_SHOOT_INTERVAL;
+  s._telegraph=1; s._aimLocked=true;
+  VeilPatrol.interrupt(s);
+  if(s.shootTimer || s._telegraph || s._aimLocked || s._patrolStun!==40) falhas.push('arte contra arqueira');
+} finally {player.takeDamage=dano}
+return {falhas};
+})()`,
+    verificar(r) { return r.falhas || [r.erro || 'sem resultado']; }
+  },
+  {
     nome: 'patrulha_do_veu',
     codigo: `(async () => {
 ${PREPARO}
