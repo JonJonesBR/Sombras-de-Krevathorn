@@ -614,6 +614,54 @@ return { falhas };
     verificar(r) { return r.falhas || [r.erro || 'sem resultado']; }
   },
   {
+    nome: 'animacao_dos_golpes',
+    codigo: `(async () => {
+${PREPARO}
+${LIMPAR_MUNDO}
+const falhas=[], original=GameSettings.reducedMotion;
+const c=document.createElement('canvas').getContext('2d');
+const check=(ok,msg)=>{if(!ok) falhas.push(msg)};
+try {
+  GameSettings.reducedMotion=false;
+  for (const kind of ['warrior','rogue','mage','elf']) {
+    const h=new Player(70,70,kind);
+    h.chainStep=3;
+    HeroStrike.start(h,0,10);
+    h.spriteAngle=h.angle=Math.PI;
+    const dirs=new Set(), frames=new Set();
+    for(let i=0;i<12;i++){
+      h.shootAnim=12-i;
+      const pose=HeroStrike.pose(h,false);
+      dirs.add(SpriteManager.getDirIndex(pose.angle));
+      frames.add(pose.time);
+      h.draw(c,0,0);
+      check(h.shootAnim===12-i && h.x===70 && h.y===70 && h.angle===Math.PI,'desenho alterou '+kind);
+      check(HeroStrike.pose(h,true).angle===0,'mira com movimento reduzido '+kind);
+    }
+    check(frames.size>=3 && dirs.size===(kind==='warrior'?8:1),'sequência '+kind);
+  }
+  const enemy=new Enemy(90,70,false,'melee'), boss=new Boss(170,70);
+  enemy._strikePose(0);
+  boss._releasePose('slash',Math.PI);
+  for(const reduced of [false,true]){
+    GameSettings.reducedMotion=reduced;
+    for(let i=0;i<2;i++){
+      enemy._drawCombatBody(c,90,70);
+      boss._drawBossBody(c,170,70,false,false);
+      check(c.getTransform().isIdentity && boss._releaseT===14 && enemy._poseAt===gameTime,'avanço ou transformação no desenho');
+    }
+  }
+  const arc=new SlashEffect();
+  arc.hero=true;arc.duration=6;arc.tip='#fe0';
+  arc.init(30,30,0,25);
+  check(!arc.hero && arc.duration>14 && arc.tip!=='#fe0','rastro reaproveitou efeito do herói');
+  arc.draw(c,0,0);
+} finally {GameSettings.reducedMotion=original}
+return {falhas};
+})()`,
+    verificar(r) { return r.falhas || [r.erro || 'sem resultado']; }
+  },
+  {
     nome: 'escolas_do_veu',
     codigo: `(async () => {
 ${PREPARO}

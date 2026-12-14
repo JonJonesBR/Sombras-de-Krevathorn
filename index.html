@@ -4805,6 +4805,9 @@ const I18n = {
         'art.range': 'Aproxime-se',
         'art.full': 'Ruptura',
         'art.counter': 'Revide',
+        'update.entry.v138.title': 'v138 — Ritmo dos golpes',
+        'update.entry.v138.l1': 'O guerreiro gira de pé e alterna cortes. Ladino, mago e elfa ganharam novos gestos de ataque.',
+        'update.entry.v138.l2': 'Observe a postura dos inimigos e chefes para antecipar o golpe e aproveitar a recuperação.',
         'update.entry.v137.title': 'v137 — Escolas do Véu',
         'update.entry.v137.l1': 'Crie seu personagem, distribua três pontos e combine sua classe com uma escola de combate.',
         'update.entry.v137.l2': 'Acerte dois ataques e toque na estrela dourada. Aprenda Ruptura e Revide praticando especiais.',
@@ -7429,6 +7432,9 @@ const I18n = {
         'art.range': 'Move closer',
         'art.full': 'Rupture',
         'art.counter': 'Riposte',
+        'update.entry.v138.title': 'v138 — Rhythm of battle',
+        'update.entry.v138.l1': 'The warrior spins on his feet and alternates slashes. The rogue, mage and elf have new attack motions.',
+        'update.entry.v138.l2': 'Watch enemies and bosses wind up to anticipate their attacks and strike as they recover.',
         'update.entry.v137.title': 'v137 — Schools of the Veil',
         'update.entry.v137.l1': 'Create your hero, assign three points and pair a class with a combat school.',
         'update.entry.v137.l2': 'Land two attacks and tap the gold star. Learn Rupture and Riposte by using specials.',
@@ -10053,6 +10059,9 @@ const I18n = {
         'art.range': 'Acércate',
         'art.full': 'Ruptura',
         'art.counter': 'Réplica',
+        'update.entry.v138.title': 'v138 — Ritmo de combate',
+        'update.entry.v138.l1': 'El guerrero gira de pie y alterna cortes. El pícaro, el mago y la elfa tienen nuevos gestos de ataque.',
+        'update.entry.v138.l2': 'Observa la postura de enemigos y jefes para anticipar el golpe y atacar mientras se recuperan.',
         'update.entry.v137.title': 'v137 — Escuelas del Velo',
         'update.entry.v137.l1': 'Crea tu personaje, reparte tres puntos y combina una clase con una escuela de combate.',
         'update.entry.v137.l2': 'Acierta dos ataques y toca la estrella dorada. Aprende Ruptura y Réplica con la práctica.',
@@ -29148,57 +29157,72 @@ class DamageNumber {
 }
 
 class SlashEffect {
+    static arc = new Float32Array(73 * 3);
+    static tips = { fire:'#ffb469', ice:'#b1ffff', poison:'#bbff83', lightning:'#fff37a' };
     constructor() { this.init(0, 0, 0, 0, '#fff'); }
     init(x, y, angle, radius, color='#fff', arcHalf=Math.PI/2.5, dir=1, thick=1) {
         this.x = x; this.y = y; this.angle = angle; this.radius = radius; this.color = color;
         this.arcHalf = arcHalf || (Math.PI / 2.5);
         this.dir = dir < 0 ? -1 : 1;
         this.thick = thick || 1;
-        this.life = 1.4; this.alive = true;
+        this.hero = false; this.duration = 17.5; this.tip = '#fffbe5'; this.life = 1.4; this.alive = true;
         return this;
     }
     update() {
-        this.life -= 0.08;
+        this.life -= 1.4 / this.duration;
         if (this.life <= 0) this.alive = false;
     }
     draw(ctx, cx, cy) {
-        // Arco em pixels com varredura real ao longo de life (suporta 120°/150°/360° e espessura Pesada/Ágil)
-        const a = Math.min(1, this.life);
-        const prog = 1 - Math.max(0, Math.min(1, this.life / 1.4));
-        const A = this.arcHalf;
-        const full = A >= Math.PI - 0.05;
-        const head = Math.min(1, prog * 2.4);
-        const tail = Math.max(0, (prog - 0.25) / 0.75);
+        const t = 1 - Math.max(0, this.life / 1.4);
+        const full = this.arcHalf >= Math.PI - .05;
+        const rm = GameSettings.reducedMotion;
+        const head = rm ? 1 : Math.min(1, full ? t / .8 + .04 : .18 + t * 1.85);
+        const tail = rm ? 0 : Math.max(0, (t - .21) / .79);
+        const span = 2 * this.arcHalf * (head-tail);
         const ox = this.x - cx, oy = this.y - cy;
-        const steps = Math.max(10, Math.min(44, Math.ceil(this.radius * 2 * A / 3)));
-        const k = this.thick;
-        const _elTip = (typeof player !== 'undefined' && player && player.currentWeapon && player.currentWeapon.element) ? ({ fire: '#ff7722', ice: '#77eeff', poison: '#66ff44', lightning: '#ffee44' }[player.currentWeapon.element] || '#ffffff') : '#ffffff';
-        const layers = [
-            { col: this.color, alpha: a * 0.34, rad: Math.max(2, Math.round(5 * k)) },
-            { col: this.color, alpha: a * 0.88, rad: Math.max(1, Math.round(2 * k)) },
-            { col: _elTip, alpha: a * 0.85, rad: 0 }
-        ];
+        const r = this.radius;
+        if (ox+r < -16 || oy+r < -16) return;
+        const start = this.angle + this.dir * this.arcHalf * (2*tail - 1);
+        // Três faixas contínuas. O contorno é quantizado a 2 px e a ponta
+        // acompanha a rotação sem deixar buracos nos arcos mais largos.
+        const n = Math.max(5, Math.min(72, Math.ceil(r * span / 4)));
+        const points = SlashEffect.arc;
+        for (let i = 0; i <= n; i++) {
+            const u = i / n, a = start + this.dir * span * u;
+            points[3*i] = Math.cos(a);
+            points[3*i+1] = Math.sin(a);
+            points[3*i+2] = Math.sin(Math.PI*u) * (.38 + u);
+        }
         ctx.save();
-        for (let s = 0; s <= steps; s++) {
-            const u = s / steps; // 0..1 no sentido do golpe
-            if (u > head || u < tail) continue;
-            const span = Math.max(0.05, head - tail);
-            const loc = (u - tail) / span; // 0 na cauda, 1 na ponta dianteira
-            const taper = full ? (0.35 + 0.65 * Math.sin(loc * Math.PI)) : Math.sin(loc * Math.PI);
-            const t = (this.dir > 0 ? (-A + 2 * A * u) : (A - 2 * A * u));
-            const th = this.angle + t;
-            const cs = Math.cos(th), sn = Math.sin(th);
-            for (let l = 0; l < layers.length; l++) {
-                const L = layers[l];
-                if (L.rad === 0 && taper < 0.3) continue;
-                const m = Math.round(L.rad * taper);
-                ctx.globalAlpha = L.alpha * (0.45 + 0.55 * loc);
-                ctx.fillStyle = L.col;
-                for (let d = -m; d <= m; d++) {
-                    const rr = this.radius + d * 2;
-                    ctx.fillRect(PixelFX.snap(ox + rr * cs - 1, 2), PixelFX.snap(oy + rr * sn - 1, 2), 2, 2);
-                }
+        // A energia liga o arco à mão só nos cortes do herói. O raio externo
+        // continua no limite do golpe mesmo durante a passada.
+        const hero = this.hero;
+        if (hero && !rm) {
+            const k = Math.round(n * .84)*3;
+            const dx = points[k], dy = points[k+1];
+            const size = (1-t)*7;
+            ctx.fillStyle = this.color;
+            ctx.globalAlpha = .46*(1-t);
+            ctx.beginPath();
+            ctx.moveTo(Math.round(ox+dx*19),Math.round(oy+dy*19));
+            ctx.lineTo(Math.round(ox+dx*(r-5)-dy*size), Math.round(oy+dy*(r-5)+dx*size));
+            ctx.lineTo(Math.round(ox+dx*r),Math.round(oy+dy*r));
+            ctx.lineTo(Math.round(ox+dx*(r-5)+dy*size), Math.round(oy+dy*(r-5)-dx*size));
+            ctx.fill();
+        }
+        for (let layer = 0; layer < 3; layer++) {
+            ctx.fillStyle = layer === 2 ? this.tip : this.color;
+            ctx.globalAlpha = (layer === 0 ? .28 : layer === 1 ? .85 : .96) *
+                Math.min(1,(1-t)*2) * (rm ? .48 : 1);
+            ctx.beginPath();
+            const width = (layer === 0 ? 13 : layer === 1 ? 8 : 3) * this.thick;
+            for (let i = 0; i <= n*2+1; i++) {
+                const k = 3*(i <= n ? i : 2*n+1-i);
+                const rr = i <= n ? r : r - width * points[k+2];
+                ctx.lineTo(PixelFX.snap(ox+points[k]*rr,2),PixelFX.snap(oy+points[k+1]*rr,2));
             }
+            ctx.closePath();
+            ctx.fill();
         }
         ctx.restore();
     }
@@ -29270,7 +29294,7 @@ const DamageNumbers = {
     numbers: [],
     slashes: [],
     MAX_NUMBERS: 14,
-    addSlash(x, y, angle, radius, color, arcHalf, dir, thick) {
+    addSlash(x, y, angle, radius, color, arcHalf, dir, thick, duration) {
         if (this.slashes.length > 5) return;
         let s;
         if (window.PoolManager) {
@@ -29278,7 +29302,14 @@ const DamageNumbers = {
         } else {
             s = new SlashEffect().init(x, y, angle, radius, color, arcHalf, dir, thick);
         }
-        if (s) this.slashes.push(s);
+        if (s) {
+            if (duration) {
+                s.hero = true; s.duration = duration;
+                const element = player?.currentWeapon?.element;
+                if (element) s.tip = SlashEffect.tips[element] || s.tip;
+            }
+            this.slashes.push(s);
+        }
     },
     add(x, y, value, type='normal') {
         // Multidão NUNCA apaga o número (normal ou crit): no máximo ele fica menor e dura
@@ -34785,6 +34816,7 @@ function _firstThreat(e, p, who) {
 // Patrulha do Véu. A mira prepara em vermelho e trava em dourado.
 // A simulação determina o traçado. O desenho e a esquiva leem o mesmo segmento.
 const VeilPatrol = {
+    contactPose: {attackAnim:12},
     windup: 28,
     sweepTicks: 34,
     sweepExtra: 18,
@@ -34795,6 +34827,7 @@ const VeilPatrol = {
         if (!e._patrol || !e.alive) return false;
         this.resetAim(e);
         e._meleeWindup = e.attackAnim = 0;
+        e._poseAt = -100;
         e._sweeping = false;
         e._patrolStun = Math.max(e._patrolStun, ticks);
         return true;
@@ -34903,6 +34936,7 @@ const VeilPatrol = {
         if (e.element) shot.element = e.element;
         bullets.push(shot);
         e.attackAnim = 12;
+        e._strikePose(Math.atan2(vy, vx));
         this.resetAim(e);
         _fxShotSfx(e.x, e.y);
     },
@@ -35013,6 +35047,7 @@ class Enemy extends Entity {
         this.elite = false;
         this.angle = 0;
         this.walkTimer = 0;
+        this._poseAt = -100;
         this.attackAnim = 0;
         this._meleeWindup = 0; // frames restantes do pré-golpe melee (v67)
         this.spawnTimer = 20;
@@ -35158,6 +35193,7 @@ class Enemy extends Entity {
             if(_winding) {
                 // O golpe sai ao fim do pré-golpe, só se o jogador ainda estiver no alcance (esquivar do telegraph funciona)
                 if (--this._meleeWindup > 0) return;
+                this._strikePose(this._patrol ? this.angle : Math.atan2(dy, dx));
                 const sweep = this._sweeping;
                 const reach = VeilPatrol.reach(this, p);
                 if (sweep) {
@@ -35182,6 +35218,66 @@ class Enemy extends Entity {
                 }
             }
         }
+    }
+    // Só a figura troca o peso de pé. A sombra, a mira e o alcance ficam no centro real.
+    _strikePose(a) {
+        this._poseAt = gameTime;
+        this._poseAngle = a;
+    }
+    _shiftPose(ctx) {
+        if (GameSettings.reducedMotion || this.frozen > 0 || this._staggerT > 0) return false;
+        const age = gameTime - this._poseAt, st = this._chargeState || this._state;
+        const ranged = this.enemyType === 'ranged' || this.enemyType === 'healer';
+        let along = 0, down = 0, angle = this.angle;
+        if (st === 'windup') {
+            const t = 1 - (this._chargeState ? this._chargeT / CONFIG.CHARGER_WINDUP_FRAMES : this._stateT / CONFIG.LURKER_WINDUP_FRAMES);
+            along = -5 * t; down = 3 * t;
+        } else if (st === 'dash' || st === 'lunge') {
+            along = 3;
+            down = st === 'lunge' ? -4 * Math.sin(Math.PI * this._stateT / CONFIG.LURKER_LUNGE_FRAMES) : (this._chargeT & 4 ? 1 : -1);
+        } else if (st === 'stun' || st === 'recover') {
+            const t = st === 'stun' ? CONFIG.CHARGER_STUN_FRAMES - this._chargeT : CONFIG.LURKER_RECOVER_FRAMES - this._stateT;
+            along = st === 'stun' ? -5 * Math.max(0, 1 - t / 9) : 0;
+            down = 3 * Math.max(0, 1 - t / 18);
+        } else if (age >= 0 && age < 12) {
+            angle = this._poseAngle;
+            // Saída rápida, breve sustentação e volta gradual. Recuo mais seco para disparos.
+            const k = (1 - age / 12) ** 2;
+            along = ranged ? -5 * k : (this.elite ? 7 : 5) * k;
+            down = ranged ? -k : 2 * k;
+        } else if (this._meleeWindup || this._attackTelegraph || this._telegraph) {
+            const total = this._sweeping ? VeilPatrol.sweepTicks : this._patrol ? VeilPatrol.windup : CONFIG.ENEMY_MELEE_WINDUP_FRAMES;
+            const t = this._meleeWindup ? this._meleeWindup / total :
+                this._attackTelegraph ? this._attackTelegraph / (ranged ? 30 : 35) :
+                this.enemyType === 'ranged' ? (CONFIG.ENEMY_RANGED_SHOOT_INTERVAL - this.shootTimer) / VeilPatrol.aimTicks : 0.4;
+            const load = 1 - t * t;
+            if (!this._patrol && player) angle = Math.atan2(player.y - this.y, player.x - this.x);
+            along = (ranged ? 2 : this._sweeping ? -5 : -3) * load;
+            down = (ranged ? -3 : 2) * load;
+        } else return false;
+        const dx = Math.round(Math.cos(angle) * along), dy = Math.round(Math.sin(angle) * along + down);
+        if (!dx && !dy) return false;
+        ctx.save();
+        ctx.translate(dx, dy);
+        return true;
+    }
+    _drawCombatBody(ctx, x, y) {
+        const shifted = this._shiftPose(ctx);
+        const age = gameTime - this._poseAt;
+        const strike = age >= 0 && age < 12 && !(this.frozen > 0);
+        if (this._patrol && typeof PatrolArt !== 'undefined') {
+            // O giro já arma o próximo golpe no tick do primeiro. Mostra o contato sem ocultar o anel.
+            if (strike && age < 5 && !GameSettings.reducedMotion) {
+                const pose = VeilPatrol.contactPose;
+                pose.angle = this._poseAngle; pose.ft = this.ft; pose.enemyType = this.enemyType;
+                PatrolArt.draw(ctx, x, y, pose);
+            } else PatrolArt.draw(ctx, x, y, this);
+        } else {
+            const angle = strike ? this._poseAngle : this.isShielder ? this.facingAngle : this.angle;
+            SpriteRenderer.drawEnemy.call(this, ctx, x, y, this.enemyType, strike ? 5 + age * .6 : this.walkTimer, angle, 2, this.ft > 0,
+                strike ? 'attack' : this.walkTimer > 0 ? 'walk' : 'idle');
+        }
+        if (shifted) ctx.restore();
     }
     // Telegraph do pré-golpe melee (v67): anel no raio de acerto + anel que fecha até o golpe, mesmo visual
     // do telegraph dos elites. Em anel (nunca disco) para o corpo do inimigo continuar legível com vários
@@ -35347,7 +35443,7 @@ class Enemy extends Entity {
         }
 
         // Draw the enemy sprite (once; squashed & stretched while flinching from a hit)
-        const _flinch = this.flinchTimer > 0 && isNear;
+        const _flinch = this.flinchTimer > 0 && isNear && !GameSettings.reducedMotion;
         if (_flinch) {
             const sq = Math.min(1, this.flinchTimer / 8);
             ctx.save();
@@ -35355,9 +35451,7 @@ class Enemy extends Entity {
             ctx.scale(1 + 0.12 * sq, 1 - 0.18 * sq);
             ctx.translate(-px, -py);
         }
-        if (this._patrol && typeof PatrolArt !== 'undefined') {
-            PatrolArt.draw(ctx, px, py, this);
-        } else SpriteRenderer.drawEnemy.call(this, ctx, px, py, this.enemyType === 'melee' ? 'melee' : this.enemyType, (this.attackAnim > 0 ? 12 - this.attackAnim : this.walkTimer), this.angle, 2.0, this.ft > 0, this.attackAnim > 0 ? 'attack' : (this.walkTimer > 0 ? 'walk' : 'idle'));
+        this._drawCombatBody(ctx, px, py);
         if (_flinch) ctx.restore();
         
         // Draw elemental statuses
@@ -35446,6 +35540,7 @@ class EliteEnemy extends Enemy {
                 } else {
                 _fxShotSfx(this.x, this.y);
                 const aim = this._aimAt(p, CONFIG.ENEMY_RANGED_BULLET_SPEED, CONFIG.ENEMY_RANGED_SPREAD * 0.5);
+                this._strikePose(Math.atan2(aim.y, aim.x));
                 const bvx = aim.x * CONFIG.ENEMY_RANGED_BULLET_SPEED;
                 const bvy = aim.y * CONFIG.ENEMY_RANGED_BULLET_SPEED;
                 if (window.PoolManager) {
@@ -35478,7 +35573,10 @@ class EliteEnemy extends Enemy {
             const contactSq = reach * reach;
             if(_winding) {
                 // Golpe do elite sai ao fim do pré-golpe (v67), só se o jogador ainda estiver no alcance
-                if(--this._meleeWindup === 0 && dSq < contactSq) p.takeDamage(this.scaledDamage * CONFIG.ELITE_DAMAGE_MULT, m);
+                if (--this._meleeWindup === 0) {
+                    this._strikePose(Math.atan2(dy, dx));
+                    if (dSq < contactSq) p.takeDamage(this.scaledDamage * CONFIG.ELITE_DAMAGE_MULT, m);
+                }
             } else if(dSq < contactSq) {
                 // Start telegraph before heavy attack (25%: telegraph longo; demais: pré-golpe curto)
                 if(!this._attackTelegraph && SeedSystem.random() < 0.25) {
@@ -35495,6 +35593,7 @@ class EliteEnemy extends Enemy {
         const dx = p.x - this.x, dy = p.y - this.y;
         const dSq = dx * dx + dy * dy;
         if(dSq < 40000) {
+            this._strikePose(Math.atan2(dy, dx));
             if(this.enemyType === 'ranged') {
                 const invD = dSq > 0 ? 1.0 / Math.sqrt(dSq) : 1;
                 const bdx = dx * invD, bdy = dy * invD;
@@ -35541,7 +35640,7 @@ class EliteEnemy extends Enemy {
         ctx.globalAlpha = 1;
         // Draw bigger version (squash & stretch ao levar golpe, igual ao Enemy.draw)
         const ex = this.x-cx, ey = this.y-cy;
-        const _flinch = this.flinchTimer > 0;
+        const _flinch = this.flinchTimer > 0 && !rmEl;
         if (_flinch) {
             const sq = Math.min(1, this.flinchTimer / 8);
             ctx.save();
@@ -35549,7 +35648,7 @@ class EliteEnemy extends Enemy {
             ctx.scale(1 + 0.12 * sq, 1 - 0.18 * sq);
             ctx.translate(-ex, -ey);
         }
-        SpriteRenderer.drawEnemy.call(this, ctx, ex, ey, this.enemyType, (this.attackAnim > 0 ? 12 - this.attackAnim : this.walkTimer), this.angle, 2.0, this.ft > 0, this.attackAnim > 0 ? 'attack' : (this.walkTimer > 0 ? 'walk' : 'idle'));
+        this._drawCombatBody(ctx, ex, ey);
         if (_flinch) ctx.restore();
         if(this.ft > 0) this.ft--;
         // Variante de bioma (anel e halo) + coroa pixelada de elite
@@ -36337,6 +36436,7 @@ class HealerEnemy extends Enemy {
                 this.shootTimer = 0;
                 this._telegraph = 0;
                 this.attackAnim = 12;
+                this._strikePose(Math.atan2(dy, dx));
                 _fxShotSfx(this.x, this.y);
                 const bSpd = CONFIG.ENEMY_RANGED_BULLET_SPEED * 0.9;
                 const weave = Math.sin(gameTime * 0.13 + this.x * 0.01) * 0.04;
@@ -36366,7 +36466,7 @@ class HealerEnemy extends Enemy {
             PixelFX.ring(ctx, px, py, this.radius + 7, '#7aff9e', 2);
             ctx.restore();
         }
-        SpriteRenderer.drawEnemy.call(this, ctx, px, py, this.enemyType, (this.attackAnim > 0 ? 12 - this.attackAnim : this.walkTimer), this.angle, 2.0, this.ft > 0, this.attackAnim > 0 ? 'attack' : (this.walkTimer > 0 ? 'walk' : 'idle'));
+        this._drawCombatBody(ctx, px, py);
         _drawEntityOverlays(ctx, this, px, py, cx, cy);
         // HP bar
         const hp = this.hp / this.maxHp;
@@ -36402,11 +36502,14 @@ class ShieldEnemy extends Enemy {
             this.move((dx/d)*this.s*speedMult, (dy/d)*this.s*speedMult, m);
         }
         const reach = _contactReach(this, p);
-        if(dSq < reach * reach) p.takeDamage(CONFIG.ENEMY_MELEE_DAMAGE * 1.2, m);
+        if (dSq < reach * reach) {
+            if (!(this._poseAt > gameTime - 16)) this._strikePose(this.facingAngle);
+            p.takeDamage(CONFIG.ENEMY_MELEE_DAMAGE * 1.2, m);
+        }
     }
     draw(ctx, cx, cy) {
         if(!this.alive) return;
-        SpriteRenderer.drawEnemy.call(this, ctx, this.x-cx, this.y-cy, this.enemyType, (this.attackAnim > 0 ? 12 - this.attackAnim : this.walkTimer), this.angle, 2.0, this.ft > 0, this.attackAnim > 0 ? 'attack' : (this.walkTimer > 0 ? 'walk' : 'idle'));
+        this._drawCombatBody(ctx, this.x-cx, this.y-cy);
         // Shield arc on front (suave para não cobrir o escudo de torre do sprite)
         if(this.shieldActive) {
             const sx = this.x-cx + Math.cos(this.facingAngle) * (this.radius + 7);
@@ -36647,8 +36750,10 @@ class ChargerEnemy extends Enemy {
             }
         }
         ctx.restore();
+        const shifted = this._shiftPose(ctx);
         if (typeof ChargerArt !== 'undefined') ChargerArt.draw(ctx, px, py, this);
         else SpriteRenderer.drawEnemy.call(this, ctx, px, py, 'melee', this.walkTimer, this.angle, 2, this.ft > 0, 'walk');
+        if (shifted) ctx.restore();
         // Estrelas de tontura em pixel art quando atordoado na parede
         if (st === 'stun') {
             ctx.save();
@@ -36758,6 +36863,7 @@ class SkeletonEnemy extends Enemy {
         }
         const reach = _contactReach(this, p);
         if(dSq < reach * reach) {
+            if (!(this._poseAt > gameTime - 16)) this._strikePose(Math.atan2(dy, dx));
             const _hit = p.takeDamage(this.scaledDamage, m) !== false;
             if(_hit && typeof ElementalSystem !== 'undefined') ElementalSystem.applyStatus(p, 'ice', 1, 120, this);
         }
@@ -36765,7 +36871,7 @@ class SkeletonEnemy extends Enemy {
     draw(ctx, cx, cy) {
         if(!this.alive) return;
         const px = this.x-cx, py = this.y-cy;
-        SpriteRenderer.drawEnemy.call(this, ctx, px, py, this.enemyType, (this.attackAnim > 0 ? 12 - this.attackAnim : this.walkTimer), this.angle, 2.0, this.ft > 0, this.attackAnim > 0 ? 'attack' : (this.walkTimer > 0 ? 'walk' : 'idle'));
+        this._drawCombatBody(ctx, px, py);
         _drawEntityOverlays(ctx, this, px, py, cx, cy);
         if(this.ft > 0) this.ft--;
     }
@@ -37035,7 +37141,8 @@ class SalamanderEnemy extends Enemy {
         // Face pela direção, quadro de passo pelas patas (só andando) e brasa em 3 quadros de ~8 ticks
         const spr = SalamanderArt.sprite(Math.cos(this.angle) < 0 ? 1 : 0, (this.walkTimer >> 3) & 1, ((gameTime / 8) | 0) % 3);
         this._drawMeleeWindup(ctx, cx, cy);
-        const fl = this.flinchTimer > 0;
+        const shifted = this._shiftPose(ctx);
+        const fl = this.flinchTimer > 0 && !GameSettings.reducedMotion;
         if (fl) {
             const sq = Math.min(1, this.flinchTimer / 8);
             ctx.save(); ctx.translate(px, py); ctx.scale(1 + 0.12 * sq, 1 - 0.18 * sq); ctx.translate(-px, -py);
@@ -37043,6 +37150,7 @@ class SalamanderEnemy extends Enemy {
         PixelFX.draw(ctx, spr, px, py);
         if (this.ft > 0) _drawWhiteFlash(ctx, spr, px, py);
         if (fl) ctx.restore();
+        if (shifted) ctx.restore();
         _drawEntityOverlays(ctx, this, px, py, cx, cy);
         if (this.hp < this.maxHp) {
             const barW = 26, barH = 4, barX = px - barW / 2, barY = py - 24;
@@ -37181,10 +37289,11 @@ class LurkerEnemy extends Enemy {
         }
         const st = this._state;
         // Tremor no aviso (Math.sin: desenhar não consome o RNG da simulação)
-        const shake = st === 'windup' ? Math.round(Math.sin(gameTime * 1.7 + this.x) * 1.2) : 0;
+        const shake = st === 'windup' && !GameSettings.reducedMotion ? Math.round(Math.sin(gameTime * 1.7 + this.x) * 1.2) : 0;
         if (st === 'windup') this._drawLungeTelegraph(ctx, px, py);
         this._drawMeleeWindup(ctx, cx, cy);   // anel do golpe corpo a corpo, como a salamandra
-        const fl = this.flinchTimer > 0;
+        const shifted = this._shiftPose(ctx);
+        const fl = this.flinchTimer > 0 && !GameSettings.reducedMotion;
         if (fl) {
             const sq = Math.min(1, this.flinchTimer / 8);
             ctx.save(); ctx.translate(px, py); ctx.scale(1 + 0.12 * sq, 1 - 0.18 * sq); ctx.translate(-px, -py);
@@ -37193,6 +37302,7 @@ class LurkerEnemy extends Enemy {
         PixelFX.draw(ctx, spr, px + shake, py);
         if (this.ft > 0) _drawWhiteFlash(ctx, spr, px + shake, py);
         if (fl) ctx.restore();
+        if (shifted) ctx.restore();
         _drawEntityOverlays(ctx, this, px, py, cx, cy);
         if (this.hp < this.maxHp) {
             const barW = 26, barH = 4, barX = px - barW / 2, barY = py - 28;
@@ -37689,6 +37799,7 @@ const HeraldBell = {
         if (--t.left > 0) return;
         b._toll = null;
         EchoBells.chime(2);
+        b._releasePose('slash');
         DamageNumbers.addSlash(t.x, t.y, b.angle, this.radius*2, '#fff0ca');
         ScreenEffects._addRing(t.x, t.y, '#ff626a', this.radius, 12, 4, 0);
         if ((p.x-t.x)**2 + (p.y-t.y)**2 <= this.radius**2 &&
@@ -37736,6 +37847,7 @@ class Boss extends Enemy {
         this._teleportX = 0;
         this._teleportY = 0;
         this._shadowQueue = [];
+        this._releaseT = 0;
         this.name = CONFIG.BOSS_NAMES[Math.floor(Math.random() * CONFIG.BOSS_NAMES.length)];
         this.nameKey = null;
         this.xpReward = CONFIG.XP_BOSS_REWARD + CONFIG.BOSS_XP_BONUS;
@@ -37865,6 +37977,8 @@ class Boss extends Enemy {
         const fn = sig[id];
         if(!fn || typeof this[fn] !== 'function') return false;
         this[fn](p, m);
+        if (id !== 'shadowStrike' && id !== 'soulDrain' && id !== 'finalBurst')
+            this._releasePose(id === 'deathScythe' ? 'slash' : 'cast', Math.atan2(p.y-this.y,p.x-this.x));
         return true;
     }
 
@@ -38223,8 +38337,10 @@ class Boss extends Enemy {
     update(p, m) {
         // F4.2: ajoelhado — sem andar, sem atacar, sem fases.
         if (this._kneeling) return;
-        if (this._staggerT > 0) { this._staggerT--; return; }
+        if (this._staggerT > 0) { this._releaseT = 0; this._staggerT--; return; }
         if(this.frozen > 0) return;
+        this._strideStart = this.walkTimer;
+        if (this._releaseT > 0) this._releaseT--;
 
         const dx = p.x - this.x, dy = p.y - this.y;
         const dSq = dx * dx + dy * dy;
@@ -38240,7 +38356,11 @@ class Boss extends Enemy {
         }
 
         if (this._maestro) {
-            if (this._waltz) { LastWaltz.tick(this, p, m); return; }
+            if (this._waltz) {
+                LastWaltz.tick(this, p, m);
+                if (!this._waltz && !this._waltzStun) this._releasePose('cast');
+                return;
+            }
             if (this._waltzStun > 0) { this._waltzStun--; return; }
         }
 
@@ -38250,6 +38370,7 @@ class Boss extends Enemy {
         // Soul drain channel (Devorador de Almas)
         if(this._drainT > 0) {
             this._drainT--;
+            if (!this._drainT) this._releasePose('cast');
             const pdx = p.x - this.x, pdy = p.y - this.y;
             const pdl = Math.hypot(pdx, pdy) || 1;
             // Dreno exige linha de visão: paredes entre o jogador e o chefe bloqueiam o dano
@@ -38268,6 +38389,7 @@ class Boss extends Enemy {
         }
         if(this._spiralTimer > 0) { 
             this._spiralTimer--; 
+            if (!this._spiralTimer) this._releasePose('cast');
             this._spiralAngle = (this._spiralAngle||0) + 0.18; 
             // PERF: Spawn every 10 frames instead of 7
             if(this._spiralTimer % 10 === 0) { 
@@ -38370,6 +38492,7 @@ class Boss extends Enemy {
         if(this._burstTelegraph && this._burstTelegraph > 0) {
             this._burstTelegraph--;
             if(this._burstTelegraph === 0) {
+                this._releasePose('cast');
                 const sp = CONFIG.BOSS_ABILITY_PROJECTILE_SPEED;
                 const dmg = CONFIG.BOSS_ABILITY_PROJECTILE_DAMAGE * (this._abyssalDmgMult || 1) * DifficultySystem.getBossDamageMult(this.phase);
                 const n = CONFIG.BOSS_ABILITY_PROJECTILES + this.phase * 2;
@@ -38391,11 +38514,13 @@ class Boss extends Enemy {
                 if(--this._shadowQueue[i].t > 0) continue;
                 this._shadowQueue.splice(i, 1);
                 this._shadowStrikeHit(m);
+                this._releasePose('slash', Math.atan2(dy,dx));
             }
         }
 
         // groundPound: aviso de 28 ticks; o dano cai quando zera, no ponto do chefe naquele instante
         if(this._poundTelegraph > 0 && --this._poundTelegraph === 0) {
+            this._releasePose('slam');
             const pdx = p.x - this.x, pdy = p.y - this.y;
             spawnParticles(this.x, this.y, '#ff6600', 30, 5); shake = Math.max(shake, 7);
             if(pdx * pdx + pdy * pdy < this._poundRange * this._poundRange && hasLineOfSight(m, this.x, this.y, p.x, p.y)) {
@@ -38406,6 +38531,7 @@ class Boss extends Enemy {
 
         // teleport: a rajada sai do ponto de chegada 28 ticks depois, com o aviso desenhado ali
         if(this._teleportT > 0 && --this._teleportT === 0) {
+            this._releasePose('cast');
             const sp = CONFIG.BOSS_ABILITY_PROJECTILE_SPEED;
             const dmg = CONFIG.BOSS_ABILITY_PROJECTILE_DAMAGE * (this._abyssalDmgMult || 1) * DifficultySystem.getBossDamageMult(this.phase);
             for(let i = 0; i < 6; i++) {
@@ -38459,6 +38585,7 @@ class Boss extends Enemy {
             } else {
                 this.charging = false;
             }
+            if (!this.charging) this._releasePose('rush');
         } else {
             let speedMult = 1;
             if(player && player.skills.slow) speedMult *= (1 - player.skills.slow);
@@ -38480,13 +38607,15 @@ class Boss extends Enemy {
                     shake = Math.max(shake, 4);
                     this._dashT = 0;
                 }
+                if (!this._dashT) this._releasePose('rush');
             } else if(dSq > 0 && (this._gateDuel || this._maestro || this._herald || dSq < chaseRangeSq)) {
                 // Chefe para na distância de contenção (folga própria, corpo maior) e bate dali
                 if(d > _standoffDist(this, p)) this._steer(p.x, p.y, m);
                 const dmgMult = DifficultySystem.getBossDamageMult(this.phase) * (this._archDamageMult || 1);
                 const reach = _contactReach(this, p);
                 if(dSq < reach * reach && (!(this._gateDuel || this._maestro || this._herald) || hasLineOfSight(m, this.x, this.y, p.x, p.y))) {
-                    p.takeDamage(CONFIG.ENEMY_MELEE_DAMAGE * CONFIG.BOSS_CONTACT_DAMAGE_MULT * dmgMult, m);
+                    if (p.takeDamage(CONFIG.ENEMY_MELEE_DAMAGE * CONFIG.BOSS_CONTACT_DAMAGE_MULT * dmgMult, m) && !this._releaseT)
+                        this._releasePose('slash', Math.atan2(dy,dx));
                 }
             }
             this.s = savedS;
@@ -38552,6 +38681,7 @@ class Boss extends Enemy {
             this._burstTelegraphTimer = 25;
             _fxWarnSfx(this.x, this.y, true);
         } else if(ability === 'targetedBarrage') {
+            this._releasePose('shot', Math.atan2(p.y-this.y,p.x-this.x));
             // 35 aimed shots toward player with slight spread
             const shots = 2 + this.phase;
             const baseAngle = Math.atan2(p.y - this.y, p.x - this.x);
@@ -38605,6 +38735,7 @@ class Boss extends Enemy {
             }
 
         } else if(ability === 'guidedProjectile') {
+            this._releasePose('shot', Math.atan2(p.y-this.y,p.x-this.x));
             // --- Phase 4: Homing projectile ---
             if(typeof guidedBullets !== 'undefined') {
                 guidedBullets.push(new GuidedBullet(this.x, this.y, CONFIG.BOSS_GUIDED_DAMAGE * (this._abyssalDmgMult || 1)));
@@ -38675,6 +38806,82 @@ class Boss extends Enemy {
         this.arenaHazards.push(new BossArenaHazard(hx, hy));
     }
 
+    // A animação de retorno começa no evento que resolve cada golpe. Nunca muda
+    // posição, mira ou colisão. Só o update consome os 14 ticks de recuperação visual.
+    _releasePose(kind, angle = this.angle) {
+        this._releaseT = 14;
+        this._releaseKind = kind;
+        this._releaseAngle = angle;
+    }
+
+    _drawBossBody(ctx, bx, by, captain, maestro) {
+        const rm = window.GameSettings?.reducedMotion;
+        const mark = this._seal || this._toll;
+        const charge = this._chargeWindupTimer > 0;
+        const pound = this._poundTelegraph > 0;
+        let state = this.walkTimer !== this._strideStart && this.walkTimer > 0 ? 'walk' : 'idle';
+        let frame = this.walkTimer, angle = this.angle, reach = 0, lift = 0;
+        if (this._staggerT > 0 || this._waltzStun > 0 || this._sealRecovery > 0 || this._silenced > 0 || this._kneeling) {
+            state = captain || maestro ? 'stagger' : 'hit';
+            frame = 4;
+            lift = -4;
+        } else if (this._waltz) {
+            // O maestro já possui seis poses de regência. O apoio muda em cada tempo.
+            const w = this._waltz, t = 1-w.left/w.period;
+            state = 'cast';
+            reach = (w.beat === 1 ? -3 : 3) * Math.sin(Math.PI*t);
+            lift = 3*Math.sin(Math.PI*t);
+        } else if (mark || charge || pound || this._burstTelegraph > 0 || this._teleportT > 0) {
+            const t = mark ? 1-mark.left/mark.duration : charge ? 1-this._chargeWindupTimer/CONFIG.BOSS_CHARGE_WINDUP_FRAMES
+                : pound ? 1-this._poundTelegraph/25 : this._teleportT > 0 ? 1-this._teleportT/28 : 1-this._burstTelegraph/25;
+            // A pose permanece armada até o aviso terminar, sem reiniciar em loop.
+            if (charge && this._chargeWindupTarget)
+                angle = Math.atan2(this._chargeWindupTarget.y-this.y,this._chargeWindupTarget.x-this.x);
+            state = charge ? 'attack' : 'cast';
+            frame = Math.min(1, t*1.6) * (charge ? 4 : 8);
+            reach = charge || mark ? -5*t*t : 0;
+            lift = charge ? -4*t : pound ? 8*t*t : (mark ? 3 : 5)*t;
+        } else if (this.charging || this._dashT > 0) {
+            state = 'attack';
+            frame = 6;
+            reach = 5;
+            lift = -3;
+        } else if (this._drainT > 0 || this._spiralTimer > 0) {
+            const spiral = this._spiralTimer > 0;
+            const pulse = spiral ? this._spiralTimer%10/10 : this._drainT%7/7;
+            state = 'cast';
+            frame = 6 + 4*(1-pulse);
+            reach = spiral ? 3*Math.cos(this._spiralAngle) : 2*(1-pulse);
+            lift = 3 + 2*(1-pulse);
+        } else if (this._sealSwing > 0 || this._releaseT > 0) {
+            const seal = this._sealSwing > 0;
+            const kind = seal ? 'slash' : this._releaseKind;
+            const t = seal ? this._sealSwing/20 : this._releaseT/14;
+            const cast = kind === 'cast' || kind === 'shot';
+            if (!seal) angle = this._releaseAngle;
+            state = cast ? 'cast' : 'attack';
+            // O quadro de contato já está estendido. Volta ao apoio em dois estágios.
+            frame = 11.9 - (cast ? 4 : 6)*t;
+            reach = (kind === 'shot' ? -5 : kind === 'slash' ? 7 : kind === 'rush' ? 4 : 0)*t*t;
+            lift = (kind === 'slam' ? -7 : cast ? 3 : -3)*t*t;
+            if ((captain || maestro) && t < .3) state = 'idle';
+        }
+        if (rm) {
+            reach = lift = 0;
+            if (state === 'walk') state = 'idle';
+            if (state === 'cast') frame = 7;
+        }
+        const x = bx + Math.round(reach*Math.cos(angle));
+        const y = by + Math.round(reach*Math.sin(angle) - lift);
+        this._drawBossWings(ctx, x, y);
+        if (maestro) MaestroArt.draw(ctx, x, y, this, state);
+        else if (captain) WardenArt.draw(ctx, x, y, this, state);
+        else {
+            SpriteRenderer.drawEnemy.call(this, ctx, x, y, this._sprite || 'boss', frame, angle, this._spriteScale || 2.3, this.ft > 0, state);
+            this._drawBossDecor(ctx, x, y);
+        }
+    }
+
     draw(ctx, cx, cy) {
         if(!this.alive) return;
 
@@ -38704,32 +38911,9 @@ class Boss extends Enemy {
             }
         }
         ctx.restore();
-        // Asas atrás do corpo (Demônio das Profundezas e Guardião Final)
-        this._drawBossWings(ctx, this.x-cx, this.y-cy);
-
-        // Boss pose por estado: lunge/dash = attack, windup/telegraph/drain/spiral = cast, movendo = walk
-        const bossState = (this._waltzStun > 0 || (this._staggerT > 0 && this._blueprint?.key === 'dark_lord')) ? 'stagger'
-            : this._waltz ? 'cast'
-            : (this._staggerT > 0 || this._sealRecovery > 0) && this._blueprint?.key === 'shadow_warden' ? 'stagger'
-            : this._seal ? 'cast'
-            : (this.charging || this._dashT > 0 || this._sealSwing > 0 || this._shadowQueue.length) ? 'attack'
-            : (this._chargeWindupTimer > 0 || this._burstTelegraph > 0 || this._drainT > 0 || this._spiralTimer > 0) ? 'cast'
-            : (this.walkTimer > 0) ? 'walk' : 'idle';
-        if (bossState !== this._bossAnimState) { this._bossAnimState = bossState; this._bossAnimT = 0; }
-        else if (bossState === 'attack' || bossState === 'cast') { this._bossAnimT = ((this._bossAnimT || 0) + 0.55) % 12; }
-        const bossFrameT = (bossState === 'attack' || bossState === 'cast') ? (this._bossAnimT || 0) : this.walkTimer;
         const captain = this._blueprint?.key === 'shadow_warden' && typeof WardenArt !== 'undefined';
         const maestro = this._blueprint?.key === 'dark_lord' && typeof MaestroArt !== 'undefined';
-        if (maestro) {
-            MaestroArt.draw(ctx, bx, by, this, bossState);
-        } else if (captain) {
-            WardenArt.draw(ctx, bx, by, this, bossState);
-        } else {
-            SpriteRenderer.drawEnemy.call(this, ctx, this.x-cx, this.y-cy, this._sprite || 'boss', bossFrameT, this.angle, this._spriteScale || 2.3, this.ft > 0, bossState);
-
-            // Per-boss decoration (horns, crowns, wisps, ...)
-            this._drawBossDecor(ctx, this.x-cx, this.y-cy);
-        }
+        this._drawBossBody(ctx, bx, by, captain, maestro);
 
         // A barra do HUD já mostra nome, fase, vida e atordoamento do chefe.
         if (!(captain || maestro) || !bossActive) {
@@ -42360,7 +42544,8 @@ const CombatArts = {
         p.chainStep = 0;
         p.chainTimer = CONFIG.COMBO_CHAIN_WINDOW;
         p.scd = Math.max(p.scd, 12);
-        p.angle = angle; p.shootAnim = 12; p._skillPose = true;
+        p.angle = angle;
+        HeroStrike.start(p,angle,12,school);
         const impact = (e, amount) => {
             e.takeDamage(Math.max(1,Math.round(amount)),map,p);
             if (e.alive && e.isB && e.addStagger) e.addStagger(power ? 28 : 15);
@@ -42467,6 +42652,80 @@ const CombatArts = {
 };
 window.CombatArts = CombatArts;
 
+// Cada ataque guarda a direção no instante do disparo. A passada seguinte
+// pode mudar a mira, mas não arrasta o braço que ainda termina o movimento.
+const HeroStrike = {
+    start(p, angle, period, art = null) {
+        p._strikeAngle = angle;
+        p._strikeArt = art;
+        p.shootAnim = p._strikeLength = art ? 12 : Math.min(14, Math.max(5, period + 2));
+    },
+    // Mesmas poses nos mesmos ticks, inclusive com hit-stop e em telas de 120 Hz.
+    pose(p, reduced) {
+        const pose = p._strikePose;
+        const art = p._strikeArt, kind = art || p.type;
+        const beat = 1 - p.shootAnim / p._strikeLength;
+        const step = art ? 0 : p.chainStep;
+        const turn = step >= 3 && kind === 'warrior';
+        const cast = kind === 'mage' || (art && kind !== p.type);
+        pose.state = cast ? 'cast' : 'attack';
+        pose.angle = p._strikeAngle;
+        pose.isHit = false;
+        pose.beat = beat;
+        pose.step = step;
+        // Preparação breve, extensão mantida, retorno. A volta da espada
+        // atravessa as mesmas poses na ordem oposta.
+        if (cast) pose.time = beat < .13 ? 4 : beat < .53 ? 7 : beat < .82 ? 10 : 1;
+        else if (turn) pose.time = beat < .12 ? 4 : beat < .74 ? 8 : 11;
+        else if (kind === 'warrior' && step === 2) pose.time = beat < .14 ? 10 : beat < .4 ? 8 : beat < .68 ? 6 : 3;
+        else if (kind === 'elf') pose.time = beat < .2 ? 3 : beat < .38 ? 6 : beat < .7 ? 8 : 11;
+        else pose.time = beat < .13 ? 3 : beat < .32 ? 6 : beat < .65 ? 8 : 11;
+        if (!reduced && kind === 'warrior' && !art) {
+            const side = step === 1 || step === 4 ? -1 : 1;
+            if (turn) pose.angle += side * Math.PI * 2 * Math.min(1, beat / .8);
+            else pose.angle += side * (beat < .5 ? beat * 2 - .5 : 1 - beat);
+        }
+        return pose;
+    },
+    // Três gestos de lançamento distintos, presos à mão. Os projéteis e
+    // os efeitos de impacto continuam na camada do mundo.
+    release(c, p, x, y) {
+        if (p._strikeArt || p.type === 'warrior') return;
+        const t = 1 - p.shootAnim / p._strikeLength;
+        if (t > .74) return;
+        const a = p._strikeAngle, dx = Math.cos(a), dy = Math.sin(a);
+        const side = p.chainStep % 2 ? -1 : 1;
+        const heavy = p.chainStep >= 3;
+        const opacity = c.globalAlpha * Math.min(1, (.74 - t) * 3);
+        const col = p.currentWeapon?.color || p.color;
+        c.save();
+        if (p.type === 'mage') {
+            // Fragmentos de runa se fecham no foco e se soltam com o pulso.
+            const r = (t < .24 ? 11 - t*34 : 3 + (t-.24)*24) * (heavy ? 1.3 : 1);
+            const mx = x + dx * 19, my = y + dy * 17 - 11 + t * 9;
+            for (let i = 0; i < 4; i++) {
+                const u = a + i*Math.PI/2 + side*t*2.8;
+                const vx = Math.cos(u), vy = Math.sin(u);
+                PixelFX.line(c,mx+vx*r,my+vy*r,mx+vx*r-vy*5,my+vy*r+vx*5,col,opacity);
+            }
+            c.globalAlpha = opacity;
+            c.fillStyle = '#fff3ff';
+            c.fillRect(Math.round(mx)-1, Math.round(my)-1, 3, 3);
+        } else {
+            const elf = p.type === 'elf';
+            const distance = 17 + t * (elf ? 12 : heavy ? 40 : 30);
+            const mx = x + dx * distance, my = y + dy * distance - 2;
+            // A corda vibra ao soltar. O ladino alterna o braço a cada arremesso.
+            for (let i = -1; i <= 1; i += 2) {
+                const w = elf ? i * (10-t*7) : side * (10-t*13) + i*2;
+                const back = elf ? 5*Math.cos(t*12) : 12;
+                PixelFX.line(c,mx-dx*back-dy*w,my-dy*back+dx*w,mx,my,i===side ? '#fff9df' : col,opacity);
+            }
+        }
+        c.restore();
+    }
+};
+
 class Player extends Entity {
     constructor(x,y,t) {
         let stats = CONFIG.PLAYER[t];
@@ -42535,7 +42794,7 @@ class Player extends Entity {
         this.dodgeAnim = 0;
         this.levelUpAnim = 0;
         this.shootAnim = 0;
-        this._skillPose = false;
+        this._strikePose = {state:'attack', time:0, angle:0, isHit:false};
         this._moveBlend = 0;
         this.walkTimer = 0;
         this.angle = Math.PI / 2; // Default South
@@ -42544,7 +42803,6 @@ class Player extends Entity {
         // Combo de golpes (estado próprio; comboCount é kill-streak): passo atual 0-4, frames desde o último golpe, giro do finalizador
         this.chainStep = 0;
         this.chainTimer = CONFIG.COMBO_CHAIN_WINDOW;
-        this.chainSpinT = 0;
 
         // Cloak Physics Setup
     }
@@ -42775,8 +43033,7 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
         // A press during cooldown is buffered instead of dropped: touch and
         // gamepad triggers are edge-based, so the press would otherwise be lost.
         if(this.skillCooldown > 0) { this._skillBuffer = CONFIG.INPUT_BUFFER_FRAMES; return; }
-        this.shootAnim = 14;
-        this._skillPose = true;
+        HeroStrike.start(this,this.angle,12,this.type);
         if(RunBoons.count(this,'skill_vortex')>0){const ch=RunBoons.hasSynergy(this,'nevasca');_losFoes(this.x,this.y,190,this,(e,dx,dy,d2)=>{if(!e.isB&&d2>900){const d=Math.sqrt(d2),p=Math.min(42,d-30),nx=e.x-(dx/d)*p,ny=e.y-(dy/d)*p;if(_entityClear(map,nx,ny,e.radius)){e.x=nx;e.y=ny;}if(ch)ElementalSystem.applyStatus(e,'ice',1,150,this);}});ScreenEffects._addRing(this.x,this.y,ch?'#77ddff':'#aa66ff',170,12,3,0);}
         this._staggerNearbyBoss(18);
         if(this.type === 'warrior') {
@@ -43081,8 +43338,7 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
         if (this.techCooldown > 0) { this._techBuffer = CONFIG.INPUT_BUFFER_FRAMES; return; }
         const baseCd = (CONFIG.TECH_COOLDOWN && CONFIG.TECH_COOLDOWN[this.type]) || 300;
         this.techCooldown = Math.floor(baseCd * Math.max(0.5, 1 - (this.cdrMult || 0)));
-        this.shootAnim = 14;
-        this._skillPose = true;
+        HeroStrike.start(this,this.angle,12,this.type);
         this.addSurge(10);
         this._staggerNearbyBoss(14);
         const aimA = this.angle || 0;
@@ -43317,7 +43573,7 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
             this._footstepTimer = 0; this._pvx = 0; this._pvy = 0;
         }
 
-        if(this.shootAnim > 0) { this.shootAnim--; if (this.shootAnim <= 0) this._skillPose = false; }
+        if(this.shootAnim > 0) this.shootAnim--;
         if(this.dodgeAnim > 0) this.dodgeAnim--;
         if(this.levelUpAnim > 0) this.levelUpAnim--;
         if (this.art) CombatArts.tick(this);
@@ -43357,7 +43613,6 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
         if(RunBoons.hasSynergy(this,'fortaleza')&&++this._fortressT>=300){this._fortressT=0;if(!_noRegen&&this.hp<this.maxHp){this.hp=Math.min(this.maxHp,this.hp+6);DamageNumbers.add(this.x,this.y,'+6','heal');}const fd=10+this.lvl*2;_losFoes(this.x,this.y,110,this,e=>e.takeDamage(fd,m,this,true,true),m);ScreenEffects._addRing(this.x,this.y,'#55ee99',110,14,3,0);}
         // Combo de golpes: contadores andam só no update (com o jogo pausado a cadeia congela)
         if(this.chainTimer < CONFIG.COMBO_CHAIN_WINDOW) this.chainTimer++;
-        if(this.chainSpinT > 0) this.chainSpinT--;
         if(this._pulses && this._pulses.length) this._tickPulses(); // ondas extras v56 (Eco do Trovão / Terremoto)
         if(this._venomPools && this._venomPools.length) this._tickVenom(); // poças de veneno do dash (v56)
 
@@ -43390,9 +43645,8 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
             // Superaquecido trava o disparo até a barra zerar (equilíbrio mantido como sempre foi).
             // O rótulo "SUPERAQUECIDO" na HUD e o aviso no log existem só para a trava não parecer
             // travamento do jogo, que era o que ela parecia antes.
-            this.combatTimer = 0; this.shootAnim = 14; this._skillPose = false;
+            this.combatTimer = 0;
             const chainStep = this._chainAdvance(); // 1..3 (ou 1..4 no Nv.5+)
-            if(chainStep >= 3) this.chainSpinT = (this.type === 'warrior') ? (chainStep === 4 ? 20 : 18) : 0;
             if(chainStep === this.getMaxComboSteps() && this === player && typeof Statistics !== 'undefined') Statistics.data.comboFinishers = (Statistics.data.comboFinishers || 0) + 1;
             const cls = CONFIG.PLAYER[this.type];
             const effectiveHeatMax = CONFIG.HEAT_MAX + (this.heatMaxBonus || 0);
@@ -43449,6 +43703,7 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
                 }
             }
 
+            HeroStrike.start(this,this.angle,effectiveFireRate);
             if(this.type === 'warrior') {
                 const attackAngle = Math.atan2(sy, sx);
                 // Combo: passo 1 = corte da direita p/ esquerda (120°); passo 2 = volta, esquerda p/ direita, mais largo (150°);
@@ -43458,11 +43713,13 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
                 const wCol = (this.currentWeapon && this.currentWeapon.color) || '#ffcc00';
                 const wVar = this.currentWeapon && this.currentWeapon.variant;
                 const wThick = wVar === 'heavy' ? 1.35 : (wVar === 'swift' ? 0.78 : 1.0);
-                DamageNumbers.addSlash(this.x, this.y, attackAngle, reach * 0.9, wCol, arcHalf, chainStep === 1 ? -1 : 1, wThick);
+                const sweepDir = chainStep === 1 || chainStep === 4 ? -1 : 1;
+                DamageNumbers.addSlash(this.x, this.y, attackAngle + (chainStep >= 3 ? Math.PI : 0),
+                    reach * 0.9, wCol, arcHalf, sweepDir, wThick, this._strikeLength);
                 // Spawn swing trail particles along the arc (no sentido do passo, na cor da arma)
                 const arcStart = attackAngle - arcHalf, arcEnd = attackAngle + arcHalf;
                 for (let _a = 0; _a < 12; _a++) {
-                    const t = _a / 11, ang = arcStart + (arcEnd - arcStart) * (chainStep === 1 ? 1 - t : t);
+                    const t = _a / 11, ang = arcStart + (arcEnd - arcStart) * (sweepDir < 0 ? 1 - t : t);
                     const px = this.x + Math.cos(ang) * reach * 0.7;
                     const py = this.y + Math.sin(ang) * reach * 0.7;
                     spawnParticles(px, py, wCol, 2, 3 + Math.random() * 2);
@@ -43862,26 +44119,14 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
         }
 
         ctx.save();
-        const shooting = this.shootAnim > 0;
-        const dodging = this.dodgeAnim > 0;
-        let spriteState = this.attackAnim > 0 ? 'attack' : (this.walkTimer > 0 ? 'walk' : 'idle');
-        let spriteTime = this.walkTimer > 0 ? this.walkTimer : (typeof gameTime !== 'undefined' ? gameTime : 0);
-        if (dodging) {
-            spriteState = 'dodge';
-            spriteTime = Math.max(0, (15 - this.dodgeAnim) * (10 / 15));
-        }
-        if (shooting) {
-            spriteState = (this.type === 'mage' || this._skillPose) ? 'cast' : 'attack';
-            spriteTime = Math.max(0, (14 - this.shootAnim) * (12 / 14));
-        }
-        if (this.ft > 0) {
-            spriteState = 'hit';
-            spriteTime = 5 - this.ft;
-        }
-        // Transformação antes do giro/level-up: a camada da frente da montaria é desenhada com ela (a montaria não gira nem cresce)
-        const _preSpinT = ctx.getTransform();
-        // Combo finalizador do guerreiro: giro de 360° durante o golpe (desligado com reducedMotion; contador andado em update)
-        if (this.chainSpinT > 0 && !rmPw) { ctx.translate(sx, sy); ctx.rotate((1 - this.chainSpinT / 18) * Math.PI * 2); ctx.translate(-sx, -sy); }
+        const striking = this.shootAnim > 0 && this.ft <= 0 && this.dodgeAnim <= 0;
+        const frame = striking ? HeroStrike.pose(this, rmPw) : {
+            state: this.ft > 0 ? 'hit' : this.dodgeAnim > 0 ? 'dodge' : this.walkTimer > 0 ? 'walk' : 'idle',
+            time: this.ft > 0 ? 5 - this.ft : this.dodgeAnim > 0 ? Math.max(0, (15 - this.dodgeAnim) * (10 / 15)) : this.walkTimer || gameTime,
+            angle: this.spriteAngle ?? this.angle,
+            isHit: this.ft > 0
+        };
+        const beforeLevelUp = ctx.getTransform();
         if (this.levelUpAnim > 0 && !rmPw) {
             const sc = 1 + Math.sin((this.levelUpAnim / 30) * Math.PI) * 0.22;
             ctx.translate(sx, sy); ctx.scale(sc, sc); ctx.translate(-sx, -sy);
@@ -43899,26 +44144,18 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
             ctx.beginPath();
             ctx.rect(sx - 40, _mntL.Yc - 200, 80, _sadLine - (_mntL.Yc - 200));
             ctx.clip();
-            SpriteRenderer.drawCharacter.call(this, ctx, sx, _sadLine + 24 - PetSprites.MOUNT.WAIST, this.type, {
-                state: spriteState,
-                time: spriteTime,
-                angle: (_mnt && _mnt._mntRiderAng !== undefined) ? _mnt._mntRiderAng : (this.spriteAngle || this.angle),
-                isHit: this.ft > 0
-            });
+            if (_mnt._mntRiderAng !== undefined) frame.angle = _mnt._mntRiderAng;
+            SpriteRenderer.drawCharacter.call(this, ctx, sx, _sadLine + 24 - PetSprites.MOUNT.WAIST, this.type, frame);
             ctx.restore();
             ctx.save();
-            ctx.setTransform(_preSpinT);
+            ctx.setTransform(beforeLevelUp);
             ctx.globalAlpha = 1;
             ctx.imageSmoothingEnabled = false;
             ctx.drawImage(_mntL.front, _mntL.Xc, _mntL.Yc);
             ctx.restore();
         } else {
-            SpriteRenderer.drawCharacter.call(this, ctx, sx, sy + _mntOffY, this.type, {
-                state: spriteState,
-                time: spriteTime,
-                angle: this.spriteAngle || this.angle,
-                isHit: this.ft > 0
-            });
+            SpriteRenderer.drawCharacter.call(this, ctx, sx, sy + _mntOffY, this.type, frame);
+            if (striking && !rmPw) HeroStrike.release(ctx,this,sx,sy+_mntOffY);
             if (_mnt && _mnt.drawSaddleOverlay) {
                 _mnt.drawSaddleOverlay(ctx, sx, sy + _mntOffY);
             }
@@ -55649,8 +55886,11 @@ Input.init();
        current MUST stay in sync with the SW CACHE_VERSION suffix (sw.js).
     */
     window.UPDATE_LOG = {
-        current: 'v137',
+        current: 'v138',
         entries: [
+            { v: 'v138', date: '2026-12-14', titleKey: 'update.entry.v138.title', title: 'v138 — Ritmo dos golpes',
+              linesKeys: ['update.entry.v138.l1', 'update.entry.v138.l2'],
+              lines: ['O guerreiro gira de pé e alterna cortes. Ladino, mago e elfa ganharam novos gestos de ataque.', 'Observe a postura dos inimigos e chefes para antecipar o golpe e aproveitar a recuperação.'] },
             { v: 'v137', date: '2026-12-14', titleKey: 'update.entry.v137.title', title: 'v137 — Escolas do Véu',
               linesKeys: ['update.entry.v137.l1', 'update.entry.v137.l2', 'update.entry.v137.l3'],
               lines: ['Crie seu personagem, distribua três pontos e combine sua classe com uma escola de combate.', 'Acerte dois ataques e toque na estrela dourada. Aprenda Ruptura e Revide praticando especiais.', 'Novos sons de impacto e defesa. A partir do piso 2 da História, interrompa o segundo golpe das sentinelas.'] },

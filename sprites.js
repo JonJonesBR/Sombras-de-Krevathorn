@@ -3432,7 +3432,7 @@ const SpriteManager = {
         return a + diff * t;
     },
 
-    draw(ctx, x, y, type, frameTime, isHit=false, angle=0, scale=1.5, state='idle') {
+    draw(ctx, x, y, type, frameTime, isHit=false, angle=0, scale=1.5, state='idle', motion=null) {
         if (!this.ready) this.init();
         if (!this.palettes[type]) type = 'warrior';
 
@@ -3503,34 +3503,42 @@ const SpriteManager = {
                 syScale = 1 - sq;
                 tilt = fx * 0.055;
             }
-        } else if (state === 'attack' && isHero) {
-            const atkT = Math.min(1, Math.max(0, ft / 12));
-            if (!rm) {
-                if (type === 'warrior') {
-                    // Preparação rápida (-2 px) seguida de avanço firme no corte (+5 px) e retorno suave
-                    const lunge = atkT < 0.25 ? -(atkT / 0.25) * 2.0 : Math.sin(((atkT - 0.25) / 0.75) * Math.PI) * 5.0;
-                    pushX = fx * lunge;
-                    pushY = fy * lunge;
-                    const stretch = Math.max(0, lunge / 5.0) * 0.06;
-                    sxScale = 1 + stretch;
-                    syScale = 1 - stretch * 0.7;
-                    tilt = fx * Math.max(0, lunge / 5.0) * 0.08;
-                } else {
-                    // Arqueiro/Ladino: leve recuo elástico ao disparar/arremessar
-                    const recoil = Math.sin(atkT * Math.PI) * 3.0;
-                    pushX = -fx * recoil;
-                    pushY = -fy * recoil;
-                    sxScale = 1 + (recoil / 3.0) * 0.04;
-                    syScale = 1 - (recoil / 3.0) * 0.03;
+        } else if ((state === 'attack' || state === 'cast' || state === 'skill') && isHero) {
+            // O quadro da mão pode se repetir enquanto o corpo continua a passada.
+            const t = motion?.beat ?? Math.min(1, Math.max(0, ft / 12));
+            const step = motion?.step || 0;
+            const peak = type === 'elf' ? .22 : .32;
+            const weight = t < peak ? 1 - (1-t/peak)**2 : ((1-t)/(1-peak))**2;
+            if (state !== 'attack') {
+                castT = t;
+                if (!rm) {
+                    const lift = Math.sin(t*Math.PI);
+                    bobY = (type === 'mage' ? -5 : -3)*lift;
+                    tilt = fx * (weight - lift*.5) * .08;
+                    syScale = 1 + lift*.04;
                 }
-            }
-        } else if ((state === 'cast' || state === 'skill') && isHero) {
-            castT = Math.min(1, Math.max(0, ft / 12));
-            if (!rm) {
-                const lift = Math.sin(castT * Math.PI);
-                bobY = -lift * 2.5;
-                sxScale = 1 - lift * 0.03;
-                syScale = 1 + lift * 0.05;
+            } else if (!rm) {
+                const prep = Math.max(0, 1 - t/peak);
+                if (type === 'warrior') {
+                    const advance = (step >= 3 ? 2 : 5)*weight - 2*prep;
+                    pushX = fx*advance;
+                    pushY = fy*advance;
+                    tilt = fx * .09 * weight;
+                    syScale = 1 - .06 * weight;
+                } else if (type === 'rogue') {
+                    // Passo cruzado, trocando o apoio a cada arremesso.
+                    const cross = (step % 2 ? -1 : 1)*weight*3;
+                    pushX = fx*weight*5 - fy*cross;
+                    pushY = fy*weight*5 + fx*cross;
+                    tilt = fx * .13 * weight;
+                    syScale = 1 - weight*.07;
+                } else {
+                    // O tronco cede na soltura e volta a se alinhar com o arco.
+                    const recoil = weight*(step >= 3 ? 5 : 3);
+                    pushX = -fx*recoil;
+                    pushY = -fy*recoil;
+                    tilt = fx*(.04*prep - .09*weight);
+                }
             }
         } else if (state === 'dodge' && isHero) {
             dodgeT = Math.min(1, Math.max(0, ft / 10));
@@ -8162,7 +8170,7 @@ const SpriteRenderer = {
         if (this && this !== SpriteRenderer) { this._dsT = type; this._dsS = 2.0; this._dsA = charAngle; }   // para a animação de morte
         // Modo papel (piloto): só o que tem atlas; o resto segue o desenho antigo abaixo
         if (window.PaperSprites && PaperSprites.draw.call(this, ctx, x, y, type, f, charAngle, hitState)) return;
-        SpriteManager.draw(ctx, x, y, type, f.time, hitState, charAngle, 2.0, f.state);
+        SpriteManager.draw(ctx, x, y, type, f.time, hitState, charAngle, 2.0, f.state, f);
     },
     drawEnemy(ctx, x, y, type, frame, angle=0, scale=1.5, isHit=false, state='idle') {
         const f = (typeof frame === 'object') ? frame : { time: frame || 0, state: state || 'idle' };
