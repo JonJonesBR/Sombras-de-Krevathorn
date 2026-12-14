@@ -3083,7 +3083,7 @@ const SaveSystem = {
         relics: [],
         currentWeapon: null, weaponLevel: 1,
         weaponDamageMult: 1, weaponFireRateMult: 1, weaponRangeMult: 1, weaponLifesteal: 0,
-        lifestealBonus: 0, equipLifesteal: 0, speed: null, poisonPotency: 1, dodgeChance: 0, cdrMult: 0,
+        lifestealBonus: 0, equipLifesteal: 0, speed: null, speedBase: null, poisonPotency: 1, dodgeChance: 0, cdrMult: 0,
         chainLightning: false, slowAura: false, pierce: false, poison: false, spellEcho: false,
         damageBoost: 0, critChance: 0, damageMult: 1, lr: null,
         runBoons: [], damageTakenMult: 1, runRegen: 0, goldMult: 1, multiShot: 0, thornPct: 0,
@@ -3170,6 +3170,7 @@ const SaveSystem = {
             // Pets are not saved: persist the unmounted values, or the mount bonus becomes permanent on CONTINUE.
             art: player.art ? CombatArts.clean(player.type,player.art) : null,
             speed: player._preMountSpeed != null ? player._preMountSpeed : player.speed,
+            speedBase: CONFIG.PLAYER[player.type].speed,
             poisonPotency: player.poisonPotency || 1,
             dodgeChance: player.dodgeChance || 0,
             cdrMult: player.cdrMult || 0,
@@ -3495,7 +3496,7 @@ const SaveSystem = {
             overdriveTimer: [0, CONFIG.OVERDRIVE_FRAMES]
         };
         const numberRanges = {
-            xp: [0, 1e9], hp: [0, 1e9], maxHp: [1, 1e9], speed: [0.01, 1000], weaponDamageMult: [0.01, 1000],
+            xp: [0, 1e9], hp: [0, 1e9], maxHp: [1, 1e9], speed: [0.01, 1000], speedBase: [1, 10], weaponDamageMult: [0.01, 1000],
             weaponFireRateMult: [0.01, 1000], weaponRangeMult: [0.01, 1000], weaponLifesteal: [0, 10],
             lifestealBonus: [0, 10], equipLifesteal: [0, 10], poisonPotency: [0, 1000], dodgeChance: [0, 1], cdrMult: [0, 5],
             // damageBoost/critBoost sao contadores de frames (loja 1800, berserk 900,
@@ -3513,7 +3514,7 @@ const SaveSystem = {
             if (data[key] !== undefined && (!Number.isSafeInteger(data[key]) || data[key] < min || data[key] > max)) return false;
         }
         for (const [key, [min, max]] of Object.entries(numberRanges)) {
-            if (data[key] === null && (key === 'lr' || key === 'speed')) continue;
+            if (data[key] === null && (key === 'lr' || key === 'speed' || key === 'speedBase')) continue;
             if (data[key] !== undefined && (typeof data[key] !== 'number' || !Number.isFinite(data[key]) || data[key] < min || data[key] > max)) return false;
         }
         // A carga admite frações. Aos 100, addSurge já a consumiu e só resta o tempo do efeito.
@@ -3638,13 +3639,26 @@ const SaveSystem = {
         p.damageMult = data.damageMult || 1;
         p.art = window._currentDailyChallenge || window.CoopP2P?.isActive() ? null : CombatArts.clean(p.type,data.art);
         CombatArts.reset(p);
-        if (typeof data.speed === 'number') p.speed = data.speed;
-        else if (data.equipment) {
-            const legacyGearSpeed = Object.values(data.equipment).reduce((mult, item) => mult * (1 + ((item && item.stats && item.stats.speedMult) || 0)), 1);
-            p.speed *= legacyGearSpeed;
+        // A restauração parcial também pode receber um objeto sem a classe inicializada.
+        const walk = CONFIG.PLAYER[p.type] || CONFIG.PLAYER[data.type] || CONFIG.PLAYER.warrior;
+        const savedBase = Number.isFinite(data.speedBase) && data.speedBase >= 1 && data.speedBase <= 10
+            ? data.speedBase : (walk.legacySpeed || walk.speed);
+        const hasSpeed = Number.isFinite(data.speed) && data.speed > 0;
+        if (hasSpeed) {
+            p.speed = data.speed * (walk.speed / savedBase);
+        } else {
+            const legacyGearSpeed = Object.values(data.equipment || {}).reduce((mult, item) => mult * (1 + ((item && item.stats && item.stats.speedMult) || 0)), 1);
+            p.speed = (p.speed || walk.speed) * legacyGearSpeed;
         }
         if (data.lr) p.lr = data.lr;
         p.runBoons = Array.isArray(data.runBoons) ? data.runBoons.slice() : [];
+        // A velocidade salva já inclui as penalidades permanentes. Recupere-as
+        // separadamente para aplicá-las depois da curva de bônus.
+        p._walkSlowMult = 0.9 ** RunBoons.count(p, 'vitality_pact');
+        if (p.relics.has('pedra')) p._walkSlowMult *= RelicSystem.level(p, 'pedra') >= 2 ? 0.775 : 0.85;
+        if (!hasSpeed) p.speed *= p._walkSlowMult;
+        // A conversão de um save no extremo válido também precisa poder ser salva.
+        p.speed = Number.isFinite(p.speed) ? Math.max(0.01, Math.min(1000,p.speed)) : walk.speed;
         if (typeof data.damageTakenMult === 'number') p.damageTakenMult = data.damageTakenMult;
         if (typeof data.runRegen === 'number') p.runRegen = data.runRegen;
         if (typeof data.goldMult === 'number') p.goldMult = data.goldMult;
@@ -4805,6 +4819,9 @@ const I18n = {
         'art.range': 'Aproxime-se',
         'art.full': 'Ruptura',
         'art.counter': 'Revide',
+        'update.entry.v140.title': 'v140 — Ritmo de combate',
+        'update.entry.v140.l1': 'Ladino e elfa começam com passos mais curtos. Cada bônus de velocidade adicional tem menos efeito. A esquiva mantém o alcance.',
+        'update.entry.v140.l2': 'A Fúria do guerreiro cresce menos depois da oitava carga. Chefes resistem a sequências explosivas e ficam vulneráveis quando atordoados.',
         'update.entry.v139.title': 'v139 — A primeira voz',
         'update.entry.v139.l1': 'Na primeira vez que jogar, toque para ouvir o prólogo desde a primeira frase.',
         'update.entry.v138.title': 'v138 — Ritmo dos golpes',
@@ -7435,6 +7452,9 @@ const I18n = {
         'art.range': 'Move closer',
         'art.full': 'Rupture',
         'art.counter': 'Riposte',
+        'update.entry.v140.title': 'v140 — Combat pace',
+        'update.entry.v140.l1': 'The rogue and elf start slower. Stacked speed bonuses give smaller gains. Dash distance stays the same.',
+        'update.entry.v140.l2': 'Warrior Fury grows more slowly after eight stacks. Bosses resist bursts of damage and are vulnerable when staggered.',
         'update.entry.v139.title': 'v139 — The first voice',
         'update.entry.v139.l1': 'On your first visit, tap to hear the prologue from the very first line.',
         'update.entry.v138.title': 'v138 — Rhythm of battle',
@@ -10065,6 +10085,9 @@ const I18n = {
         'art.range': 'Acércate',
         'art.full': 'Ruptura',
         'art.counter': 'Réplica',
+        'update.entry.v140.title': 'v140 — Ritmo de las batallas',
+        'update.entry.v140.l1': 'El pícaro y la elfa comienzan más despacio. Acumular velocidad aporta cada vez menos. La esquiva conserva su alcance.',
+        'update.entry.v140.l2': 'La Furia del guerrero crece más despacio tras ocho cargas. Los jefes resisten ráfagas de daño y son vulnerables al quedar aturdidos.',
         'update.entry.v139.title': 'v139 — La primera voz',
         'update.entry.v139.l1': 'La primera vez que juegues, toca para escuchar el prólogo desde la primera frase.',
         'update.entry.v138.title': 'v138 — Ritmo de combate',
@@ -12171,15 +12194,11 @@ var CONFIG = {
 
     // Player Base Stats by Class - Rebalanced identities
     PLAYER: {
-        warrior: { color: '#ffcc00', hp: 180, speed: 2.5, radius: 14, lightRadius: 200, baseDmg: 22, fireRate: 10 }, // tank: more HP, melee dmg, slower
-        rogue:   { color: '#33ff33', hp: 85,  speed: 4.6, radius: 12, lightRadius: 200, baseDmg: 12, fireRate: 10, bulletSpeed: 12, critChance: 0.12 }, // mobile: faster, more crit, fragile
-        mage:    { color: '#9966ff', hp: 60,  speed: 3.5, radius: 12, lightRadius: 250, baseDmg: 14, fireRate: 8 }, // area control: faster fire rate for spells
-        elf:     { color: '#58e08a', hp: 100, speed: 4.5, radius: 12, lightRadius: 230, baseDmg: 13, fireRate: 7, bulletSpeed: 13, critChance: 0.08 } // wind/nature: ranged arrows, balanced
+        warrior: { color: '#ffcc00', hp: 180, speed: 2.5, speedCap: 4.25, radius: 14, lightRadius: 200, baseDmg: 22, fireRate: 10 }, // tank: more HP, melee dmg, slower
+        rogue:   { color: '#33ff33', hp: 85,  speed: 3.8, speedCap: 5.2, legacySpeed: 4.6, radius: 12, lightRadius: 200, baseDmg: 12, fireRate: 10, bulletSpeed: 12, critChance: 0.12 }, // mobile: faster, more crit, fragile
+        mage:    { color: '#9966ff', hp: 60,  speed: 3.5, speedCap: 4.9, radius: 12, lightRadius: 250, baseDmg: 14, fireRate: 8 }, // area control: faster fire rate for spells
+        elf:     { color: '#58e08a', hp: 100, speed: 3.6, speedCap: 5.0, legacySpeed: 4.5, radius: 12, lightRadius: 230, baseDmg: 13, fireRate: 7, bulletSpeed: 13, critChance: 0.08 } // wind/nature: ranged arrows, balanced
     },
-    // Teto da velocidade efetiva = base da classe × este fator. Skills, bênçãos,
-    // relíquias, conquistas, montaria e poção empilham e deixavam o herói rápido
-    // demais para controlar no celular. O teto vale para o movimento, não para o dash.
-    PLAYER_SPEED_CAP_MULT: 1.9,
     BULLET_SPEED_DEFAULT: 10,
     ELF_GUST_COOLDOWN: 480,          // frames (~8s) rajada de vento / fúria da natureza
     ELF_WIND_RANGE: 260,             // alcance da rajada de vento
@@ -12524,7 +12543,7 @@ var CONFIG = {
     // Warrior  Fury Stack & Melee Arc
     WARRIOR_FURY_MAX_STACKS: 15,
     WARRIOR_FURY_DECAY_FRAMES: 180,    // 3s without hitting = start losing stacks
-    WARRIOR_FURY_DMG_PER_STACK: 0.12,   // +12% dano por stack (máx. 15 stacks = +180%)
+    WARRIOR_FURY_DMG_PER_STACK: 0.12,   // 75% do ganho a partir da 9ª carga
     WARRIOR_MELEE_RANGE: 80,
     // Combo de golpes (3 passos no Nv. 1-4; 4 passos épicos a partir do Nv. 5). Janela em frames sem atacar -> volta ao passo 1.
     COMBO_CHAIN_WINDOW: 36,                 // ~0.6 s
@@ -12666,6 +12685,7 @@ var CONFIG = {
     // ~75-125s by analytic estimate. Lowering it is the least "HP-sponge" knob:
     // it shortens the fight without changing the intended HP curve.
     BOSS_DAMAGE_REDUCTION: 0.30,
+    BOSS_BURST_FRACTION: 0.075, // referência de dano concentrado na dificuldade Normal
     BOSS_FIRE_PILLAR_COUNT: 3,
     BOSS_THORN_REFLECT_RATIO: 0.10,     // 10% dmg reflected in phase 3+
     BOSS_GUIDED_SPEED: 4,
@@ -23979,7 +23999,7 @@ const RUN_BOONS = [
     {id:'blood_pact',nameKey:'boon.blood_pact.name',icon:'🩸',curse:true,descKey:'boon.blood_pact.desc',apply:p=>{p.damageMult=(p.damageMult||1)+0.3;p.maxHp=Math.max(1,Math.round(p.maxHp*0.8));p.hp=Math.min(p.hp,p.maxHp);}},
     {id:'berserk_rage',nameKey:'boon.berserk_rage.name',icon:'😡',curse:true,descKey:'boon.berserk_rage.desc',apply:p=>{p.damageTakenMult=(p.damageTakenMult||1)*1.15;}},
     {id:'greed_curse',nameKey:'boon.greed_curse.name',icon:'💸',curse:true,descKey:'boon.greed_curse.desc',apply:p=>{p.goldMult=(p.goldMult||1)+0.4;}},
-    {id:'vitality_pact',nameKey:'boon.vitality_pact.name',icon:'🧟',curse:true,descKey:'boon.vitality_pact.desc',apply:p=>{p.maxHp+=80;p.hp+=80;p.speed*=0.9;}},
+    {id:'vitality_pact',nameKey:'boon.vitality_pact.name',icon:'🧟',curse:true,descKey:'boon.vitality_pact.desc',apply:p=>{p.maxHp+=80;p.hp+=80;p.speed*=0.9;p._walkSlowMult*=0.9;}},
     {id:'dash_fire',nameKey:'b.df.n',icon:'',descKey:'b.df.d',apply:()=>{}},
     {id:'overkill_blast',nameKey:'b.ok.n',icon:'',descKey:'b.ok.d',apply:()=>{}},
     {id:'crit_arc',nameKey:'b.ca.n',icon:'',descKey:'b.ca.d',apply:()=>{}},
@@ -34329,7 +34349,8 @@ if(ca>0){_chainLightningActive=true;try{const tmp=RunBoons.hasSynergy(player,'te
 if(RunBoons.hasSynergy(player,'mira_certeira')&&!this._fromSplinter){const sd=Math.max(2,Math.floor(finalDmg*0.35)),ba=Math.atan2(this.y-source.y,this.x-source.x);for(let si=-1;si<=1;si++){const sa=ba+si*0.45;_mkShot(this.x,this.y,Math.cos(sa)*10,Math.sin(sa)*10,'#ffd86b',sd,200,'arrow',b=>{b.chainPierce=true;b._splinter=true;});}}
 }
         }
-        if (this.isB && (this._staggerT > 0 || this._sealRecovery > 0 || this._waltzStun > 0 || this._silenced > 0) && source === player) finalDmg *= CONFIG.STAGGER_DMG_MULT;
+        const exposed = this.isB && source === player && (this._staggerT > 0 || this._sealRecovery > 0 || this._waltzStun > 0 || this._silenced > 0);
+        if (exposed) finalDmg *= CONFIG.STAGGER_DMG_MULT;
         if(source===player&&!dot&&this!==player&&player.comboCount>0)player.comboTimer=Math.max(player.comboTimer,Math.floor(CONFIG.COMBO_DECAY_TIME*0.4));
         if(source && source.damageBoost > 0) finalDmg *= CONFIG.DAMAGE_BOOST_MULTIPLIER;
         // Powerup Fúria (raro): mesmo ponto do damageBoost, aplicado uma única vez aqui
@@ -34358,6 +34379,8 @@ if(RunBoons.hasSynergy(player,'mira_certeira')&&!this._fromSplinter){const sd=Ma
             if(this._huntMarkT > 0) finalDmg *= CONFIG.HUNT_MARK_MULT;
             if(player.skills.huntMark) this._huntMarkT = CONFIG.HUNT_MARK_FRAMES;
         }
+        // A resistência considera o resultado de críticos, marcas, equipamentos e habilidades.
+        if (this.isBoss && finalDmg > 0) finalDmg = this._balanceBurst(finalDmg, exposed);
         // Track lifetime damage dealt by the player (used by achievements + stats)
         if (source === player && typeof Statistics !== 'undefined') { Statistics.data.totalDamageDealt = (Statistics.data.totalDamageDealt || 0) + finalDmg; if (window.RunStats) RunStats.damageDealt += finalDmg; }
         const shieldBeforeHit = this.shield || 0;
@@ -37883,6 +37906,8 @@ class Boss extends Enemy {
     constructor(x, y) {
         super(x, y, true);
         this.isBoss = true; // Alias for compatibility
+        this._recentDamage = 0;
+        this._lastDamageTick = 0;
         this.hp = DifficultySystem.getScaledHp(CONFIG.BOSS_HP, true);
         this.maxHp = this.hp;
         this.phase = 1;
@@ -39106,6 +39131,27 @@ class Boss extends Enemy {
         _drawStatusMarks(ctx, this, this.x-cx, this.y-cy);
         // arenaHazards são desenhados na camada de chão em _drawWorldLayer
     }
+    // Golpes, salvas e ecos dividem a mesma janela por chefe. A pressão cai
+    // durante a esquiva ou pausa entre combos, em tempo de simulação.
+    _balanceBurst(damage, exposed) {
+        const difficulty = DifficultySystem.getBossHpMult() / DIFFICULTY_PRESETS.normal.bossHpMult;
+        const base = this.maxHp * CONFIG.BOSS_BURST_FRACTION / Math.sqrt(difficulty);
+        const capacity = base * (exposed ? CONFIG.STAGGER_DMG_MULT : 1);
+        const elapsed = Math.max(0, gameTime - this._lastDamageTick);
+        this._lastDamageTick = gameTime;
+        this._recentDamage *= Math.exp(-elapsed / GAME_TICKS_PER_SECOND);
+        const pressure = this._recentDamage / capacity;
+        const room = capacity / (1 + 2.5 * pressure * pressure);
+        // Até 1/3 do espaço restante o dano passa inteiro. Acima disso,
+        // a curva é contínua e mantém a vantagem de investir em dano.
+        const full = room / 3;
+        if (damage > full && damage > 1) {
+            const excess = damage - full;
+            damage = Math.max(1, full + excess * (room - full) / (excess + room - full));
+        }
+        this._recentDamage += damage;
+        return damage;
+    }
     takeDamage(a, m, source=null, noKb=false, dot=false) {
         if (source && source.type !== 'rogue') {
             const dx = this.x - source.x;
@@ -39137,13 +39183,17 @@ class Boss extends Enemy {
         if (this._phaseGuardFrames > 0 && a > 0) a = Math.max(1, Math.ceil(a * 0.45));
         // Boss resistencia global: chefs absorvem uma fração fixa do dano
         if(a > 0) a = Math.max(1, Math.ceil(a * (1 - CONFIG.BOSS_DAMAGE_REDUCTION)));
+        const hpBefore = this.hp;
         super.takeDamage(a, m, source, noKb, dot);
 
         // --- Phase 4: Thorn aura in phase 3+  reflect 10% damage to attacker ---
-        if(this.alive && this.phase >= 3 && source === player && a > 0) {
-            const reflected = Math.max(1, Math.floor(a * CONFIG.BOSS_THORN_REFLECT_RATIO));
+        if(this.alive && this.phase >= 3 && source === player && a > 0 && hpBefore > this.hp) {
+            // O dano absorvido não volta ao jogador. A retaliação não pode
+            // apagar um herói de pouca vida máxima por acertar um crítico.
+            const reflected = Math.max(1, Math.floor(Math.min(a, hpBefore - this.hp) * CONFIG.BOSS_THORN_REFLECT_RATIO));
+            const recoil = Math.min(reflected, Math.ceil(player.maxHp * 0.03));
             // Pelo caminho de dano do jogador (escudo, i-frames, égide). Não reflete de volta: source é null
-            if (player.takeDamage(reflected, map) !== false) DamageNumbers.add(player.x, player.y, reflected, 'hurt'); // dano recebido (era 'normal', que a multidão esconde)
+            player.takeDamage(recoil, map);
             spawnParticles(this.x, this.y, '#ff4400', 3, 2);
         }
         if(!this.alive) {
@@ -42513,13 +42563,28 @@ class Bullet {
     <script>
 // === js/entities/player.js ===
 // PLAYER CLASS
-// Velocidade permanente que os painéis devem mostrar: o valor guardado pode passar
-// do teto, mas o movimento real é limitado em Player.update (CONFIG.PLAYER_SPEED_CAP_MULT).
+// Caminhada em intensidade máxima, usada pelo movimento e pelos painéis.
 function playerSpeedCapped(p) {
     if (!p) return 0;
-    const base = (CONFIG.PLAYER && CONFIG.PLAYER[p.type] && CONFIG.PLAYER[p.type].speed) || p.speed || 1;
-    const cap = base * (CONFIG.PLAYER_SPEED_CAP_MULT || 1.9);
-    return Math.min(p.speed || 0, cap);
+    const walk = CONFIG.PLAYER[p.type];
+    let slowMult = p._walkSlowMult || 1;
+    let speed = p.speed / slowMult;
+    if (p.speedBoost > 0) speed *= 1.5;
+    if (p._comboTier > 0) speed *= (1 + [0, 0.08, 0.12, 0.15][p._comboTier]);
+    if (typeof PetSystem !== 'undefined') speed *= PetSystem.getSpeedMult(p);
+    if (typeof WeaponSystem !== 'undefined') {
+        const weaponMult = WeaponSystem.getSpeedMult(p);
+        if (weaponMult < 1) slowMult *= weaponMult;
+        else speed *= weaponMult;
+    }
+    if (p._hazardSlowTimer > 0) slowMult *= 0.6;
+
+    // Perto da base o bônus rende quase inteiro, depois se aproxima do teto.
+    if (speed > walk.speed) {
+        const room = walk.speedCap - walk.speed;
+        speed = walk.speedCap - room / (1 + (speed - walk.speed) / room);
+    }
+    return speed * slowMult;
 }
 // A escola altera o finalizador. A classe mantém os ataques, a técnica e a árvore.
 const CombatArts = {
@@ -42788,7 +42853,7 @@ class Player extends Entity {
         super(x,y,CONFIG.PLAYER.warrior.radius,stats.hp,stats.color);
         let baseLr = stats.lightRadius;
         if (typeof prestigeLevel !== 'undefined' && prestigeLevel >= 3) baseLr *= 1.5;
-        this.type=t; this.speed=stats.speed; this.scd=0; this.lr=baseLr; this.lvl=1; this.xp=0; this.kills=0;
+        this.type=t; this.speed=stats.speed; this._walkSlowMult=1; this.scd=0; this.lr=baseLr; this.lvl=1; this.xp=0; this.kills=0;
         this.skillCooldown = 0; this.weaponLevel = 1; this.comboCount = 0; this.comboTimer = 0;
         this.veilSurge = 0; this.overdriveTimer = 0; this._comboTier = 0;
         this._surgeMult = 1; this._staggerMult = 1; this._dashCdMult = 1;
@@ -43595,26 +43660,20 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
 
         let dx = Input.left.active ? Input.left.dx : ((Input.keys['d'] || Input.keys['arrowright'])?1:(Input.keys['a'] || Input.keys['arrowleft'])?-1:0);
         let dy = Input.left.active ? Input.left.dy : ((Input.keys['s'] || Input.keys['arrowdown'])?1:(Input.keys['w'] || Input.keys['arrowup'])?-1:0);
-        let currentSpeed = this.speed;
-        if(this.speedBoost > 0) currentSpeed *= 1.5;
-        if(this._comboTier > 0) currentSpeed *= (1 + [0, 0.08, 0.12, 0.15][this._comboTier]);
-        if(typeof PetSystem !== 'undefined' && PetSystem.getSpeedMult) currentSpeed *= PetSystem.getSpeedMult(this);
-        if(typeof WeaponSystem !== 'undefined' && WeaponSystem.getSpeedMult) currentSpeed *= WeaponSystem.getSpeedMult(this);
-        if(this._hazardSlowTimer > 0) { currentSpeed *= 0.6; this._hazardSlowTimer--; }
-
-        // Teto de velocidade efetiva (equilíbrio): skills, bênçãos, relíquias,
-        // conquistas, montaria e poção somavam multiplicadores demais e o herói
-        // ficava impossível de controlar no celular. O dash e o empurrão não passam por aqui.
-        const _spBase = (CONFIG.PLAYER[this.type] && CONFIG.PLAYER[this.type].speed) || this.speed;
-        const _spCap = _spBase * (CONFIG.PLAYER_SPEED_CAP_MULT || 1.9);
-        if (currentSpeed > _spCap) currentSpeed = _spCap;
+        const currentSpeed = playerSpeedCapped(this);
+        if (this._hazardSlowTimer > 0) this._hazardSlowTimer--;
 
         if (dx !== 0 || dy !== 0) {
+            const magnitude = Math.hypot(dx, dy);
+            if (magnitude > 1) {
+                dx /= magnitude;
+                dy /= magnitude;
+            }
             this._pvx = dx * currentSpeed;
             this._pvy = dy * currentSpeed;
-            this.move(dx * currentSpeed, dy * currentSpeed, m);
+            this.move(this._pvx, this._pvy, m);
             // Cadência proporcional à velocidade real sem acelerar o ciclo de 6 quadros acima do natural
-            const _moveMag = Math.min(1, Math.hypot(dx, dy));
+            const _moveMag = Math.min(1, magnitude);
             this.walkTimer += _moveMag * (0.75 + currentSpeed * 0.14);
             this._moveBlend = Math.min(1, (this._moveBlend || 0) + 0.2);
             this.angle = Math.atan2(dy, dx);
@@ -43782,7 +43841,8 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
                 }
                 ScreenEffects.triggerShake(CONFIG.SHAKE_HIT * 0.5, sx, sy);
                 // Sem flash a cada golpe: só o finalizador (chainStep 3) pisca, mais abaixo
-                const furyMult = 1 + this.furyStacks * CONFIG.WARRIOR_FURY_DMG_PER_STACK;
+                // Os primeiros oito acertos conservam a força da abertura do combo.
+                const furyMult = 1 + (this.furyStacks - Math.max(0, this.furyStacks - 8) * 0.25) * CONFIG.WARRIOR_FURY_DMG_PER_STACK;
                 let dmg = Math.floor(cls.baseDmg * this.weaponLevel * this.weaponDamageMult * furyMult);
                 if(this.mutations.berserk) dmg *= CONFIG.BERSERK_DAMAGE_MULT;
                 if(window.RelicSystem) dmg = Math.floor(dmg * RelicSystem.berserkerMult(this));
@@ -46906,6 +46966,7 @@ const RelicSystem = {
                 player.maxHp += 80;
                 player.hp = Math.min(player.maxHp, player.hp + 80);
                 player.speed *= 0.85;
+                player._walkSlowMult *= 0.85;
                 break;
             case 'trovao':
                 player.relicChainLightning = true;
@@ -46961,6 +47022,7 @@ const RelicSystem = {
                 player.maxHp += 40;
                 player.hp = Math.min(player.maxHp, player.hp + 40);
                 player.speed *= 0.775 / 0.85; // -15% -> -22.5%
+                player._walkSlowMult *= 0.775 / 0.85;
                 break;
             case 'escudo_arcano':
                 player.shield = (player.shield || 0) + 50;
@@ -55942,8 +56004,11 @@ Input.init();
        current MUST stay in sync with the SW CACHE_VERSION suffix (sw.js).
     */
     window.UPDATE_LOG = {
-        current: 'v139',
+        current: 'v140',
         entries: [
+            { v: 'v140', date: '2026-12-14', titleKey: 'update.entry.v140.title', title: 'v140 — Ritmo de combate',
+              linesKeys: ['update.entry.v140.l1', 'update.entry.v140.l2'],
+              lines: ['Ladino e elfa começam com passos mais curtos. Cada bônus de velocidade adicional tem menos efeito. A esquiva mantém o alcance.', 'A Fúria do guerreiro cresce menos depois da oitava carga. Chefes resistem a sequências explosivas e ficam vulneráveis quando atordoados.'] },
             { v: 'v139', date: '2026-12-14', titleKey: 'update.entry.v139.title', title: 'v139 — A primeira voz',
               linesKeys: ['update.entry.v139.l1'],
               lines: ['Na primeira vez que jogar, toque para ouvir o prólogo desde a primeira frase.'] },

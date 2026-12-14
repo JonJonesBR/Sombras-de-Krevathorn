@@ -1752,6 +1752,104 @@ return { rows };
     }
   },
   {
+    nome: 'controle_das_quatro_classes',
+    codigo: `(async () => {
+${PREPARO}
+${ACHAR_CANTO}
+const falhas = [];
+const near = (a,b) => Math.abs(a-b)<1e-6;
+const old = player;
+Input.right.active = false;
+try {
+  for (const [type,base,cap,legacy] of [['rogue',3.8,5.2,4.6],['elf',3.6,5,4.5],['mage',3.5,4.9,3.5],['warrior',2.5,4.25,2.5]]) {
+    const p = player = new Player(px,py,type);
+    const walk = (dx,dy) => {
+      Object.assign(Input.left,{active:true,dx,dy});
+      p.x=px; p.y=py;
+      p.update(map);
+      return Math.hypot(p._pvx,p._pvy);
+    };
+    if (!near(walk(1,0),base) || !near(walk(1,1),base) || !near(walk(0.5,0),base/2))
+      falhas.push(type+' base, diagonal ou analógico');
+    p.speed *= 1.3;
+    const bonus = walk(1,0);
+    p.speed *= 8; p.speedBoost=60;
+    const max = walk(1,0);
+    if (!(bonus>base && max>bonus && max<=cap && near(max,playerSpeedCapped(p)))) falhas.push(type+' progressão');
+    p._hazardSlowTimer=5;
+    if (!near(walk(1,0),max*0.6)) falhas.push(type+' terreno');
+    const save = SaveSystem._serialize();
+    delete save.speedBase;
+    save.speed=legacy*1.3;
+    SaveSystem.applyTo(p,save);
+    if (!near(p.speed,base*1.3)) falhas.push(type+' migração');
+    const next = SaveSystem.prepare(JSON.parse(JSON.stringify(SaveSystem._serialize())));
+    const restored = new Player(px,py,type);
+    SaveSystem.applyTo(restored,next);
+    if (!near(restored.speed,p.speed)) falhas.push(type+' bônus mudou ao continuar');
+    SaveSystem.applyTo(p,{...save,speed:0.01});
+    if (p.speed<0.01 || !SaveSystem.prepare(SaveSystem._serialize())) falhas.push(type+' limite de migração');
+    SaveSystem.applyTo(p,{...save,speedBase:0.0001});
+    if (!(p.speed>0 && p.speed<=1000)) falhas.push(type+' base inválida');
+  }
+} finally {
+  Object.assign(Input.left,{active:false,dx:0,dy:0});
+  player=old;
+}
+return {falhas};
+})()`,
+    verificar: r => r.falhas || ['sem resultado']
+  },
+  {
+    nome: 'chefe_resiste_ao_combo',
+    codigo: `(async () => {
+${PREPARO}
+${ACHAR_CANTO}
+const falhas=[];
+const old = {player,entities,gameTime,gameMode,dungeonLevel,preset:DifficultySystem.preset,
+  level:DifficultySystem.dungeonLevel,random:SeedSystem.random};
+try {
+  gameMode='dungeon'; DifficultySystem.preset='normal';
+  dungeonLevel=DifficultySystem.dungeonLevel=3;
+  SeedSystem.random=()=>0.99;
+  const p=player=new Player(px,py,'warrior');
+  const b=new Boss(px+28,py);
+  b.applyFloorBlueprint(BiomeSystem.getBossBlueprintIndex(3,'dungeon'));
+  entities=[p,b];
+  b._phaseGuardFrames=0;
+  const hit = raw => { const hp=b.hp; b.takeDamage(raw,map,p); return hp-b.hp; };
+  const small=hit(20), burst=hit(b.maxHp), repeat=hit(b.maxHp);
+  gameTime+=240;
+  const recovered=hit(b.maxHp);
+  if (small!==14 || !(repeat<burst && recovered>repeat && burst<0.08*b.maxHp))
+    falhas.push('dano leve, pico ou recuperação');
+  b._staggerT=60;
+  gameTime+=240;
+  if (hit(b.maxHp)<=recovered) falhas.push('atordoamento sem vantagem');
+  // Combo real, com crítico garantido, Fúria, bônus e ondas do finalizador.
+  const target=new Boss(px+28,py);
+  target.applyFloorBlueprint(BiomeSystem.getBossBlueprintIndex(3,'dungeon'));
+  entities=[p,target];
+  Object.assign(p,{lvl:9,weaponLevel:5,weaponDamageMult:2.2,weaponFireRateMult:0.85,
+    damageMult:3,critChance:1,furyStacks:15,damageBoost:600});
+  Object.assign(Input.right,{active:true,dx:1,dy:0});
+  for (let t=0;t<50;t++) {
+    gameTime++; target.x=px+28; target.y=py;
+    if (target._phaseGuardFrames>0) target._phaseGuardFrames--;
+    p.update(map);
+  }
+  const fraction=1-target.hp/target.maxHp;
+  if (!(fraction>0.07 && fraction<0.30)) falhas.push('fração tirada pelo combo '+fraction);
+} finally {
+  Input.right.active=false;
+  ({player,entities,gameTime,gameMode,dungeonLevel}=old);
+  DifficultySystem.preset=old.preset; DifficultySystem.dungeonLevel=old.level; SeedSystem.random=old.random;
+}
+return {falhas};
+})()`,
+    verificar: r => r.falhas || ['sem resultado']
+  },
+  {
     // Chefe final: o ajoelhamento (interceptDeath) tem que acontecer em tempo
     // jogável com o build de teste, não virar esponja de HP.
     nome: 'balance_chefe_final_tempo',
@@ -1767,16 +1865,18 @@ player.weaponDamageMult = CONFIG.WEAPONS_WARRIOR[4].damageMult;
 player.damageMult = 1.35; player.critChance = 0; player.classCritChance = 0;
 player.furyStacks = 8; player.thornPct = 0;
 const fury = 1 + player.furyStacks * CONFIG.WARRIOR_FURY_DMG_PER_STACK;
-const hit = Math.floor(CONFIG.PLAYER.warrior.baseDmg * 5 * player.weaponDamageMult * fury * 0.9 * player.damageMult);
+const hit = Math.floor(CONFIG.PLAYER.warrior.baseDmg * 5 * player.weaponDamageMult * fury * 0.9); // takeDamage aplica damageMult uma vez
 const sr = SeedSystem.random; SeedSystem.random = () => 0.99;
+const startTick = gameTime;
 let frames = 0, knee = null;
 while (frames < 60 * 60 * 8) {
+  gameTime = startTick + frames;
   if (b._phaseGuardFrames > 0) b._phaseGuardFrames--;
   if (frames % 10 === 0 && !b._kneeling) b.takeDamage(hit, map, player);
   if (b._kneeling) { knee = frames; break; }
   frames++;
 }
-SeedSystem.random = sr;
+gameTime = startTick; SeedSystem.random = sr;
 dungeonLevel = oldLvl; DifficultySystem.dungeonLevel = oldLvl; DifficultySystem.preset = oldP; gameMode = oldMode;
 return { segs: knee === null ? -1 : Math.round(knee / 60) };
 })()`,
