@@ -95,6 +95,48 @@ return { tiros, uptime: congelado / 600, maiorCadeia, jogadorCongelado };
 
 const cenarios = [
   {
+    // Precisa rodar antes da primeira partida, sem AudioContext inicializado.
+    nome: 'primeira_fala_do_prologo',
+    codigo: `(async () => {
+const falhas = [];
+const lang = I18n.lang, reduced = GameSettings.reducedMotion;
+const overlay = document.getElementById('cinema-overlay');
+const text = document.getElementById('cin-text');
+try {
+  if (!OpeningSystem.visible || text.textContent || GameVoices.current) falhas.push('abertura não aguardou o gesto inicial');
+  document.getElementById('cin-skip').click();
+  if (OpeningSystem.visible || GameVoices.current) falhas.push('não pulou antes de iniciar');
+  I18n.lang = 'pt';
+  GameSettings.reducedMotion = true;
+  GameSettings.dialogSounds = false;
+  OpeningSystem.show();
+  if (text.textContent !== I18n.t('opening.s1') || GameVoices.current) falhas.push('leitura sem voz');
+  OpeningSystem.skip();
+  GameSettings.dialogSounds = true;
+  OpeningSystem.show();
+  // Mesmo que pointerdown já tenha criado o contexto, o clique não deve trocar a página.
+  document.dispatchEvent(new Event('pointerdown'));
+  overlay.click();
+  const line = GameVoices.current;
+  for (let i = 0; i < 60 && line && line === GameVoices.current && !line.playing; i++)
+    await new Promise(r => setTimeout(r, 50));
+  if (OpeningSystem.scene !== 0 || text.textContent !== I18n.t('opening.s1') ||
+      line?.text !== text.textContent || !line?.playing || GameVoices.current !== line)
+    falhas.push('primeiro gesto não tocou a primeira gravação');
+  overlay.click();
+  if (OpeningSystem.scene !== 1 || GameVoices.current?.text !== I18n.t('opening.s2')) falhas.push('segunda página');
+} finally {
+  OpeningSystem.skip();
+  GameSettings.dialogSounds = true;
+  GameSettings.reducedMotion = reduced;
+  I18n.lang = lang;
+}
+if (GameVoices.current) falhas.push('narração depois de pular');
+return {falhas};
+})()`,
+    verificar: r => r.falhas || ['sem resultado']
+  },
+  {
     nome: 'mago_cetro_comum',
     codigo: cenarioCongelamento({ arma: 1, skills: { frostWave: true, frostTouch: true } }),
     verificar(r) {

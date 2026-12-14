@@ -4805,6 +4805,8 @@ const I18n = {
         'art.range': 'Aproxime-se',
         'art.full': 'Ruptura',
         'art.counter': 'Revide',
+        'update.entry.v139.title': 'v139 — A primeira voz',
+        'update.entry.v139.l1': 'Na primeira vez que jogar, toque para ouvir o prólogo desde a primeira frase.',
         'update.entry.v138.title': 'v138 — Ritmo dos golpes',
         'update.entry.v138.l1': 'O guerreiro gira de pé e alterna cortes. Ladino, mago e elfa ganharam novos gestos de ataque.',
         'update.entry.v138.l2': 'Observe a postura dos inimigos e chefes para antecipar o golpe e aproveitar a recuperação.',
@@ -6365,6 +6367,7 @@ const I18n = {
             'whisper.distort.f7': '…julguem o rei… não tenham piedade…',
             'whisper.distort.f9': '…esqueça quem você é… torne-se a lâmina…',
             'whisper.distort.f10': '…matem meu pai… me tirem daqui…',
+            'cinema.listen': 'Ouvir o prólogo',
             'cinema.tapContinue': 'Toque para continuar ▾',
             'cinema.tapSkipText': 'Toque para revelar',
             'cinema.chapterOpening': 'Prólogo · O Reino Esquecido',
@@ -7432,6 +7435,8 @@ const I18n = {
         'art.range': 'Move closer',
         'art.full': 'Rupture',
         'art.counter': 'Riposte',
+        'update.entry.v139.title': 'v139 — The first voice',
+        'update.entry.v139.l1': 'On your first visit, tap to hear the prologue from the very first line.',
         'update.entry.v138.title': 'v138 — Rhythm of battle',
         'update.entry.v138.l1': 'The warrior spins on his feet and alternates slashes. The rogue, mage and elf have new attack motions.',
         'update.entry.v138.l2': 'Watch enemies and bosses wind up to anticipate their attacks and strike as they recover.',
@@ -8992,6 +8997,7 @@ const I18n = {
             'whisper.distort.f7': '…judge the king… show no mercy…',
             'whisper.distort.f9': '…forget who you are… become the blade…',
             'whisper.distort.f10': '…kill my father… pull me out of here…',
+            'cinema.listen': 'Listen to the prologue',
             'cinema.tapContinue': 'Tap to continue ▾',
             'cinema.tapSkipText': 'Tap to reveal',
             'cinema.chapterOpening': 'Prologue · The Forgotten Kingdom',
@@ -10059,6 +10065,8 @@ const I18n = {
         'art.range': 'Acércate',
         'art.full': 'Ruptura',
         'art.counter': 'Réplica',
+        'update.entry.v139.title': 'v139 — La primera voz',
+        'update.entry.v139.l1': 'La primera vez que juegues, toca para escuchar el prólogo desde la primera frase.',
         'update.entry.v138.title': 'v138 — Ritmo de combate',
         'update.entry.v138.l1': 'El guerrero gira de pie y alterna cortes. El pícaro, el mago y la elfa tienen nuevos gestos de ataque.',
         'update.entry.v138.l2': 'Observa la postura de enemigos y jefes para anticipar el golpe y atacar mientras se recuperan.',
@@ -11616,6 +11624,7 @@ const I18n = {
             'whisper.distort.f7': '…juzguen al rey… no tengan piedad…',
             'whisper.distort.f9': '…olvida quién eres… conviértete en la hoja…',
             'whisper.distort.f10': '…maten a mi padre… sáquenme de aquí…',
+            'cinema.listen': 'Escuchar el prólogo',
             'cinema.tapContinue': 'Toca para continuar ▾',
             'cinema.tapSkipText': 'Toca para revelar',
             'cinema.chapterOpening': 'Prólogo · El Reino Olvidado',
@@ -14508,6 +14517,7 @@ const CinemaEngine = {
     _padTimer: null,
     _fadeTimer: null,
     _revealing: false,
+    _waitingForVoice: false,
     _distorted: false,
     _fullText: '',
     _charIdx: 0,
@@ -14572,7 +14582,9 @@ const CinemaEngine = {
         }
         this._el('cin-voice')?.addEventListener('click', e => {
             e.stopPropagation();
-            if (self.active && self._spoken) GameVoices.say('cinema', self._voice, self._spoken);
+            if (!self.active || !self._spoken) return;
+            self._unlockOpeningAudio();
+            GameVoices.say('cinema', self._voice, self._spoken);
         });
         const sk = this._el('cin-skip');
         if (sk) sk.addEventListener('click', e => { e.stopPropagation(); self.skip(); });
@@ -14583,7 +14595,9 @@ const CinemaEngine = {
             e.stopImmediatePropagation();
             if (e.key === 'Escape') { e.preventDefault(); self.skip(); }
             else if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar' || e.key === 'ArrowRight') {
-                if (e.target && e.target.tagName === 'BUTTON' && e.key !== 'ArrowRight') return;
+                if (self._spec?.id === 'opening' && e.repeat) { e.preventDefault(); return; }
+                const listen = self._waitingForVoice && e.target?.id === 'cin-cta';
+                if (!listen && e.target?.tagName === 'BUTTON' && e.key !== 'ArrowRight') return;
                 e.preventDefault();
                 self.advance();
             }
@@ -14615,6 +14629,18 @@ const CinemaEngine = {
         this._padTimer = setInterval(fire, 3200);
     },
 
+    _unlockOpeningAudio() {
+        if (this._spec?.id !== 'opening' || !window.SND) return;
+        // O pointerdown pode já ter criado o contexto. Pelo teclado, a captura
+        // desta janela pode impedir que o listener global receba o gesto.
+        try {
+            if (!SND.ctx) SND.init();
+            const ctx = SND.ctx;
+            if (ctx && (ctx.state === 'suspended' || ctx.state === 'interrupted'))
+                ctx.resume().catch(() => {});
+        } catch (_) { /* Sem áudio, o prólogo continua pelo texto. */ }
+    },
+
     play(spec) {
         if (!spec || !Array.isArray(spec.beats) || !spec.beats.length) return false;
         this._bind();
@@ -14623,6 +14649,11 @@ const CinemaEngine = {
         const ov = this._el('cinema-overlay');
         if (!ov) return false;
         this._spec = spec;
+        const ctx = window.SND?.ctx;
+        this._waitingForVoice = spec.id === 'opening' && GameVoices.volume() > 0 && !!window.SND &&
+            (ctx ? ctx.state === 'suspended' || ctx.state === 'interrupted' :
+                typeof window.AudioContext === 'function' || typeof window.webkitAudioContext === 'function');
+        ov.setAttribute('aria-labelledby', this._waitingForVoice ? 'cin-cta' : 'cin-text');
         this._beat = 0;
         this.active = true;
         this._returnFocus = document.activeElement;
@@ -14652,8 +14683,6 @@ const CinemaEngine = {
         ov.style.display = 'flex';
         if (this._reduced()) ov.classList.add('on');
         else requestAnimationFrame(() => ov.classList.add('on'));
-        this._startPad(spec.mood || 'opening');
-        if (spec.openSting && window.SND && SND.playCinemaSting) SND.playCinemaSting(spec.openSting);
         this._renderBeat();
         if (spec.id && typeof NarrativeSystem !== 'undefined' && NarrativeSystem.unlockScene) {
             NarrativeSystem.unlockScene(spec.id);
@@ -14680,7 +14709,7 @@ const CinemaEngine = {
                 const changed = img.getAttribute('src') !== artSrc;
                 const applyCam = () => {
                     img.classList.add('is-loaded');
-                    if (!this._reduced()) {
+                    if (!this._waitingForVoice && !this._reduced()) {
                         void img.offsetWidth;
                         img.classList.add(b.cam || ['cam-zoom', 'cam-pan', 'cam-drift'][this._beat % 3]);
                     }
@@ -14739,10 +14768,30 @@ const CinemaEngine = {
             cta.classList.remove('show');
             if (last && spec.finishLabel) cta.textContent = spec.finishLabel;
         }
-        if (b.sting && window.SND && SND.playCinemaSting) SND.playCinemaSting(b.sting);
-        if (typeof spec.onBeat === 'function') { try { spec.onBeat(this._beat, b); } catch (e) {} }
-        // Texto cadenciado
         const tEl = this._el('cin-text');
+        const replay = this._el('cin-voice');
+        if (this._waitingForVoice) {
+            // A arte já está visível. Não enfileire a fala para o pointerdown:
+            // o click gerado pelo mesmo toque deve iniciar esta página uma só vez.
+            this._revealing = false;
+            this._spoken = this._fullText = '';
+            if (tEl) tEl.textContent = '';
+            if (replay) replay.style.display = 'none';
+            if (pr) pr.style.display = 'none';
+            if (cta) {
+                cta.textContent = this._tr('cinema.listen', 'Ouvir o prólogo');
+                cta.classList.add('show');
+                cta.focus({preventScroll:true});
+            }
+            return;
+        }
+        if (this._beat === 0) {
+            this._startPad(spec.mood || 'opening');
+            if (spec.openSting && window.SND && SND.playCinemaSting) SND.playCinemaSting(spec.openSting);
+        }
+        if (b.sting && !(spec.id === 'opening' && this._beat === 0 && spec.openSting === b.sting)
+            && window.SND && SND.playCinemaSting) SND.playCinemaSting(b.sting);
+        if (typeof spec.onBeat === 'function') { try { spec.onBeat(this._beat, b); } catch (e) {} }
         if (!tEl) return;
         tEl.classList.remove('fading', 'cin-glitch');
         tEl.style.color = b.textColor || '#f5ecff';
@@ -14750,7 +14799,6 @@ const CinemaEngine = {
         this._fullText = txt;
         this._charIdx = 0;
         this._distorted = false;
-        const replay = this._el('cin-voice');
         if (replay) {
             replay.style.display = GameVoices.volume() && txt && !b.credits ? '' : 'none';
             replay.setAttribute('aria-label', this._tr('settings.voiceReplay', 'Ouvir de novo'));
@@ -14839,6 +14887,13 @@ const CinemaEngine = {
 
     advance() {
         if (!this.active || !this._spec) return;
+        this._unlockOpeningAudio();
+        if (this._waitingForVoice) {
+            this._waitingForVoice = false;
+            this._el('cinema-overlay').setAttribute('aria-labelledby', 'cin-text');
+            this._renderBeat();
+            return;
+        }
         const b = this._spec.beats[this._beat] || {};
         // 1º toque durante revelação: completa instantaneamente
         if (this._revealing) {
@@ -14892,6 +14947,7 @@ const CinemaEngine = {
             this._stopPad();
             this.active = false;
             this._spec = null;
+            this._waitingForVoice = false;
             this._revealing = false;
             this._returnFocus = null;
             this._prevGameState = null;
@@ -55886,8 +55942,11 @@ Input.init();
        current MUST stay in sync with the SW CACHE_VERSION suffix (sw.js).
     */
     window.UPDATE_LOG = {
-        current: 'v138',
+        current: 'v139',
         entries: [
+            { v: 'v139', date: '2026-12-14', titleKey: 'update.entry.v139.title', title: 'v139 — A primeira voz',
+              linesKeys: ['update.entry.v139.l1'],
+              lines: ['Na primeira vez que jogar, toque para ouvir o prólogo desde a primeira frase.'] },
             { v: 'v138', date: '2026-12-14', titleKey: 'update.entry.v138.title', title: 'v138 — Ritmo dos golpes',
               linesKeys: ['update.entry.v138.l1', 'update.entry.v138.l2'],
               lines: ['O guerreiro gira de pé e alterna cortes. Ladino, mago e elfa ganharam novos gestos de ataque.', 'Observe a postura dos inimigos e chefes para antecipar o golpe e aproveitar a recuperação.'] },
