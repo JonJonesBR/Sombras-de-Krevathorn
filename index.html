@@ -4819,6 +4819,9 @@ const I18n = {
         'art.range': 'Aproxime-se',
         'art.full': 'Ruptura',
         'art.counter': 'Revide',
+        'update.entry.v141.title': 'v141 — Inimigos em movimento',
+        'update.entry.v141.l1': 'Sentinelas e arqueiros agora dão passos mais marcados, recuam ao sofrer golpes e baixam a guarda após atacar.',
+        'update.entry.v141.l2': 'Veja os inimigos caírem em etapas e acompanhe o bote do enxame desde a preparação.',
         'update.entry.v140.title': 'v140 — Ritmo de combate',
         'update.entry.v140.l1': 'Ladino e elfa começam com passos mais curtos. Cada bônus de velocidade adicional tem menos efeito. A esquiva mantém o alcance.',
         'update.entry.v140.l2': 'A Fúria do guerreiro cresce menos depois da oitava carga. Chefes resistem a sequências explosivas e ficam vulneráveis quando atordoados.',
@@ -7452,6 +7455,9 @@ const I18n = {
         'art.range': 'Move closer',
         'art.full': 'Rupture',
         'art.counter': 'Riposte',
+        'update.entry.v141.title': 'v141 — Enemies in motion',
+        'update.entry.v141.l1': 'Sentries and archers take more distinct steps, recoil when hit and lower their guard after attacking.',
+        'update.entry.v141.l2': 'Watch enemies fall in stages and spot the swarm winding up for a lunge.',
         'update.entry.v140.title': 'v140 — Combat pace',
         'update.entry.v140.l1': 'The rogue and elf start slower. Stacked speed bonuses give smaller gains. Dash distance stays the same.',
         'update.entry.v140.l2': 'Warrior Fury grows more slowly after eight stacks. Bosses resist bursts of damage and are vulnerable when staggered.',
@@ -10085,6 +10091,9 @@ const I18n = {
         'art.range': 'Acércate',
         'art.full': 'Ruptura',
         'art.counter': 'Réplica',
+        'update.entry.v141.title': 'v141 — Enemigos en movimiento',
+        'update.entry.v141.l1': 'Los centinelas y arqueros dan pasos más marcados, retroceden al recibir golpes y bajan la guardia después de atacar.',
+        'update.entry.v141.l2': 'Observa cómo caen los enemigos por etapas y cómo se prepara el enjambre para lanzarse al ataque.',
         'update.entry.v140.title': 'v140 — Ritmo de las batallas',
         'update.entry.v140.l1': 'El pícaro y la elfa comienzan más despacio. Acumular velocidad aporta cada vez menos. La esquiva conserva su alcance.',
         'update.entry.v140.l2': 'La Furia del guerrero crece más despacio tras ocho cargas. Los jefes resisten ráfagas de daño y son vulnerables al quedar aturdidos.',
@@ -56021,8 +56030,11 @@ Input.init();
        current MUST stay in sync with the SW CACHE_VERSION suffix (sw.js).
     */
     window.UPDATE_LOG = {
-        current: 'v140',
+        current: 'v141',
         entries: [
+            { v: 'v141', date: '2026-12-19', titleKey: 'update.entry.v141.title', title: 'v141 — Inimigos em movimento',
+              linesKeys: ['update.entry.v141.l1', 'update.entry.v141.l2'],
+              lines: ['Sentinelas e arqueiros agora dão passos mais marcados, recuam ao sofrer golpes e baixam a guarda após atacar.', 'Veja os inimigos caírem em etapas e acompanhe o bote do enxame desde a preparação.'] },
             { v: 'v140', date: '2026-12-14', titleKey: 'update.entry.v140.title', title: 'v140 — Ritmo de combate',
               linesKeys: ['update.entry.v140.l1', 'update.entry.v140.l2'],
               lines: ['Ladino e elfa começam com passos mais curtos. Cada bônus de velocidade adicional tem menos efeito. A esquiva mantém o alcance.', 'A Fúria do guerreiro cresce menos depois da oitava carga. Chefes resistem a sequências explosivas e ficam vulneráveis quando atordoados.'] },
