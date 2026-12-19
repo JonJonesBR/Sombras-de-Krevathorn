@@ -35126,6 +35126,7 @@ class Enemy extends Entity {
         this.elite = false;
         this.angle = 0;
         this.walkTimer = 0;
+        this._lastStep = -100;
         this._poseAt = -100;
         this.attackAnim = 0;
         this._meleeWindup = 0; // frames restantes do pré-golpe melee (v67)
@@ -35143,6 +35144,7 @@ class Enemy extends Entity {
         if (moved) {
             this.angle = Math.atan2(dy, dx);
             this.walkTimer++;
+            this._lastStep = gameTime;
         }
         if (this._patrol) this._patrolMoving = moved;
         else if (this.attackAnim > 0) this.attackAnim--;
@@ -35346,15 +35348,18 @@ class Enemy extends Entity {
         const strike = age >= 0 && age < 12 && !(this.frozen > 0);
         if (this._patrol && typeof PatrolArt !== 'undefined') {
             // O giro já arma o próximo golpe no tick do primeiro. Mostra o contato sem ocultar o anel.
-            if (strike && age < 5 && !GameSettings.reducedMotion) {
+            if (strike && (age < 5 || !(this._meleeWindup || this._patrolStun || this._telegraph)) && !GameSettings.reducedMotion) {
                 const pose = VeilPatrol.contactPose;
+                pose.attackAnim = 12 - age;
                 pose.angle = this._poseAngle; pose.ft = this.ft; pose.enemyType = this.enemyType;
                 PatrolArt.draw(ctx, x, y, pose);
             } else PatrolArt.draw(ctx, x, y, this);
         } else {
             const angle = strike ? this._poseAngle : this.isShielder ? this.facingAngle : this.angle;
-            SpriteRenderer.drawEnemy.call(this, ctx, x, y, this.enemyType, strike ? 5 + age * .6 : this.walkTimer, angle, 2, this.ft > 0,
-                strike ? 'attack' : this.walkTimer > 0 ? 'walk' : 'idle');
+            const preparing = this._meleeWindup > 0 && !GameSettings.reducedMotion;
+            const frame = strike ? 5 + age * .6 : preparing ? 5 * (1 - this._meleeWindup / CONFIG.ENEMY_MELEE_WINDUP_FRAMES) : this.walkTimer;
+            const state = strike || preparing ? 'attack' : gameTime - this._lastStep < 2 ? 'walk' : 'idle';
+            SpriteRenderer.drawEnemy.call(this, ctx, x, y, this.enemyType, frame, angle, 2, this.ft > 0, state);
         }
         if (shifted) ctx.restore();
     }
@@ -35902,8 +35907,8 @@ class SwarmEnemy extends Entity {
         PixelFX.ring(ctx, px, py, this.radius + 4, CONFIG.SWARM_COLOR, 3, { dash: 4 });
         ctx.globalAlpha = 1;
         let pose, ft;
-        if (st === 'windup') { pose = 'attack'; ft = 0; }
-        else if (st === 'lunge') { pose = 'attack'; ft = 5; }
+        if (st === 'windup') { pose = 'attack'; ft = 4 * (1 - this._stateT / CONFIG.SWARM_WINDUP_FRAMES); }
+        else if (st === 'lunge') { pose = 'attack'; ft = 5 + 7 * (1 - this._stateT / CONFIG.SWARM_LUNGE_FRAMES); }
         else if (this._moved) { pose = 'walk'; ft = this.walkTimer; }
         else { pose = 'idle'; ft = 0; }
         SpriteRenderer.drawEnemy.call(this, ctx, px, py, 'swarm', ft, this.angle, 2.0, this.ft > 0, pose);
@@ -36907,7 +36912,7 @@ class TreasureGoblin extends Enemy {
         ctx.fillStyle = '#5a3b14'; ctx.fillRect(bx - 6, by - 5, 12, 11);
         ctx.fillStyle = '#c8922e'; ctx.fillRect(bx - 5, by - 4, 10, 9);
         ctx.fillStyle = '#ffe455'; ctx.fillRect(bx - 3, by - 3, 4, 3);
-        const st = this.attackAnim > 0 ? 'attack' : (this.walkTimer > 0 ? 'walk' : 'idle');
+        const st = this.attackAnim > 0 ? 'attack' : (gameTime - this._lastStep < 2 ? 'walk' : 'idle');
         const animT = this.attackAnim > 0 ? (12 - this.attackAnim) : this.walkTimer;
         SpriteRenderer.drawEnemy.call(this, ctx, px, py, 'goblin', animT, this.angle, 2.0, this.ft > 0, st);
         _drawEntityOverlays(ctx, this, px, py, cx, cy);
@@ -39337,7 +39342,7 @@ class SummonerEnemy extends Enemy {
         }
         ctx.restore();
         drawGlow(ctx, px, py - 4, 15, '#ffaa00', casting ? 0.45 : 0.2);
-        const pose = casting ? 'cast' : (this.walkTimer > 0 ? 'walk' : 'idle');
+        const pose = casting ? 'cast' : (gameTime - this._lastStep < 2 ? 'walk' : 'idle');
         SpriteRenderer.drawEnemy.call(this, ctx, px, py, 'summoner', casting ? ((this.summonTimer - 205) % 12) : this.walkTimer, this.angle, 2.0, this.ft > 0, pose);
         _drawEntityOverlays(ctx, this, px, py, cx, cy);
         if (this.hp < this.maxHp) {
@@ -46724,7 +46729,7 @@ const DeathAnimations = {
         // corpo com sprite: fica vivo durante a queda (28 ticks) e o esmaecer (12)
         for (let i = 0; i < this.animations.length; i++) {
             const an = this.animations[i];
-            if ((an.spr || an.custom) && an.timer < 40) an.alive = true;
+            if ((an.spr || an.custom || an.patrol || an.captain || an.maestro || an.courier) && an.timer < 40) an.alive = true;
         }
 
         // In-place removal instead of .filter() (which allocates a new array
@@ -46773,6 +46778,17 @@ const DeathAnimations = {
     drawAnimations(ctx, camX, camY) {
         for (let i = 0; i < this.animations.length; i++) {
             const anim = this.animations[i];
+            // Os chefes e o Charger têm arte própria. A queda gira em torno dos pés.
+            const falling = (anim.captain || anim.maestro || anim.courier) && anim.timer < 40 && !GameSettings.reducedMotion;
+            if (falling) {
+                const t = Math.min(1, anim.timer / 21);
+                const x = anim.x - camX, y = anim.y - camY + Math.min(24, anim.radius);
+                const facing = (anim.captain || anim.maestro || anim.courier).angle;
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.rotate((Math.cos(facing) < 0 ? 1 : -1) * t*t * 1.45);
+                ctx.translate(-x, -y);
+            }
             if ((anim.captain || anim.maestro) && anim.timer < 40) {
                 ctx.save();
                 ctx.globalAlpha = Math.min(1, (40 - anim.timer) / 20);
@@ -46800,6 +46816,7 @@ const DeathAnimations = {
                     ctx.globalAlpha = 1;
                 }
             }
+            if (falling) ctx.restore();
             switch (anim.type) {
                 case 'normal':
                     if (anim.fadeAlpha > 0 && !anim.spr && !anim.custom) {

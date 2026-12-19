@@ -3502,6 +3502,9 @@ const SpriteManager = {
                 sxScale = 1 + sq;
                 syScale = 1 - sq;
                 tilt = fx * 0.055;
+            } else if (!isHero && type !== 'merchant' && !rm) {
+                bobY = -Math.round(sn * 1.5 * sc);
+                pushX = Math.round(fy * stride * sc);
             }
         } else if ((state === 'attack' || state === 'cast' || state === 'skill') && isHero) {
             // O quadro da mão pode se repetir enquanto o corpo continua a passada.
@@ -3540,6 +3543,8 @@ const SpriteManager = {
                     tilt = fx*(.04*prep - .09*weight);
                 }
             }
+        } else if (!isHero && !rm && state === 'cast') {
+            bobY = -Math.round(4 * Math.sin(Math.PI * Math.min(1, ft / 12)));
         } else if (state === 'dodge' && isHero) {
             dodgeT = Math.min(1, Math.max(0, ft / 10));
             if (!rm) {
@@ -7541,16 +7546,17 @@ const PatrolArt = (() => {
     const boot = ['.ombo','.oygo','.olbo','olmso','ooooo'];
     const fist = ['.olbo','olmbo','oyggo','.obo.'];
     // Os índices abaixo também identificam os quadros no cache compartilhado.
-    const poses = ['idle','breath','left','right','ready','lock','hit','stun','fall','ash'];
+    const poses = ['idle','breath','left','right','ready','lock','hit','stun','fall','ash','recoil','recover','kneel'];
     const keys = ['sr','sl','ar','al'].map(id => poses.map(p => 'patrol|' + id + '|' + p));
 
     function compose(ranged, left, pose) {
         const g = Array.from({length:24}, () => Array(32).fill('.'));
         const step = pose === 2 ? -1 : pose === 3 ? 1 : 0;
         const ready = pose === 4 || pose === 5, strike = pose === 6;
-        const stun = pose === 7, dead = pose >= 8;
-        const dx = dead ? -4 : stun ? -2 : strike ? 2 : ready ? -1 : 0;
-        const dy = dead ? 7 : stun ? 2 : step || pose === 1 || strike ? 1 : 0;
+        const stun = pose === 7, dead = pose === 8 || pose === 9;
+        const recoil = pose === 10, recover = pose === 11, kneel = pose === 12;
+        const dx = dead ? -4 : recoil ? -3 : stun || kneel ? -2 : strike ? 3 : recover ? 1 : ready ? -1 : step;
+        const dy = dead ? 7 : kneel ? 5 : stun || recover ? 2 : step || pose === 1 || strike ? 1 : 0;
         function put(rows, x, y, flip = false, fallen = false) {
             for (let j = 0; j < rows.length; j++) {
                 const row = rows[j];
@@ -7568,8 +7574,8 @@ const PatrolArt = (() => {
         }
         put(mantle, strike ? 0 : 2+step, 9+dy);
         if (!dead) {
-            put(boot, 10-step, 19-Math.max(0, step));
-            put(boot, 16-step+(strike ? 2 : 0), 19+Math.min(0, step), true);
+            put(boot, 10+step, 19-Math.max(0, 3*step));
+            put(boot, 16-step+(strike ? 3 : 0), 19+Math.min(0, 3*step), true);
         }
         put(ranged ? tunic : plate, 9+dx, 10+dy);
         if (!ranged) {
@@ -7583,9 +7589,9 @@ const PatrolArt = (() => {
             if (ranged) put(['.yy........ygy.','..oyyggggyygo..','....ooooooo....'], 16, 20);
             else put(['.oy.......','ogYhhhhlmo','.oybbbsso.'], 20, 20);
         } else if (ranged) {
-            const by = ready || strike ? 6 : 8;
+            const by = ready || strike ? 6 : 8+dy+step;
             put(fist, 18+dx, by+6, true);
-            put(bow, ready || strike ? 21 : 18, by);
+            put(bow, ready || strike ? 21 : 18+dx, by);
             if (ready) {
                 put(['..l.......','...l......','....l.....','.....l....','......l...','.......l..','........l.'], 15, 7, true);
                 put(['........l.','.......l..','......l...','.....l....','....l.....','...l......','..l.......'], 15, 14, true);
@@ -7604,7 +7610,7 @@ const PatrolArt = (() => {
                 put(['........f','.....rfF.','..ffff...'], 23, 16);
             } else {
                 put(fist, 19+dx, ready ? 10 : 14+dy, true);
-                put(blade, ready ? 19 : 20, ready ? 0 : 6+dy+step);
+                put(blade, ready ? (pose === 5 ? 17 : 19) : 20+dx, ready ? 0 : 6+dy+step);
             }
         }
         if (stun) {
@@ -7651,9 +7657,10 @@ const PatrolArt = (() => {
         let pose = 0;
         if (e._patrolStun > 0) pose = 7;
         else if (e._meleeWindup > 0 || e._telegraph) pose = e._aimLocked ? 5 : 4;
-        else if (e.attackAnim > 0) pose = 6;
-        else if (e._patrolMoving && !rm) {
-            const step = (e.walkTimer >> 3) & 3;
+        else if (e.attackAnim > 0) pose = !rm && e.attackAnim <= 6 ? 11 : 6;
+        else if (!rm && e.flinchTimer > 0) pose = 10;
+        else if (e._patrolMoving && !rm && !(e.frozen > 0)) {
+            const step = Math.floor(e.walkTimer / 5) & 3;
             if (step & 1) pose = step === 1 ? 2 : 3;
         } else if (!rm && (gameTime >> 5 & 1)) pose = 1;
         const art = sprite(e, pose);
@@ -7662,7 +7669,7 @@ const PatrolArt = (() => {
     }
     function drawDeath(ctx, x, y, e, t) {
         const rm = !!(window.GameSettings && GameSettings.reducedMotion);
-        const pose = rm || t < 0.22 ? 7 : t < 0.66 ? 8 : 9;
+        const pose = rm || t < 0.12 ? 10 : t < 0.32 ? 12 : t < 0.7 ? 8 : 9;
         const alpha = ctx.globalAlpha;
         ctx.globalAlpha = alpha * (1 - t*t);
         PixelFX.draw(ctx, sprite(e, pose), x, y);
