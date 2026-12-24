@@ -2125,7 +2125,7 @@ const CanvasRecovery = (() => {
             if (typeof ScreenEffects === 'undefined') return;
             _darkMaskCanvas = null; _darkMaskCtx = null; _darkMaskKey = '';
             ScreenEffects._vignettes = null;
-            ScreenEffects._chromaCtx = ScreenEffects._chromaMask = ScreenEffects._hurtStrip = null;
+            ScreenEffects._chromaCtx = ScreenEffects._chromaMask = ScreenEffects._hurtStrip = ScreenEffects._stripCache = null;
         });
         _step('mapas', () => {
             // o mapa atual e o snapshot do andar principal (sala secreta), que volta a valer na saída
@@ -18306,6 +18306,8 @@ function _updateEnemySpawning() {
         if (typeof PetSystem !== 'undefined' && PetSystem.onBossDefeated) PetSystem.onBossDefeated();
         const _deadRef = _deadBoss || entities.find(e => e.isBoss);
         const _deadKey = _deadRef && _deadRef._blueprint ? _deadRef._blueprint.key : null;
+        // v143: a queda ganha cena própria; no salto, cai do ponto de pouso
+        if (_deadRef) ScreenEffects.onBossFall(_deadRef._leap?.stage === 2 ? _deadRef._leap.x : _deadRef.x, _deadRef._leap?.stage === 2 ? _deadRef._leap.y : _deadRef.y, _deadRef._bpGlow || '#ffd86b');
         if (typeof PetSystem !== 'undefined' && PetSystem.onNarrativeBeat) PetSystem.onNarrativeBeat('boss_defeat', { key: _deadKey });
         if (_deadKey && typeof BossEchoRibbon !== 'undefined') BossEchoRibbon.show(_deadKey, _bossNome(_deadRef), _deadRef._heardWaltz);
         // Na História o baú (e o powerup) cai onde o chefe morreu, na câmara do chefe; fora dela,
@@ -18354,11 +18356,54 @@ function _updateEnemySpawning() {
     }
 }
 
+// v143: câmera de duelo. A câmera olha um pouco para onde o herói anda e, com o chefe perto,
+// puxa para o meio do duelo. Estado em _camLead (sem alocação por quadro). Some na tutorial e
+// com redução de movimento; teletransporte (mais de 160 px por tick) corta, não desliza.
+const _camLead = { x: 0, y: 0, px: null, py: null };
+function _updateCameraLead() {
+    const L = _camLead;
+    if (!player || TutorialSystem.active || (window.GameSettings && GameSettings.reducedMotion)) {
+        L.x = 0; L.y = 0; L.px = null; L.py = null;
+        return;
+    }
+    let dx = 0, dy = 0, d = 0;
+    if (L.px !== null) { dx = player.x - L.px; dy = player.y - L.py; d = Math.hypot(dx, dy); }
+    L.px = player.x; L.py = player.y;
+    if (d > 160) { L.x = 0; L.y = 0; return; }
+    let ax = 0, ay = 0;
+    if (d > 0.01) {
+        const f = Math.min(1, d / 3);
+        ax = (dx / d) * f * Math.min(56, width * 0.14);
+        ay = (dy / d) * f * Math.min(56, height * 0.09);
+    }
+    if (bossActive && Array.isArray(entities)) {
+        let boss = null;
+        for (let i = 0; i < entities.length; i++) {
+            const e = entities[i];
+            if (e && e.isBoss && e.alive) { boss = e; break; }
+        }
+        if (boss) {
+            const bx = boss.x - player.x, by = boss.y - player.y;
+            if (bx * bx + by * by < 620 * 620) {
+                const letter = ScreenEffects._letterboxT > 0;
+                const k = letter ? 0.42 : 0.16;
+                const tetoX = letter ? width * 0.30 : width * 0.15;
+                const tetoY = letter ? height * 0.22 : height * 0.12;
+                ax = Math.max(-tetoX, Math.min(tetoX, ax * 0.6 + bx * k));
+                ay = Math.max(-tetoY, Math.min(tetoY, ay * 0.6 + by * k));
+            }
+        }
+    }
+    L.x += (ax - L.x) * 0.07;
+    L.y += (ay - L.y) * 0.07;
+}
+
 function _updateCameraAndHUD() {
     // Deixe o centro da área de treino livre para o sino e o alvo.
     const side = TutorialSystem.active && width > height && width >= 620;
-    const tx = player ? player.x - width/2 - (side ? TutorialSystem._cardWidth() / 2 : 0) : 0;
-    const ty = player ? player.y - height/2 - (TutorialSystem.active && !side ? height * 0.09 : 0) : 0;
+    _updateCameraLead();
+    const tx = player ? player.x - width/2 - (side ? TutorialSystem._cardWidth() / 2 : 0) + _camLead.x : 0;
+    const ty = player ? player.y - height/2 - (TutorialSystem.active && !side ? height * 0.09 : 0) + _camLead.y : 0;
     camX += (tx - camX) * CONFIG.CAMERA_LERP; camY += (ty - camY) * CONFIG.CAMERA_LERP;
     // Prende a câmera nas bordas do mapa (mapa em px de mundo = tiles * TILE_SIZE): sem isso,
     // encostar na borda mostrava até ~40% de tela preta. Mapa menor que a tela fica centralizado.
@@ -21920,6 +21965,23 @@ function pickTrack(biome, floor) {
 // ---------- Chefe (Ré frígio, 140 BPM) ----------
 const BOSS_CH = [[38, MIN], [38, MIN], [39, MAJ], [38, MIN], [46, MAJ], [48, MAJ], [43, MAJ], [38, MIN]];
 const BOSS_RIFF = [0, 0, 1, 0, 0, 1, 0, 6];
+// v143: camadas de calor da faixa de chefe (tr.heat, 0 = nenhuma). Calor 1: tambor grave e
+// coro nos acordes. Calor 2: chiado de colcheias e subidas graves nos compassos 3 e 7.
+// Respeita a pausa dramática e não aloca nada além das vozes de áudio.
+const HEAT_DRUM = 'T..t..T...T.t...';
+function stepHeat(tr, s, t) {
+    const bar = (s & 127) >> 4, sb = s & 15;
+    if (bar === 7 && sb >= 12) return; // pausa dramática de 1 tempo
+    const acorde = (tr.P ? tr.P.chords : BOSS_CH)[bar];
+    const root = acorde[0], ints = acorde[1];
+    const c = tr.c, d = tr.out, dd = tr.duck, sd = tr.stepDur;
+    const golpe = HEAT_DRUM[sb];
+    if (golpe === 'T' || golpe === 't') V(c, d, { type: 'sine', f: 82, f2: 44, t, dur: 0.3, vol: golpe === 'T' ? 0.16 : 0.09, a: 0.003 });
+    if (sb === 0) for (const i of ints) V(c, dd, { type: 'triangle', f: mtof(root + 24 + i), t, dur: 15 * sd, vol: 0.012, lp: 900, a: 0.35 });
+    if (tr.heat < 2) return;
+    if (sb % 2 === 0) N(c, d, { t, dur: 0.03, vol: 0.012, ft: 'bandpass', f: 5200, q: 0.8 });
+    if (sb === 0 && (bar === 3 || bar === 7)) V(c, dd, { type: 'sawtooth', f: mtof(root - 12), f2: mtof(root), t, dur: 12 * sd, vol: 0.03, lp: 300, lp2: 900, a: 0.2 });
+}
 function stepBoss(tr, s, t) {
     OPEN = 1;
     const bar0 = (s & 127) >> 4, sb0 = s & 15;
@@ -22147,6 +22209,14 @@ const SFX_NEW = {
         FM(c, d, { f: 311 * s * k, ratio: 2.75, index: 2.8, t: t + 0.02, dur: 0.55, vol: 0.16, a: 0.004 });
         N(c, d, { t: t + 0.05, dur: 0.32, vol: 0.24, ft: 'lowpass', f: 700, f2: 160 });
     },
+    // v143: queda do chefe: três pancadas graves com chiado e uma cauda FM que se dissolve.
+    bossFall(c, d, t, k) {
+        for (const [dt, vol] of [[0, 0.24], [0.2, 0.28], [0.4, 0.32]]) {
+            V(c, d, { type: 'sine', f: 96 * k, f2: 34, t: t + dt, dur: 0.5, vol });
+            N(c, d, { t: t + dt, dur: 0.3, vol: 0.2, ft: 'lowpass', f: 900, f2: 160 });
+        }
+        FM(c, d, { f: 73.4 * k, ratio: 2.41, index: 2.2, t: t + 0.42, dur: 1.0, vol: 0.14, a: 0.01 });
+    },
     bossVictory(c, d, t, k) {
         [62, 66, 69, 74, 78].forEach((m, i) => {
             const ti = t + i * 0.095, last = i === 4;
@@ -22260,7 +22330,8 @@ const SFX_NEW = {
             const score = SCENE_SCORES[window.SceneDirector?.active?.scene?.npc];
             if (score) return { key: score.key, tier: 1 };
         }
-        if (bossOn) return { key: bossKeyNow, tier: bossPhase === 2 ? 3 : 1 };
+        // v143: calor cresce a cada fase do chefe (fase 2 = 0, 3 = 1, 4 e 5 = 2); a chave é a mesma, o compasso segue.
+        if (bossOn) return { key: bossKeyNow, tier: bossPhase >= 2 ? 3 : 1, heat: Math.min(2, Math.max(0, bossPhase - 2)) };
         if (biomeOverride === 'dungeonB' && opening()) return { key: 'dungeonB', tier: 1 };
         if (window.TutorialSystem?.active) return { key: 'tutorial', tier: 1 };
         const biome = biomeOverride || (typeof BiomeSystem !== 'undefined' && BiomeSystem.currentBiome) || 'dungeon';
@@ -22273,7 +22344,7 @@ const SFX_NEW = {
         return ((Math.max(1, floor) - 1) % 10) + 1; // sem blueprint (modo sem andares): ciclo 1-10
     }
     // prev: faixa anterior. Mesma chave (só mudou o tier, ex.: fase 2 do chefe) mantém o compasso (step).
-    function newTrack(key, t0, fade, tier, prev) {
+    function newTrack(key, t0, fade, tier, prev, heat) {
         const def = TRK[key];
         tier = tier || 1;
         const g = def.gain[tier - 1];
@@ -22287,7 +22358,8 @@ const SFX_NEW = {
         return {
             c: C, def, key, tier, P: def.P, out, duck, srcs: [], wind: null,
             next: t0, step: (prev && prev.key === key) ? prev.step : 0, gated: false, alive: true,
-            stepDur: def.stepDur || 60 / (def.bpm * TIER_MUL[tier - 1]) / 4
+            heat: heat || 0,
+            stepDur: def.stepDur || 60 / (def.bpm * TIER_MUL[tier - 1]) / 4 / (1 + 0.03 * (heat || 0))
         };
     }
     function fadeOut(tr) {
@@ -22303,7 +22375,7 @@ const SFX_NEW = {
     function refresh() {
         if (!C || !enabled) return;
         const d = desired();
-        if (cur && cur.alive && cur.key === d.key && cur.tier === d.tier) return;
+        if (cur && cur.alive && cur.key === d.key && cur.tier === d.tier && (cur.heat || 0) === (d.heat || 0)) return;
         const now = C.currentTime;
         const prev = cur;
         // Guarda só a posição musical. O grafo anterior pode ser liberado
@@ -22313,7 +22385,7 @@ const SFX_NEW = {
             mapBookmark = { key: prev.key, step: prev.step };
         }
         fadeOut(cur);
-        cur = newTrack(d.key, now + 0.05, true, d.tier, enteringScene ? prev : mapBookmark || prev);
+        cur = newTrack(d.key, now + 0.05, true, d.tier, enteringScene ? prev : mapBookmark || prev, d.heat);
         if (!enteringScene) mapBookmark = null;
         if (!gateOpen()) { // começou com jogo parado: entra mudo e sobe quando liberar
             cur.gated = true;
@@ -22354,6 +22426,7 @@ const SFX_NEW = {
         const lim = now + 0.25;
         while (tr.next < lim) {
             tr.def.step(tr, tr.step, tr.next);
+            if (tr.heat > 0) stepHeat(tr, tr.step, tr.next);
             tr.step++; tr.next += tr.stepDur;
         }
     }
@@ -22366,7 +22439,8 @@ const SFX_NEW = {
         bossKeyNow = 'boss' + bossNumber(bpKey, floor);
         refresh();
     }
-    function bossPhase2() { if (!bossOn) return; bossPhase = 2; refresh(); }
+    // v143: a fase só sobe (Math.max): a música cresce a cada fase do chefe, de 2 a 5.
+    function bossPhaseTo(n) { if (!bossOn) return; bossPhase = Math.max(bossPhase, n); refresh(); }
     function bossEnd() { bossOn = false; bossPhase = 1; enabled = true; refresh(); }
 
     // Camada de SFX em tempo real (limite de vozes do SND).
@@ -22401,7 +22475,7 @@ const SFX_NEW = {
 
     function status() {
         return { enabled, boss: bossOn, phase: bossPhase, key: cur ? cur.key : null, tier: cur ? cur.tier : null,
-            steps: cur ? cur.step : 0, gated: cur ? cur.gated : null, voices };
+            heat: cur ? cur.heat : 0, steps: cur ? cur.step : 0, gated: cur ? cur.gated : null, voices };
     }
 
     // ---------- Renderização offline (testes) ----------
@@ -22420,22 +22494,23 @@ const SFX_NEW = {
         const r = { peakDb: +db(pk).toFixed(2), rmsDb: +db(Math.sqrt(ss / Math.max(1, n))).toFixed(2), nan };
         return r;
     }
-    async function renderTrack(key, tier, secs) {
+    async function renderTrack(key, tier, secs, heat) {
         const c = new OfflineAudioContext(2, Math.round(secs * NB_SR), NB_SR);
         const saveC = C, saveBus = BUS;
         C = c; BUS = c.destination;
         try {
-            const tr = newTrack(key, 0.05, false, tier);
+            const tr = newTrack(key, 0.05, false, tier, undefined, heat);
             for (let s = 0; ; s++) {
                 const t = 0.05 + s * tr.stepDur;
                 if (t >= secs) break;
                 tr.def.step(tr, s, t);
+                if (tr.heat > 0) stepHeat(tr, s, t);
             }
         } finally { C = saveC; BUS = saveBus; }
         return analyzeBuf(await c.startRendering());
     }
     return {
-        noise: N, init, start, stop, bossStart, bossPhase2, bossEnd, playLayer, lesson, canVoice, addVoice, status, renderTrack, biomes: BIOMES
+        noise: N, init, start, stop, bossStart, bossPhaseTo, bossEnd, playLayer, lesson, canVoice, addVoice, status, renderTrack, biomes: BIOMES
     };
 })();
 
@@ -22767,6 +22842,7 @@ window.SND = {
     playSynergyAwaken() { MusicEngine.playLayer('synergy', 1.1, true); this._duckMusic(); Vibrate.trigger('levelUp'); },
     playCardConfirm() { MusicEngine.playLayer('cardConfirm', 0.45); Vibrate.trigger('ui'); },
     playBossVictory() { MusicEngine.playLayer('bossVictory', 1.75, true); this._duckMusic(); Vibrate.trigger('levelUp'); },
+    playBossFall() { MusicEngine.playLayer('bossFall', 1.6, true); },
     playGameOver() { MusicEngine.playLayer('gameOver', 1.6, true); },
     playElemental(tp) { MusicEngine.playLayer('elem', 0.45, false, tp); },
     playLightning() { this.playElemental('bolt'); },
@@ -22852,7 +22928,8 @@ window.SND = {
         if (this.ctx || mode === 'dungeonB') MusicEngine.start(mode && mode !== 'boss' ? mode : null);
     },
     startBossMusic(bpKey) { if (this.ctx) MusicEngine.bossStart(bpKey); },
-    startBossPhase2() { if (this.ctx) MusicEngine.bossPhase2(); },
+    // v143: a música sobe a cada fase do chefe (n = 2 a 5).
+    startBossPhase(n) { if (this.ctx) MusicEngine.bossPhaseTo(n); },
     stopMusic() { MusicEngine.stop(); },
     resumeBiomeMusic() { if (this.ctx) MusicEngine.bossEnd(); },
 
@@ -28647,6 +28724,8 @@ window.Bestiary = Bestiary;
     <script>
 // === js/rendering/screen-effects.js ===
 // SCREEN EFFECTS - Enhanced with directional blood splatter and elemental reactions
+// v143: alfa do clima da arena por nível de fase do chefe (índice = nível).
+const MOOD_ALFA = [0, 0.16, 0.26, 0.34];
 const ScreenEffects = {
     _flashAlpha: 0,
     _flashColor: '#ffffff',
@@ -28655,6 +28734,10 @@ const ScreenEffects = {
     _shakeY: 0,
     _letterboxT: 0,
     _letterboxMax: 72,
+    _moodLvl: 0,     // v143: clima da arena por fase do chefe (0 a 3)
+    _moodA: 0,       // alfa atual do clima (sobe e desce suave em tickVisual)
+    _moodCol: '#ff8800',
+    _fall: null,     // v143: queda do chefe em andamento {x, y, col, t}
     _bursts: [],
     _arcs: [],
     _stamps: [],
@@ -28740,6 +28823,7 @@ const ScreenEffects = {
         this.triggerFlash(0.18, '#ff2244');
         this._vignetteAlpha = 0.34;
         this._vignetteTarget = 0;
+        this._moodLvl = 0;
         if (!rm) {
             this._letterboxT = 72;
             this._letterboxMax = 72;
@@ -28784,6 +28868,9 @@ const ScreenEffects = {
     
     onBossPhase3(isFinal, boss) {
         const col = isFinal ? '#ff3333' : '#ff8800';
+        // v143: o clima da arena sobe com a fase (fase 2 = nível 1, fase 4 em diante = nível 3)
+        this._moodLvl = Math.min(3, ((boss && boss.phase) || 2) - 1);
+        this._moodCol = col;
         this.triggerShake(isFinal ? 8 : 6);
         this.triggerFlash(0.32, col);
         this._slowTicks = Math.max(this._slowTicks, 14);
@@ -28993,6 +29080,11 @@ const ScreenEffects = {
         else this._vignetteAlpha = 0;
         if (this._bloodSplatterAlpha > 0.01) this._bloodSplatterAlpha *= Math.pow(0.94, f);
         else this._bloodSplatterAlpha = 0;
+        // v143: clima da arena acompanha a fase do chefe (metade da força com reducedMotion)
+        const rm = !!(window.GameSettings && GameSettings.reducedMotion);
+        const alvo = (bossActive && this._moodLvl > 0) ? MOOD_ALFA[this._moodLvl] * (rm ? 0.5 : 1) : 0;
+        this._moodA += (alvo - this._moodA) * (1 - Math.pow(0.97, f));
+        if (!bossActive && this._moodA < 0.01) { this._moodA = 0; this._moodLvl = 0; }
     },
 
     // Zera os efeitos de tela de uma vez (início de run e saída para o menu)
@@ -29000,6 +29092,8 @@ const ScreenEffects = {
         this._flashAlpha = 0; this._deathFlashTimer = 0; this._chromaIntensity = 0;
         this._vignetteAlpha = 0; this._bloodSplatterAlpha = 0; this._bloodSplatterTimer = 0;
         this._letterboxT = 0; this._stamps.length = 0;
+        this._moodLvl = 0; this._moodA = 0;
+        this._fall = null;
     },
 
     update() {
@@ -29031,6 +29125,18 @@ const ScreenEffects = {
             _ring.r += (_ring.maxR - _ring.r) * 0.3;
             if (--_ring.life <= 0) this._rings.splice(_ri, 1);
         }
+        // v143: queda do chefe: anéis e estalos em 0, 12, 24 e 36 ticks; a coluna de luz some em 70
+        if (this._fall) {
+            const F = this._fall, ft = F.t;
+            if (ft === 0 || ft === 12 || ft === 24 || ft === 36) {
+                this._addRing(F.x, F.y, F.col, 70 + ft * 2, 18, 4, 0);
+                const ox = (Math.random() * 2 - 1) * 22, oy = (Math.random() * 2 - 1) * 22;
+                if (typeof spawnParticles === 'function') spawnParticles(F.x + ox, F.y + oy, F.col, 12, 4);
+                this.triggerShake(5);
+            }
+            F.t++;
+            if (F.t > 70) this._fall = null;
+        }
         if (this._slowTicks > 0) this._slowTicks--;
         if (this._hitstopCd > 0) this._hitstopCd--;
         if (this._ringCd > 0) this._ringCd--;
@@ -29050,6 +29156,7 @@ const ScreenEffects = {
         this._arcs.length = 0;
         this._stamps.length = 0;
         this._shakeX = 0; this._shakeY = 0; this._letterboxT = 0;
+        this._fall = null;
         this._slowTicks = 0;
         this._hitstopCd = 0;
         this._ringCd = 0;
@@ -29077,6 +29184,17 @@ const ScreenEffects = {
         if (!strong && this._hitstopCd > 0) return;
         this._hitstop(frames);
         this._hitstopCd = Math.max(this._hitstopCd, 10);
+    },
+
+    // v143: queda do chefe (o Guardião Final cai de joelhos e some). Com reducedMotion, só partículas.
+    onBossFall(x, y, col) {
+        if (typeof SND !== 'undefined' && SND.playBossFall) SND.playBossFall();
+        if (window.GameSettings && GameSettings.reducedMotion) {
+            if (typeof spawnParticles === 'function') spawnParticles(x, y, col, 14, 4);
+            return;
+        }
+        this._fall = { x: x, y: y, col: col, t: 0 };
+        this._letterboxT = this._letterboxMax = 60;
     },
 
     _addRing(x, y, color, maxR, life, width, spokes) {
@@ -29154,9 +29272,27 @@ const ScreenEffects = {
     },
 
     drawRings(ctx, cx, cy) {
-        const rs = this._rings, bs = this._bursts, ac = this._arcs;
-        if (!rs.length && !bs.length && !ac.length) return;
+        const rs = this._rings, bs = this._bursts, ac = this._arcs, F = this._fall;
+        if (!rs.length && !bs.length && !ac.length && !F) return;
         ctx.save();
+        if (F) {
+            // v143: coluna de luz da queda, em degraus de 3 px que sobem 260 px; some com o tempo
+            const fk = 1 - F.t / 70, fx = F.x - cx, fy = F.y - cy;
+            const w = Math.round(30 * fk / 3) * 3;
+            if (w > 0) {
+                const x0 = PixelFX.snap(fx - w / 2, 3);
+                ctx.fillStyle = F.col;
+                ctx.globalAlpha = 0.28;
+                for (let yy = 3; yy <= 260; yy += 3) ctx.fillRect(x0, PixelFX.snap(fy - yy, 3), w, 3);
+                const wc = Math.round(w / 9) * 3;
+                if (wc > 0) {
+                    ctx.fillStyle = '#ffffff';
+                    ctx.globalAlpha = 0.5;
+                    const xc = PixelFX.snap(fx - wc / 2, 3);
+                    for (let yy = 3; yy <= 260; yy += 3) ctx.fillRect(xc, PixelFX.snap(fy - yy, 3), wc, 3);
+                }
+            }
+        }
         for (let i = 0; i < rs.length; i++) {
             const r = rs[i];
             const a = Math.max(0, r.life / r.maxLife);
@@ -29201,30 +29337,64 @@ const ScreenEffects = {
     // Faixas de impacto em pixel art nas bordas. O centro permanece legível e
     // a quantidade de pixels compostos cresce com o perímetro, não com a área.
     _drawHurtEdges(ctx, alpha) {
-        if (!this._hurtStrip) {
-            const strip = this._hurtStrip = document.createElement('canvas');
-            strip.width = 160;
-            strip.height = 24;
-            const g = strip.getContext('2d');
-            for (let x = 0; x < strip.width; x++) {
-                const corner = Math.abs(x / 80 - 1);
-                const reach = Math.round(8 + corner * corner * 13 + ((x * 67) % 13) / 5);
-                for (let y = 0; y < reach; y++) {
-                    g.fillStyle = y < 2 ? '#ff6558' : '#fa2544';
-                    g.globalAlpha = 0.9 * (1 - y / reach) ** 2;
-                    g.fillRect(x, y, 1, 1);
-                }
+        if (!this._hurtStrip) this._hurtStrip = this._edgeStrip('#ff6558', '#fa2544');
+        this._drawEdgeBands(ctx, this._hurtStrip, alpha);
+    },
+
+    // Faixa de borda em pixel art (160x24): 2 px do topo na cor 'top', o resto na cor 'body'.
+    // Cache por par de cores: a faixa é montada uma vez e reutilizada em todo quadro.
+    _edgeStrip(top, body) {
+        if (!this._stripCache) this._stripCache = {};
+        const porTopo = this._stripCache[top] || (this._stripCache[top] = {});
+        if (porTopo[body]) return porTopo[body];
+        const strip = document.createElement('canvas');
+        strip.width = 160;
+        strip.height = 24;
+        const g = strip.getContext('2d');
+        for (let x = 0; x < strip.width; x++) {
+            const corner = Math.abs(x / 80 - 1);
+            const reach = Math.round(8 + corner * corner * 13 + ((x * 67) % 13) / 5);
+            for (let y = 0; y < reach; y++) {
+                g.fillStyle = y < 2 ? top : body;
+                g.globalAlpha = 0.9 * (1 - y / reach) ** 2;
+                g.fillRect(x, y, 1, 1);
             }
         }
+        porTopo[body] = strip;
+        return strip;
+    },
+
+    // Desenha a faixa nas 4 bordas da tela (girando o contexto a cada lado).
+    _drawEdgeBands(ctx, strip, alpha) {
         const depth = Math.min(54, Math.ceil(Math.min(width, height) * 0.12));
         ctx.save();
         ctx.imageSmoothingEnabled = false;
         ctx.globalAlpha = alpha;
         for (let i = 0; i < 4; i++) {
             const span = i % 2 ? height : width;
-            ctx.drawImage(this._hurtStrip, 0, 0, span, depth);
+            ctx.drawImage(strip, 0, 0, span, depth);
             ctx.translate(span, 0);
             ctx.rotate(Math.PI / 2);
+        }
+        ctx.restore();
+    },
+
+    // v143: clima da arena por fase do chefe. Faixas nas bordas com a cor da fase e, sem
+    // reducedMotion, brasas que sobem só nas laterais (centro limpo). Sem objeto por brasa.
+    _drawBossMood(ctx) {
+        this._drawEdgeBands(ctx, this._edgeStrip('#ffd86b', this._moodCol), this._moodA);
+        if (window.GameSettings && GameSettings.reducedMotion) return;
+        const n = this._moodLvl * 7;
+        ctx.save();
+        ctx.fillStyle = this._moodCol;
+        for (let i = 0; i < n; i++) {
+            const sorte = (i * 0.618) % 1;
+            const vida = (gameTime * 0.02 + i * 0.173) % 1;
+            const x = (i & 1) ? width * 0.22 * sorte : width * (0.78 + 0.22 * sorte);
+            const y = height * (1 - vida);
+            const sz = 2 + (i & 1);
+            ctx.globalAlpha = Math.min(1, (1 - vida) * this._moodA * 2.2);
+            ctx.fillRect(PixelFX.snap(x, 3), PixelFX.snap(y, 3), sz, sz);
         }
         ctx.restore();
     },
@@ -29292,6 +29462,8 @@ const ScreenEffects = {
     },
 
     drawPostProcess(ctx) {
+        // v143: clima da arena por fase do chefe (antes do flash e da vinheta)
+        if (this._moodA > 0.01 && (window.GFX === undefined || window.GFX.vignette)) this._drawBossMood(ctx);
         // Flash overlay
         if (this._flashAlpha > 0.01) {
             ctx.save();
@@ -38835,6 +39007,10 @@ class Boss extends Enemy {
         this.abilityCooldown--;
         this.hazardTimer++;
         if(this._phaseGuardFrames > 0) this._phaseGuardFrames--;
+        if (this._roarT > 0) {
+            this._roarT--;
+            if (this._roarT === 24 || this._roarT === 12) ScreenEffects._addRing(this.x, this.y, this.phase >= 4 ? '#ff2200' : (this.phase === 3 ? '#ff0000' : '#ff8800'), 150, 18, 3, 0);
+        }
 
         if (this._gateDuel) {
             if (this._seal) { GateSeal.tick(this, p, m); return; }
@@ -38912,6 +39088,7 @@ class Boss extends Enemy {
         while (this.phase < phaseCount && hpRatio <= _phaseThresholds[this.phase - 1]) {
             this.phase++;
             const _np = this.phase;
+            this._roarT = 36; // v143: rugido da troca de fase (desconta em _roarT no tick)
             // getBossSpeedMult(1) = 1.0, então a fase 1 mantém a velocidade base do andar/Abismo
             this.s = (this._baseS || CONFIG.BOSS_SPEED) * DifficultySystem.getBossSpeedMult(_np);
             if (_np === 2) {
@@ -38920,7 +39097,6 @@ class Boss extends Enemy {
                 shake = Math.max(shake, 5);
                 ScreenEffects.onBossPhase3(false, this);
                 if (window.SND && SND.playBossPhase) SND.playBossPhase(2);
-                if (window.SND && SND.startBossPhase2) SND.startBossPhase2();
                 this.trySummonMinions(m);
                 this._spawnFirePillars(p, m);
             } else if (_np === 3) {
@@ -38944,6 +39120,8 @@ class Boss extends Enemy {
                 this.trySummonMinions(m);
                 this.trySummonMinions(m);
             }
+            // v143: a música cresce em todas as fases (2 a 5), não só na 2.
+            if (window.SND && SND.startBossPhase) SND.startBossPhase(_np);
             if (!_bossBanner && !this._gateDuel && !this._maestro && !this._herald && !this._founder) {
                 const _pl = window.I18n ? I18n.t(_np === 2 ? 'log.bossPhase2' : (_np === 3 ? 'log.bossPhase3' : (_np === 4 ? 'log.bossPhase4' : 'log.bossPhase5'))) : ' - FASE ' + _np + '!';
                 _bossBanner = { name: this.name, nameKey: this.nameKey || null, key: this._blueprint ? this._blueprint.key : null, timer: 90, line: String(_pl).replace(/^\s*-\s*/, '').trim() };
@@ -39433,7 +39611,17 @@ class Boss extends Enemy {
         ctx.restore();
         const captain = this._blueprint?.key === 'shadow_warden' && typeof WardenArt !== 'undefined';
         const maestro = this._blueprint?.key === 'dark_lord' && typeof MaestroArt !== 'undefined';
+        // v143: rugido da fase nova: o corpo incha e volta, ancorado nos pés (sem reducedMotion)
+        const _roar = (this._roarT > 0 && !(window.GameSettings && GameSettings.reducedMotion)) ? Math.sin(Math.PI * this._roarT / 36) : 0;
+        if (_roar > 0) {
+            const _pex = bx, _pey = by + this.radius;
+            ctx.save();
+            ctx.translate(_pex, _pey);
+            ctx.scale(1 + 0.12 * _roar, 1 + 0.18 * _roar);
+            ctx.translate(-_pex, -_pey);
+        }
         this._drawBossBody(ctx, bx, by, captain, maestro);
+        if (_roar > 0) ctx.restore();
 
         // A barra do HUD já mostra nome, fase, vida e atordoamento do chefe.
         if (!(captain || maestro || this._founder) || !bossActive) {
