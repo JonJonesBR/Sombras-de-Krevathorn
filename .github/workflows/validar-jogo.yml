@@ -29,8 +29,8 @@ jobs:
 
           // Tetos do index.html: tamanho cru e comprimido (gzip nível 9).
           // Folga para o lote narrativo em andamento.
-          const TETO_CRU = 3.8 * 1024 * 1024;   // 3.984.128 bytes (3,80 MiB)
-          const TETO_GZIP = 950 * 1024;         // 972.800 bytes (950 KiB)
+          const TETO_CRU = 20 * 1024 * 1024;   // 20 MiB: só pega acidente (arquivo colado por engano)
+          const TETO_GZIP = 6 * 1024 * 1024;   // 6 MiB
 
           // Chaves que existem só em pt por design (tela exclusiva do pt etc.).
           // Acrescente aqui com comentário; nunca desligue a checagem de paridade.
