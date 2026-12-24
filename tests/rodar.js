@@ -19,7 +19,7 @@ const PORTA_HTTP = Number(process.env.PORTA_HTTP) || 8799;
 const PORTA_CDP = Number(process.env.PORTA_CDP) || 9334;
 const URL_JOGO = 'http://127.0.0.1:' + PORTA_HTTP + '/index.html';
 const ESPERA_CARGA = 6000;             // ms até o jogo estar pronto
-const TEMPO_MAXIMO = 3 * 60 * 1000;    // teto da suíte inteira
+const TEMPO_MAXIMO = 5 * 60 * 1000;    // teto da suíte inteira
 
 const BINARIOS = [
   '/usr/bin/google-chrome',

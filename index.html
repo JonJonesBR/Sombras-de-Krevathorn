@@ -3100,6 +3100,8 @@ const SaveSystem = {
         storyFlags: null, sceneState: null,
         // F4: final da História aberto na escolha ({ stage: 'choice' }). null em saves antigos.
         endingPending: null,
+        // v143: recompensa de chefe ainda não escolhida ({ key }). null em saves antigos.
+        bossReward: null,
         // Pets ativos da run (PetSystem.petActive): [] em saves antigos; ver _cleanPets
         petActive: [],
         // Estado de vínculo/acampamento da run por pet: {} em saves antigos
@@ -3238,6 +3240,8 @@ const SaveSystem = {
             sceneState: (window.SceneDirector && typeof SceneDirector.exportState === 'function') ? SceneDirector.exportState() : null,
             // F4: etapa retomável do final (a escolha). Campo opcional: null fora do final.
             endingPending: _endingPending,
+            // v143: chefe já caiu e a recompensa ainda espera: o continue volta a oferecê-la
+            bossReward: window.BossRewardSystem ? BossRewardSystem.pendingForSave() : null,
             // Pets ativos da run (campo opcional: ausente em saves antigos, que carregam []). Só tipos válidos.
             petActive: (typeof PetSystem !== 'undefined') ? this._cleanPets(PetSystem.petActive) : [],
             petRunState: (typeof PetSystem !== 'undefined' && PetSystem.exportRunState) ? PetSystem.exportRunState() : {},
@@ -3583,6 +3587,11 @@ const SaveSystem = {
             if (typeof ep !== 'object' || Array.isArray(ep) || Object.getPrototypeOf(ep) !== Object.prototype) return false;
             const escolhaValida = ep.stage === 'scene' && ['blood', 'freedom', 'peace'].includes(ep.choice);
             if (ep.stage !== 'choice' && !escolhaValida) return false;
+        }
+        if (data.bossReward !== undefined && data.bossReward !== null) {
+            const br = data.bossReward;
+            if (typeof br !== 'object' || Array.isArray(br) || Object.getPrototypeOf(br) !== Object.prototype) return false;
+            if (typeof br.key !== 'string' || br.key.length > 40) return false;
         }
         if (data._migratedAt !== undefined && data._migratedAt !== null && (!Number.isSafeInteger(data._migratedAt) || data._migratedAt < 0)) return false;
         return true;
@@ -13821,7 +13830,12 @@ function _doContinue() {
     _fadeState = null;
     _transitioning = false;
     // Na tela de continuar o _deathFlashTimer ficou parado: zera para não pulsar vermelho ao reviver
-    if (typeof ScreenEffects !== 'undefined') ScreenEffects.resetVisual();
+    if (typeof ScreenEffects !== 'undefined') {
+        ScreenEffects.resetVisual();
+        // v143: o chefe segue vivo na fase em que estava: o clima da arena volta com ele
+        const _chefe = entities.find(e => e && e.isBoss && e.alive);
+        if (_chefe && _chefe.phase > 1) ScreenEffects.setBossMood(_chefe.phase);
+    }
 
     const sp = map.getSafeSpawn(200);
     player && (player.x = sp.x, player.y = sp.y);
@@ -15084,6 +15098,7 @@ window.CinemaEngine = CinemaEngine;
 const EndingSystem = {
     active: false, _emitted: false, _choice: null, _cls: null, _confirm: null,
     _ov: null, _timer: null, _pause: false,
+    _fallT: 0, _fallBoss: null, // v143: queda do Guardião em andamento (ticks que faltam)
 
     _T(o) { const l = (typeof I18n !== 'undefined' && I18n.lang) ? I18n.lang : 'pt'; return o[l] || o.pt || ''; },
     _reduced() { return !!(window.GameSettings && GameSettings.reducedMotion); },
@@ -15153,9 +15168,12 @@ const EndingSystem = {
         boss.hp = 0;
         // F4.2: armadura se desfaz + silhueta menor (ajoelhado lê na tela).
         try { boss._armorHp = 0; } catch (e) {}
+        // Avisos de golpe que estavam no ar ficariam desenhados sobre ele durante a queda
+        boss._burstTelegraph = boss._poundTelegraph = boss._teleportT = 0;
         try { boss.radius = Math.max(12, Math.floor(boss.radius * 0.6)); boss._spriteScale = Math.max(1.15, (boss._spriteScale || 2.2) * 0.6); } catch (e) {}
         // Combate para com segurança: sem projéteis do chefe, sem bossActive.
         bossActive = false;
+        try { BossHPBar.hide(); } catch (e) {}
         try { if (typeof SND !== 'undefined' && SND.stopMusic) SND.stopMusic(); } catch (e) {}
         if (typeof ScreenEffects !== 'undefined') {
             if (ScreenEffects.triggerShake) ScreenEffects.triggerShake(10);
@@ -15164,10 +15182,34 @@ const EndingSystem = {
         if (typeof spawnParticles !== 'undefined') spawnParticles(boss.x, boss.y, '#ffb866', 30, 6);
         if (typeof addLog === 'function') addLog(window.I18n ? I18n.t('log.bossSlain') : 'O Guardião cai…');
         gameState = 'CUTSCENE';
-        this.begin();
+        // v143: antes da pergunta, a queda: a câmera vai até ele e a coluna de luz se apaga.
+        if (!this.active && !this._emitted) {
+            this.active = true;
+            this._cls = this._clsNow();
+            this._fallBoss = boss;
+            this._fallT = this._reduced() ? 45 : 110;
+            if (typeof ScreenEffects !== 'undefined' && ScreenEffects.onBossFall) ScreenEffects.onBossFall(boss.x, boss.y, boss._bpGlow || '#ffd86b');
+        } else this.begin();
         // v143: o Guardião caído já é progresso; sem este save, um reload refaz a luta.
         Debug.safe(() => SaveSystem.save(), 'autosaveEndingChoice');
         return true;
+    },
+
+    // Um passo da queda do Guardião (chamado por update() em CUTSCENE). O mundo segue parado:
+    // só andam os efeitos, as partículas e a câmera. No fim, abre a pergunta.
+    tickFall() {
+        const b = this._fallBoss;
+        this._fallT--;
+        gameTime++;
+        ScreenEffects.update();
+        DamageNumbers.update();
+        for (let i = particles.length - 1; i >= 0; i--) if (particles[i].alive && particles[i].life > 0 && (i + gameTime) % 2 === 0) particles[i].update();
+        if (b && !this._reduced()) {
+            camX += (b.x - width / 2 - camX) * 0.05;
+            camY += (b.y - height / 2 - camY) * 0.05;
+            _clampCamera();
+        }
+        if (this._fallT <= 0) this.showChoice();
     },
 
     showChoice() {
@@ -15318,6 +15360,7 @@ const EndingSystem = {
         return ov;
     },
     _cleanup(full) {
+        this._fallT = 0; this._fallBoss = null;
         if (this._timer) { clearTimeout(this._timer); this._timer = null; }
         this._pending = null;
         if (this._ov) { try { this._ov.remove(); } catch (e) {} this._ov = null; }
@@ -17025,7 +17068,10 @@ function _updatePortalAndFloor() {
     }
     if (dungeonPortal.update) dungeonPortal.update();
     else dungeonPortal.timer++;
-    
+    // v143: quem derruba o chefe de perto já está sobre o portal: ele só atende depois da
+    // queda e da recompensa, senão o acampamento cobriria a cena e daria para descer sem ela.
+    if (window.BossRewardSystem && BossRewardSystem._pendingBoss) return;
+
     if (player && Math.hypot(player.x - dungeonPortal.x, player.y - dungeonPortal.y) < 55) {
         // Acampamento do mercador entre pisos (loja/descanso/santuário)
         if (typeof CampSystem !== 'undefined' && !CampSystem.state && CampSystem.isEligible()) {
@@ -18413,6 +18459,16 @@ function _updateCameraLead() {
     L.y += (ay - L.y) * 0.07;
 }
 
+// Prende a câmera nas bordas do mapa (mapa em px de mundo = tiles * TILE_SIZE): sem isso,
+// encostar na borda mostrava até ~40% de tela preta. Mapa menor que a tela fica centralizado.
+function _clampCamera() {
+    if (!map || !(width > 0) || !(height > 0)) return;
+    const _worldW = (map.width || CONFIG.MAP_WIDTH) * CONFIG.TILE_SIZE;
+    const _worldH = (map.height || CONFIG.MAP_HEIGHT) * CONFIG.TILE_SIZE;
+    camX = (_worldW > width) ? Math.min(Math.max(camX, 0), _worldW - width) : (_worldW - width) / 2;
+    camY = (_worldH > height) ? Math.min(Math.max(camY, 0), _worldH - height) : (_worldH - height) / 2;
+}
+
 function _updateCameraAndHUD() {
     // Deixe o centro da área de treino livre para o sino e o alvo.
     const side = TutorialSystem.active && width > height && width >= 620;
@@ -18420,14 +18476,7 @@ function _updateCameraAndHUD() {
     const tx = player ? player.x - width/2 - (side ? TutorialSystem._cardWidth() / 2 : 0) + _camLead.x : 0;
     const ty = player ? player.y - height/2 - (TutorialSystem.active && !side ? height * 0.09 : 0) + _camLead.y : 0;
     camX += (tx - camX) * CONFIG.CAMERA_LERP; camY += (ty - camY) * CONFIG.CAMERA_LERP;
-    // Prende a câmera nas bordas do mapa (mapa em px de mundo = tiles * TILE_SIZE): sem isso,
-    // encostar na borda mostrava até ~40% de tela preta. Mapa menor que a tela fica centralizado.
-    if (map && width > 0 && height > 0) {
-        const _worldW = (map.width || CONFIG.MAP_WIDTH) * CONFIG.TILE_SIZE;
-        const _worldH = (map.height || CONFIG.MAP_HEIGHT) * CONFIG.TILE_SIZE;
-        camX = (_worldW > width) ? Math.min(Math.max(camX, 0), _worldW - width) : (_worldW - width) / 2;
-        camY = (_worldH > height) ? Math.min(Math.max(camY, 0), _worldH - height) : (_worldH - height) / 2;
-    }
+    _clampCamera();
     // Reduced shake for feedback (50% of original)
     if (shake > 0) shake *= CONFIG.SHAKE_DECAY; if (shake < CONFIG.SHAKE_THRESHOLD) shake = 0;
     // ── HUD and UI updates ───────────────────────────────────────────
@@ -18482,12 +18531,14 @@ function _tickMusicLayers() { if (window.SND && SND.tickLayers) SND.tickLayers()
 function _tickEntities() { Debug.time('entities', _updateEntitySimulation); }
 function _tickQuestSystem() { if (window.QuestSystem) QuestSystem.update(); }
 function _tickAutosave() { SaveSystem.save(); }
+function _tickEndingFall() { EndingSystem.tickFall(); }
 
 function update() {
     // Audio layers track real time, not the simulation clock. The sim freezes
     // while a panel is open, so a layer started before the panel (the boss
     // climax drone) would never receive its stop and would drone on forever.
     if (window.SND && SND.tickLayers) Debug.safe(_tickMusicLayers, 'musicLayers');
+    if (gameState === 'CUTSCENE' && EndingSystem._fallT > 0) { Debug.safe(_tickEndingFall, 'endingFall'); return; }
     if (gameState !== 'PLAYING') return;
     Debug.safe(_handlePlayerDeath, 'handlePlayerDeath');
     if (gameState !== 'PLAYING') return;
@@ -19435,7 +19486,7 @@ function _drawScreenSpaceHUD() {
         if (!controls || controls.move) Input.drawJoystick(ctx, Input.left, "left");
         if (!controls || controls.shoot) Input.drawJoystick(ctx, Input.right, "right");
     }
-    if (!_anyPanelOpen()) Debug.time('postfx', () => ScreenEffects.drawPostProcess(ctx));
+    if (!_anyPanelOpen() || EndingSystem._fallT > 0) Debug.time('postfx', () => ScreenEffects.drawPostProcess(ctx));
     // Por tempo simulado: evita redesenho em telas de 120 Hz e não perde a
     // atualização se o aparelho saltar o quadro múltiplo de três.
     if (!_npcOpen && (_mmDirty || gameTime < _lastMiniTick || gameTime - _lastMiniTick >= 3)) {
@@ -19574,7 +19625,8 @@ function draw() {
         _drawSteps = _drawStepsDue();
 
         // If not PLAYING, stop here - draw nothing (let HUD show through)
-        if (gameState !== 'PLAYING' && gameState !== 'CONTINUE' && gameState !== 'WIN') {
+        // (exceção: a queda do Guardião Final, em CUTSCENE, ainda mostra o mundo)
+        if (gameState !== 'PLAYING' && gameState !== 'CONTINUE' && gameState !== 'WIN' && !(gameState === 'CUTSCENE' && EndingSystem._fallT > 0)) {
             return;
         }
         
@@ -19626,7 +19678,8 @@ function draw() {
         
         // Draw world layer ONCE with the correct transform
         // Skip world rendering when panels are open for performance
-        if (!_anyPanelOpen()) {
+        // (a queda do Guardião conta como painel para o resto do jogo, mas o mundo dela aparece)
+        if (!_anyPanelOpen() || EndingSystem._fallT > 0) {
 
         Debug.time('world', _drawWorldLayer);
         Debug.time('light', _drawLightingLayer);
@@ -20948,7 +21001,7 @@ function loop(timestamp) {
 
     Debug.beginFrame();
     // Abrir/fechar painel muda o que o canvas mostra e a altura do HUD: suja os dois uma vez.
-    const _panelOpen = _anyPanelOpen();
+    const _panelOpen = _anyPanelOpen() && !(EndingSystem._fallT > 0);
     if (_panelOpen !== _panelOpenPrev) {
         _panelOpenPrev = _panelOpen;
         _frameStale = true;
@@ -25095,6 +25148,7 @@ const BossRewardSystem = {
     _choiceTimer: null,
     // Recompensa suspensa: o chefe morreu com painel aberto ou o jogo fora de PLAYING.
     _pendingBoss: null,
+    _wait: 0, // v143: ticks de jogo até o painel abrir (a queda do chefe aparece antes)
 
     init() {
         this._el = document.getElementById('boss-reward-overlay');
@@ -25154,9 +25208,28 @@ const BossRewardSystem = {
         if (!this._pendingBoss || this.active) return;
         if (typeof gameState !== 'undefined' && gameState !== 'PLAYING') return;
         if (typeof _anyPanelOpen === 'function' && _anyPanelOpen()) return;
+        if (this._wait > 0) { this._wait--; return; }
         const boss = this._pendingBoss;
         this._pendingBoss = null;
         this.trigger(boss);
+    },
+
+    // v143: chamado na morte do chefe. A recompensa espera a queda; se já houver uma
+    // esperando, a nova abre na hora e a outra segue na fila.
+    schedule(boss) {
+        if (this._pendingBoss) { this.trigger(boss); return; }
+        this._pendingBoss = boss;
+        this._wait = (window.GameSettings && GameSettings.reducedMotion) ? 25 : 78;
+    },
+
+    // O chefe caído vira só a chave: é o que a tela precisa para nome, retrato e troféus.
+    pendingForSave() {
+        const b = this._pendingBoss;
+        return b ? { key: String((b._blueprint && b._blueprint.key) || b.enemyType || 'boss') } : null;
+    },
+    restore(saved) {
+        const bp = BOSS_BLUEPRINTS.find(b => b.key === saved.key) || null;
+        this.schedule({ _blueprint: bp, enemyType: saved.key, name: bp ? bp.name : '', nameKey: bp ? bp.nameKey : null });
     },
 
     // Dois toques: o primeiro só arma e troca o texto, o segundo dispensa de fato.
@@ -28881,11 +28954,15 @@ const ScreenEffects = {
         this._splatterSeed = (this._splatterSeed * 1664525 + 1013904223) >>> 0;
     },
     
+    setBossMood(phase) {
+        this._moodLvl = Math.min(3, phase - 1);
+        this._moodCol = phase > 2 ? '#ff3333' : '#ff8800';
+    },
+
     onBossPhase3(isFinal, boss) {
         const col = isFinal ? '#ff3333' : '#ff8800';
         // v143: o clima da arena sobe com a fase (fase 2 = nível 1, fase 4 em diante = nível 3)
-        this._moodLvl = Math.min(3, ((boss && boss.phase) || 2) - 1);
-        this._moodCol = col;
+        this.setBossMood((boss && boss.phase) || 2);
         this.triggerShake(isFinal ? 8 : 6);
         this.triggerFlash(0.32, col);
         this._slowTicks = Math.max(this._slowTicks, 14);
@@ -29291,21 +29368,16 @@ const ScreenEffects = {
         if (!rs.length && !bs.length && !ac.length && !F) return;
         ctx.save();
         if (F) {
-            // v143: coluna de luz da queda, em degraus de 3 px que sobem 260 px; some com o tempo
-            const fk = 1 - F.t / 70, fx = F.x - cx, fy = F.y - cy;
-            const w = Math.round(30 * fk / 3) * 3;
-            if (w > 0) {
-                const x0 = PixelFX.snap(fx - w / 2, 3);
-                ctx.fillStyle = F.col;
-                ctx.globalAlpha = 0.28;
-                for (let yy = 3; yy <= 260; yy += 3) ctx.fillRect(x0, PixelFX.snap(fy - yy, 3), w, 3);
-                const wc = Math.round(w / 9) * 3;
-                if (wc > 0) {
-                    ctx.fillStyle = '#ffffff';
-                    ctx.globalAlpha = 0.5;
-                    const xc = PixelFX.snap(fx - wc / 2, 3);
-                    for (let yy = 3; yy <= 260; yy += 3) ctx.fillRect(xc, PixelFX.snap(fy - yy, 3), wc, 3);
-                }
+            // v143: coluna de luz da queda: três faixas, da mais larga na cor do chefe ao miolo
+            // branco, que descem até ele nos 12 primeiros ticks e afinam até sumir
+            const fk = 1 - F.t / 70, fx = F.x - cx, fy = PixelFX.snap(F.y - cy + 12, 3);
+            const topo = -12, alt = Math.max(0, (fy - topo) * Math.min(1, F.t / 12));
+            for (let k = 0; k < 3; k++) {
+                const w = Math.round((k === 0 ? 66 : k === 1 ? 36 : 12) * fk / 3) * 3;
+                if (w <= 0) continue;
+                ctx.fillStyle = k === 2 ? '#ffffff' : F.col;
+                ctx.globalAlpha = k === 0 ? 0.16 : k === 1 ? 0.28 : 0.6;
+                ctx.fillRect(PixelFX.snap(fx - w / 2, 3), topo, w, alt);
             }
         }
         for (let i = 0; i < rs.length; i++) {
@@ -29478,7 +29550,7 @@ const ScreenEffects = {
 
     drawPostProcess(ctx) {
         // v143: clima da arena por fase do chefe (antes do flash e da vinheta)
-        if (this._moodA > 0.01 && (window.GFX === undefined || window.GFX.vignette)) this._drawBossMood(ctx);
+        if (this._moodA > 0.01) this._drawBossMood(ctx);
         // Flash overlay
         if (this._flashAlpha > 0.01) {
             ctx.save();
@@ -39011,6 +39083,10 @@ class Boss extends Enemy {
     update(p, m) {
         // F4.2: ajoelhado — sem andar, sem atacar, sem fases.
         if (this._kneeling) return;
+        if (this._roarT > 0) {
+            this._roarT--;
+            if (this._roarT === 24 || this._roarT === 12) ScreenEffects._addRing(this.x, this.y, this.phase >= 4 ? '#ff2200' : (this.phase === 3 ? '#ff0000' : '#ff8800'), 150, 18, 3, 0);
+        }
         if (this._staggerT > 0) { this._releaseT = 0; this._staggerT--; return; }
         if(this.frozen > 0) return;
         this._strideStart = this.walkTimer;
@@ -39022,10 +39098,6 @@ class Boss extends Enemy {
         this.abilityCooldown--;
         this.hazardTimer++;
         if(this._phaseGuardFrames > 0) this._phaseGuardFrames--;
-        if (this._roarT > 0) {
-            this._roarT--;
-            if (this._roarT === 24 || this._roarT === 12) ScreenEffects._addRing(this.x, this.y, this.phase >= 4 ? '#ff2200' : (this.phase === 3 ? '#ff0000' : '#ff8800'), 150, 18, 3, 0);
-        }
 
         if (this._gateDuel) {
             if (this._seal) { GateSeal.tick(this, p, m); return; }
@@ -39639,7 +39711,7 @@ class Boss extends Enemy {
         if (_roar > 0) ctx.restore();
 
         // A barra do HUD já mostra nome, fase, vida e atordoamento do chefe.
-        if (!(captain || maestro || this._founder) || !bossActive) {
+        if ((!(captain || maestro || this._founder) || !bossActive) && !this._kneeling) {
             // Boss name above
             ctx.fillStyle = '#fff';
             ctx.font = 'bold 12px ' + COLORS.CANVAS_FONT;
@@ -39846,7 +39918,7 @@ class Boss extends Enemy {
             addLog(' ' + this.name + (window.I18n ? I18n.t('log.bossSlain') : ' derrotado!'));
             if (this._blueprint && window.I18n) addLog('“' + I18n.t('boss.' + this._blueprint.key + '.death') + '”');
             if (window.RunObjectiveSystem) RunObjectiveSystem.onBossKill(this);
-            if (window.BossRewardSystem) BossRewardSystem.trigger(this);
+            if (window.BossRewardSystem) BossRewardSystem.schedule(this);
             // Drop extra loot (currency spread out)
             const currencyDrops = Math.floor(CONFIG.TREASURE_GOBLIN_CURRENCY_DROP * this.lootMult);
             for(let i = 0; i < currencyDrops; i++) {
@@ -50179,6 +50251,7 @@ window.SkillTreeUI = SkillTreeUI;
         },
 
          openPanel(panelId) {
+            if (EndingSystem._fallT > 0) return; // queda do Guardião em cena: nada abre por cima
              const supportedPanels = ['shop', 'skills', 'stats', 'achievements', 'lore', 'daily', 'meta', 'camp', 'prestige', 'bag'];
              if (!supportedPanels.includes(panelId)) return;
              
@@ -53674,7 +53747,7 @@ window.GameBootstrap = {
             // luta do Guardião. Save antigo (sem o campo) segue o fluxo normal.
             if (save.endingPending && window.EndingSystem && typeof EndingSystem.resumePending === 'function') {
                 EndingSystem.resumePending(save.endingPending);
-            }
+            } else if (save.bossReward && window.BossRewardSystem) BossRewardSystem.restore(save.bossReward);
             Debug.info('Game continued: floor ' + dungeonLevel + ', class ' + cls);
         }, 'continueGame');
     },

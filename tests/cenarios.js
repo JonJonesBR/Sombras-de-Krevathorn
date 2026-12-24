@@ -2176,7 +2176,10 @@ try {
   if (SaveSystem._validate(ruim)) falhas.push('_validate aceitou scene com choice x');
   if (!SaveSystem._validate(boa)) falhas.push('_validate recusou scene com choice peace');
 } finally {
-  try { EndingSystem._cleanup(true); } catch (e) {}
+  // Sem concluir o final: concluir gravaria vitória e estatísticas da carreira
+  try { EndingSystem._cleanup(); } catch (e) {}
+  CinemaEngine._clearTimers(); CinemaEngine._stopPad(); CinemaEngine.active = false; CinemaEngine._spec = null;
+  const covF = document.getElementById('cinema-overlay'); if (covF) covF.style.display = 'none';
   EndingSystem.active = false; EndingSystem._choice = null; EndingSystem._confirm = null; EndingSystem._emitted = oldEmitted;
   if (oldRaw === null) localStorage.removeItem(SaveSystem.KEY); else localStorage.setItem(SaveSystem.KEY, oldRaw);
   entities = oldEntities; bossActive = false;
@@ -2185,6 +2188,101 @@ try {
 return { falhas };
 })()`,
     verificar: r => r.falhas || ['sem resultado']
+  },
+  {
+    // A queda do chefe aparece antes de qualquer painel: recompensa, acampamento ou escolha do final.
+    nome: 'queda_antes_do_painel',
+    codigo: `(async () => {
+${PREPARO}
+const falhas = [];
+const oldRaw = localStorage.getItem(SaveSystem.KEY), oldLvl = dungeonLevel, oldP = DifficultySystem.preset;
+const oldMode = gameMode, oldEmitted = EndingSystem._emitted, oldPortal = dungeonPortal, oldRoom = _storyRoom;
+try {
+  // Chefe comum: recompensa espera, e o portal sob os pés também
+  gameMode = 'dungeon'; DifficultySystem.preset = 'normal'; dungeonLevel = DifficultySystem.dungeonLevel = 3;
+  const b = new Boss(player.x + 60, player.y);
+  b.applyFloorBlueprint(BiomeSystem.getBossBlueprintIndex(3, 'dungeon'));
+  ${LIMPAR_MUNDO}entities = [player, b]; _storyRoom = null; CampSystem.state = null;
+  dungeonPortal = new Portal(player.x, player.y);
+  BossRewardSystem.reset(); BossRewardSystem.schedule(b);
+  let espera = 0;
+  while (!BossRewardSystem.active && espera < 200) { _updatePortalAndFloor(); BossRewardSystem.flushPending(); espera++; }
+  if (espera < 60 || espera > 90) falhas.push('recompensa abriu após ' + espera + ' ticks (esperado ~79)');
+  if (CampSystem.state) falhas.push('acampamento abriu antes da recompensa');
+  BossRewardSystem.reset(); gameState = 'PLAYING'; dungeonPortal = null;
+  // Reset no meio da espera: nada abre depois
+  BossRewardSystem.schedule(b); BossRewardSystem.reset();
+  for (let i = 0; i < 100; i++) BossRewardSystem.flushPending();
+  if (BossRewardSystem.active) falhas.push('recompensa abriu depois do reset');
+  // Guardião: ajoelha, a queda roda e só então a escolha aparece
+  dungeonLevel = DifficultySystem.dungeonLevel = 10;
+  const g = new Boss(player.x + 60, player.y);
+  g.applyFloorBlueprint(BiomeSystem.getBossBlueprintIndex(10, 'dungeon'));
+  entities = [player, g];
+  let escolhas = 0; const oldShow = EndingSystem.showChoice;
+  EndingSystem.showChoice = () => { escolhas++; };
+  try {
+    EndingSystem.interceptDeath(g);
+    if (escolhas) falhas.push('escolha abriu no instante do golpe');
+    if (!ScreenEffects._fall) falhas.push('Guardião sem cena de queda');
+    // O mundo precisa aparecer durante a queda: tela vazia era o defeito
+    draw();
+    if (!ctx.getImageData(canvas.width >> 1, canvas.height >> 1, 1, 1).data[3]) falhas.push('mundo não foi desenhado na queda');
+    let n = 0; while (!escolhas && n < 300) { _tickEndingFall(); n++; }
+    if (escolhas !== 1) falhas.push('escolha abriu ' + escolhas + ' vezes');
+  } finally { EndingSystem.showChoice = oldShow; }
+} finally {
+  EndingSystem._cleanup(); EndingSystem.active = false; EndingSystem._emitted = oldEmitted;
+  BossRewardSystem.reset(); CampSystem.state = null;
+  if (oldRaw === null) localStorage.removeItem(SaveSystem.KEY); else localStorage.setItem(SaveSystem.KEY, oldRaw);
+  entities = [player]; dungeonPortal = oldPortal; _storyRoom = oldRoom; bossActive = false; gameState = 'PLAYING';
+  dungeonLevel = DifficultySystem.dungeonLevel = oldLvl; DifficultySystem.preset = oldP; gameMode = oldMode;
+}
+return { falhas };
+})()`,
+    verificar: r => r.falhas || [r.erro || 'sem resultado']
+  },
+  {
+    // Chefe morto e app fechado antes da escolha: o save guarda a recompensa e o continue a reabre.
+    nome: 'recompensa_sobrevive_ao_reload',
+    codigo: `(async () => {
+${PREPARO}
+const falhas = [];
+const oldRaw = localStorage.getItem(SaveSystem.KEY);
+const lerSave = () => { try { return JSON.parse(localStorage.getItem(SaveSystem.KEY) || 'null'); } catch (e) { return null; } };
+try {
+  gameMode = 'dungeon'; dungeonLevel = DifficultySystem.dungeonLevel = 3;
+  _buildStoryRoom(4, { walk: false }); gameState = 'PLAYING';
+  NarrativeSystem.triggerFloorBossIntro = () => false;
+  const b = entities.find(e => e.isBoss);
+  if (!b) return { falhas: ['câmara do chefe sem chefe'] };
+  player.hp = player.maxHp = 1e6;
+  for (let i = 0; i < 80 && b.alive; i++) { b._phaseGuardFrames = 0; b.hp = 1; b.takeDamage(1e6, map, player); }
+  if (b.alive) falhas.push('chefe não morreu');
+  for (let i = 0; i < 10; i++) _updateEnemySpawning();
+  const s = lerSave();
+  if (!s || !s.floorBossDefeated) falhas.push('morte do chefe não foi gravada');
+  if (!s || !s.bossReward || s.bossReward.key !== 'death_herald') falhas.push('recompensa pendente fora do save: ' + JSON.stringify(s && s.bossReward));
+  BossRewardSystem.reset();
+  window.continueGame();
+  await new Promise(r => setTimeout(r, 200));
+  for (let i = 0; i < 200 && !BossRewardSystem.active; i++) {
+    gameState = 'PLAYING'; UIManager.currentPanel = null; BossRewardSystem.flushPending();
+  }
+  if (!BossRewardSystem.active) falhas.push('continue não reabriu a recompensa');
+  else if (!BossRewardSystem._isTrophy) falhas.push('recompensa voltou sem os troféus do chefe');
+  // Escolhida, ela sai do save
+  BossRewardSystem._armedAt = 0; BossRewardSystem._applyChoice(0);
+  const f = lerSave();
+  if (!f || f.bossReward) falhas.push('recompensa escolhida continua no save');
+  if (SaveSystem._validate(Object.assign({}, f, { bossReward: { key: 5 } }))) falhas.push('_validate aceitou bossReward inválido');
+} finally {
+  BossRewardSystem.reset();
+  if (oldRaw === null) localStorage.removeItem(SaveSystem.KEY); else localStorage.setItem(SaveSystem.KEY, oldRaw);
+}
+return { falhas };
+})()`,
+    verificar: r => r.falhas || [r.erro || 'sem resultado']
   },
   {
     // Câmera de duelo: olha para onde o herói anda, puxa para o chefe e some com reducedMotion.
@@ -2257,14 +2355,19 @@ try {
   if (JSON.stringify(t10) !== JSON.stringify([0.75, 0.5, 0.25])) falhas.push('piso 10: ' + JSON.stringify(t10));
   if (t20.length !== 4) falhas.push('piso 20: ' + t20.length + ' limiares (esperado 4)');
   for (const [nome, a] of [['3', t3], ['10', t10], ['20', t20]]) if (!decrescente(a)) falhas.push('limiares do piso ' + nome + ' fora de ordem');
-  // Trilha com calor não pode estourar, ficar muda nem sumir: comparada com a mesma trilha sem calor
-  for (const [key, secs, heat] of [['boss10', 8, 2], ['boss1', 4, 1]]) {
-    const com = await MusicEngine.renderTrack(key, 3, secs, heat);
-    const sem = await MusicEngine.renderTrack(key, 3, secs, 0);
-    if (com.nan) falhas.push(key + ' com calor tem ' + com.nan + ' amostras NaN');
-    if (!(com.peakDb < -6)) falhas.push(key + ' com calor passou do pico (' + com.peakDb + ' dB)');
+  // Trilha com calor não pode estourar, ficar muda nem sumir. Trechos curtos: cada segundo de
+  // áudio custa caro no celular; só um passa do 3º compasso, onde a subida entra.
+  const semNan = (nome, r) => {
+    if (r.nan) falhas.push(nome + ' com calor tem ' + r.nan + ' amostras NaN');
+    if (!(r.peakDb < -6)) falhas.push(nome + ' com calor passou do pico (' + r.peakDb + ' dB)');
+  };
+  for (const [key, heat] of [['boss10', 2], ['boss1', 1]]) {
+    const com = await MusicEngine.renderTrack(key, 3, 2, heat);
+    const sem = await MusicEngine.renderTrack(key, 3, 2, 0);
+    semNan(key, com);
     if (!(com.rmsDb > sem.rmsDb)) falhas.push(key + ' com calor não ficou mais forte (' + com.rmsDb + ' <= ' + sem.rmsDb + ')');
   }
+  semNan('boss10 longo', await MusicEngine.renderTrack('boss10', 3, 6.5, 2));
   // Chefe real do piso 10 descendo a vida: fases 2, 3 e 4 nos limiares novos, cada uma com rugido
   gameMode = 'dungeon'; dungeonLevel = 10; DifficultySystem.dungeonLevel = 10;
   const b = new Boss(player.x + 200, player.y);
