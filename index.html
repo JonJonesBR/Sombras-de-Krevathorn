@@ -20069,7 +20069,7 @@ const BossHPBar = {
             const pc = DifficultySystem.getBossPhaseCount ? DifficultySystem.getBossPhaseCount() : 2;
             if (this._notchPc !== pc) {
                 this._notchPc = pc;
-                const th = [CONFIG.BOSS_PHASE_2_THRESHOLD, CONFIG.BOSS_PHASE_3_THRESHOLD, 0.3, 0.2];
+                const th = DifficultySystem.getBossPhaseThresholds();
                 let h = '';
                 for (let k = 0; k < Math.min(pc - 1, th.length); k++) h += '<i style="left:' + (th[k] * 100) + '%"></i>';
                 this.notchEl.innerHTML = h;
@@ -27117,6 +27117,20 @@ const DifficultySystem = {
         if (this.dungeonLevel >= CONFIG.BOSS_SCALING_PHASE5_THRESHOLD) return 5;
         if (this.dungeonLevel >= CONFIG.BOSS_SCALING_PHASE4_THRESHOLD) return 4;
         return 3; // default
+    },
+
+    // v143: limiares de HP em que o chefe passa à fase seguinte (índice n-1 = sai da fase n).
+    // Espaçados para que cada fase exista de fato: 4 fases em 75/50/25%, 5 em 80/60/40/20%.
+    // Arrays fixos, sem alocação por tick.
+    _bossTh4: [0.75, 0.5, 0.25],
+    _bossTh5: [0.8, 0.6, 0.4, 0.2],
+    _bossTh3: null,
+    getBossPhaseThresholds() {
+        const pc = this.getBossPhaseCount();
+        if (pc === 5) return this._bossTh5;
+        if (pc === 4) return this._bossTh4;
+        if (!this._bossTh3) this._bossTh3 = [CONFIG.BOSS_PHASE_2_THRESHOLD, CONFIG.BOSS_PHASE_3_THRESHOLD];
+        return this._bossTh3;
     },
 
     // ============================================================
@@ -38892,9 +38906,10 @@ class Boss extends Enemy {
         // dropped from 100% to 30% never ran phase 3. Speed is always
         // base * multiplier, so it rises with each phase instead of the
         // phase-4/5 regression (they assigned the multiplier as an absolute).
-        const _phaseThresholds = [1.0, CONFIG.BOSS_PHASE_2_THRESHOLD, CONFIG.BOSS_PHASE_3_THRESHOLD, 0.3, 0.2];
+        // v143: limiares vêm de DifficultySystem.getBossPhaseThresholds(); índice n-1 = sai da fase n.
+        const _phaseThresholds = DifficultySystem.getBossPhaseThresholds();
         const previousPhase = this.phase;
-        while (this.phase < phaseCount && hpRatio <= _phaseThresholds[this.phase]) {
+        while (this.phase < phaseCount && hpRatio <= _phaseThresholds[this.phase - 1]) {
             this.phase++;
             const _np = this.phase;
             // getBossSpeedMult(1) = 1.0, então a fase 1 mantém a velocidade base do andar/Abismo
