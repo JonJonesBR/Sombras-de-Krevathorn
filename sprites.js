@@ -7996,6 +7996,596 @@ const MaestroArt = (() => {
     return { draw };
 })();
 
+// Espectro do Mercado, o arquivista real. O manto é esculpido por fórmula, dobra
+// a dobra, para o tecido ondular em seis quadros; capuz, barba, mãos e livro são
+// desenhados à mão. As lembranças são camadas à parte: só o verdadeiro as usa.
+const SpecterArt = (() => {
+    const W = 60, H = 52;
+    const palette = {
+        o:'#0a1022', k:'#101c36', s:'#17324e', b:'#23566e', m:'#3a8795', l:'#74c4c6', h:'#c4f3e6', w:'#ffffff',
+        d:'#1c1433', p:'#35235a', v:'#573a86', V:'#8560b8',
+        a:'#5a3022', g:'#a3672c', y:'#e4ab48', Y:'#ffe596',
+        n:'#5d7f8e', N:'#a5c5c4', F:'#e2f2e4', e:'#38d8ec', E:'#dcffff',
+        r:'#4d1a34', R:'#8d2f49', q:'#a98f69', P:'#e6d7ab', W:'#fffbe2',
+        t:'#a02346', T:'#ff5f7d', U:'#ffc0c6'
+    };
+    const ramp = 'okssbbmmlh';
+    const hood = [
+        '......oo............',
+        '.....ohlooooo.......',
+        '.....olmmmmmboo.....',
+        '....ohhlmmbbbbsoo...',
+        '...ohhlmmmbbbbbsso..',
+        '..ohhlmmbbbbbbbbsko.',
+        '..ohlmmbbssssssbsko.',
+        '.ohlmmbssoooooosssko',
+        '.ohlmbsookkkkkkkoosk',
+        '.olmmbsokkkkkkkkkkso',
+        '.olmmsokkknNNnNNnkso',
+        '.olmbsokkNNooNooNnso',
+        '.olmbsokkoeEeooEeoso',
+        '.olmbbsokkeeoFoeokso',
+        '.olmbbsokknnFFnnkoso',
+        '.ombbbsookFhFFhFFoso',
+        '..ombbssoFFFnnFFFFo.',
+        '..osbbssnFFFFFFFFNo.',
+        '...osssskNFFhFFFNoo.',
+        '....ooooonNFFFFNo...'
+    ];
+    const beard = [
+        'nNFFhFFFNn.',
+        'nNFFFFhFNn.',
+        'nnFFhFFFFNn',
+        '.nNFFFFhFNn',
+        '.nNFhFFFFNn',
+        '.nnNFFhFNn.',
+        '..nNFFFFNn.',
+        '..nNFhFFNn.',
+        '..nnNFFNnn.',
+        '...nNFhNn..',
+        '...nNFFNn..',
+        '...nnNFNn..',
+        '....nNFn...',
+        '....nNNn...',
+        '.....nNn...',
+        '......n....'
+    ];
+    const collar = [
+        '......ooooooooooooo......',
+        '...ooohlmmmbbbbmmbbooo...',
+        '.oohhllmmbbbsssbbmmbbsoo.',
+        'ohhllmmmbbsssssssbbmbbsso',
+        'oYyyllmmbbssdddssbbbyygao',
+        '.ogyYYyymbssdddsbyyygaoo.',
+        '..ooggyYYyyyyyyyyygaoo...',
+        '.....oooggyYwYyggooo.....',
+        '..........ogYgo..........',
+        '...........oyo...........'
+    ];
+    const hand = ['.oooo..','oFFNno.','oFNFNno','.oNFNno','oNoNnoo','.o.oo..'];
+    const palm = ['.oo.oo.','oFFoFNo','oFNFNNo','.oNFNno','..onno.','...oo..'];
+    const books = [
+        [ // aberto, folhas assentadas
+            '..oooooooo.oooooooo..',
+            '.oWWWWWWPPoPPWWWWWWo.',
+            'oWPqqqqWPPqPPWqqqqPWo',
+            'oWWWWWWWPPqPPWWWWWWWo',
+            'oWPqqqWWPPqPPWWqqqPWo',
+            'oWWWWWWWPPqPPWWWWWWWo',
+            'oWPqqqqWPPqPPWqqqqPWo',
+            'oPPWWWWWPqqqPWWWWWPPo',
+            'oRPPPPPPPqrqPPPPPPPRo',
+            '.oRRRRRRRryrRRRRRRRo.',
+            '..oooooooooooooooooo.'
+        ],
+        [ // folha a meio caminho
+            '.........oWo.........',
+            '..ooooooooWWooooooo..',
+            '.oWWWWWWPPWPoWWWWWWo.',
+            'oWPqqqqWPPWqPoqqqqPWo',
+            'oWWWWWWWPPWPPoWWWWWWo',
+            'oWPqqqWWPPWqPoWqqqPWo',
+            'oWWWWWWWPPWPPoWWWWWWo',
+            'oWPqqqqWPPqPPWqqqqPWo',
+            'oPPWWWWWPqqqPWWWWWPPo',
+            'oRPPPPPPPqrqPPPPPPPRo',
+            '.oRRRRRRRryrRRRRRRRo.',
+            '..oooooooooooooooooo.'
+        ],
+        [ // folha tombando para a esquerda
+            '....oooo.............',
+            '..ooWWWWoooooooooooo.',
+            '.oWWWWqWWPoPPWWWWWWo.',
+            'oWPqWWWqWPqPPWqqqqPWo',
+            'oWWWWWWWWPqPPWWWWWWWo',
+            'oWPqqqWWWPqPPWWqqqPWo',
+            'oWWWWWWWPPqPPWWWWWWWo',
+            'oWPqqqqWPPqPPWqqqqPWo',
+            'oPPWWWWWPqqqPWWWWWPPo',
+            'oRPPPPPPPqrqPPPPPPPRo',
+            '.oRRRRRRRryrRRRRRRRo.',
+            '..oooooooooooooooooo.'
+        ]
+    ];
+    const shut = [
+        '.ooooooooooo..',
+        'oRRRRRRRRRrao.',
+        'oRyRRRRRyRrPo.',
+        'oRRRgygRRRrPo.',
+        'oRRgyYygRRrPo.',
+        'oRRRgygRRRrPo.',
+        'oRyRRRRRyRrPo.',
+        'oRRRRRRRRRrPo.',
+        'orrrrrrrrrrqo.',
+        '.oPPPPPPPPPqo.',
+        '..oooooooooo..'
+    ];
+    // Rolos de registro amarrados às costas.
+    const roll = [
+        '..ooo...',
+        '.oWqWo..',
+        'oWPqPWo.',
+        'oPWWWPo.',
+        '.oPPPqo.',
+        '.oWPPqo.',
+        '.otTTao.',
+        '..oWPqo.',
+        '..oPPqo.',
+        '..oWPqo.',
+        '...oPqo.',
+        '...oPqo.',
+        '....oqo.'
+    ];
+    const lens = ['.yYy..yY.','yeEeyyEey','yeeeo.eey','.yyy..yy.'];
+    const quill = [
+        'oo..........',
+        'ohoo........',
+        'ohwloo......',
+        '.ohwllo.....',
+        '.ohhwlmo....',
+        '..ohwhlmo...',
+        '..omhwhlo...',
+        '...omhwlmo..',
+        '....omhwlo..',
+        '.....ommwoo.',
+        '......ooqYo.',
+        '........oYyo',
+        '.........oyo',
+        '..........o.'
+    ];
+    const key = ['.oYYo.','oYooyo','oy..go','oYooyo','.oyyo.','..oYo.','..oYo.','..oYyo','..oYgo','..oYyo','..oYgo','...oo.'];
+    const leaf = ['oooo..','oWWPo.','oWqqPo','.oPWWo','..oooo'];
+    // [mão do livro x,y, outra mão x,y, inclinação do corpo, queda da cabeça]
+    const gestures = {
+        idle:    [45,32, 13,31, 0, 0],
+        cast:    [48,19, 11,14, 0,-1],
+        attack:  [49,29, 13,27, 4, 1],
+        stagger: [43,37, 14,38, 3, 5]
+    };
+    const bayer = [0,8,2,10, 12,4,14,6, 3,11,1,9, 15,7,13,5];
+    function compose(pose, beat, open, left, items = 0) {
+        const g = Array.from({ length: H }, () => Array(W).fill('.'));
+        const [bx, by, fx, fy, lean, drop] = gestures[pose];
+        const ph = beat / 6 * Math.PI * 2;
+        const bob = pose === 'idle' ? Math.round(Math.sin(ph) * 0.9) : 0;
+        const dot = (x, y, c) => { if (x >= 0 && x < W && y >= 0 && y < H) g[y][x] = c; };
+        const put = (rows, x0, y0, flip) => {
+            for (let j = 0; j < rows.length; j++) for (let i = 0; i < rows[j].length; i++) {
+                const c = rows[j][flip ? rows[j].length - 1 - i : i];
+                if (c !== '.') dot(x0 + i, y0 + j, c);
+            }
+        };
+        // Farrapos soltos atrás do corpo: cada um atrasa um pouco mais na onda.
+        for (let n = 0; n < 6; n++) {
+            const side = n - 2.5, len = 24 + (n * 7) % 9;
+            let px = null;
+            for (let i = 0; i <= len; i++) {
+                const t = i / len, y = Math.round(20 + bob + i * 1.05);
+                const x = 29 + lean * (1 - t) + side * (2.4 + t * 5.4) + Math.sin(ph - t * 4 + n * 1.3) * t * 3.2 - t * lean * 1.4;
+                const hw = (1 - t) * 3.2 + 0.4;
+                for (let u = Math.round(x - hw - 1); u <= Math.round(x + hw + 1); u++) {
+                    const edge = Math.abs(u - x) > hw;
+                    if (t > 0.72 && bayer[(y & 3) * 4 + (u & 3)] / 16 < (t - 0.72) * 3) continue;
+                    if (edge && t > 0.85) continue;
+                    dot(u, y, edge ? 'o' : u < x - hw * 0.3 ? 's' : 'k');
+                }
+                px = x;
+            }
+        }
+        const back = 14 + bob + Math.min(drop, 4);
+        put(roll, 12 + lean, back - 8);
+        put(roll, 41 + lean, back - 5, true);
+        put(roll, 36 + lean, back - 9, true);
+        // Manto: sino com dobras que descem em leque; a barra some em pontilhado.
+        const top = 17 + bob + Math.min(drop, 3), foot = 47;
+        for (let y = top; y < H; y++) {
+            const t = (y - top) / (foot - top);
+            const cx = 29 + lean * (1 - t * 1.25) + Math.sin(ph - t * 3) * t * 1.5;
+            const hw = 7.5 + 8.5 * Math.pow(Math.min(1, t), 0.8) + (pose === 'cast' ? t * 1.5 : 0) + (pose === 'stagger' ? t * 2 : 0);
+            for (let x = Math.floor(cx - hw - 1); x <= cx + hw + 1; x++) {
+                const u = (x - cx) / hw;
+                // Cada coluna do tecido tem o próprio comprimento: barra rasgada.
+                const cut = 0.80 + 0.13 * Math.sin(u * 8.5 + 0.6) + 0.07 * Math.sin(u * 19 + ph);
+                if (t > cut) continue;
+                if (t > cut - 0.2 && bayer[(y & 3) * 4 + (x & 3)] / 16 < (t - cut + 0.2) * 3.4) continue;
+                if (Math.abs(u) > 1) { if (t < cut - 0.1) dot(x, y, 'o'); continue; }
+                const fold = Math.sin(u * (7 + t * 4.5) + Math.sin(ph - t * 2.6) * t * 1.1 + 0.9);
+                const v = 0.46 - u * 0.36 + fold * 0.24 * (0.35 + t) - t * 0.10 - (Math.abs(u) > 0.86 ? 0.12 : 0);
+                dot(x, y, ramp[Math.max(1, Math.min(8, Math.round(v * 9)))]);
+            }
+        }
+        // Estola do ofício, com os registros bordados em ouro.
+        for (let y = top + 5; y < foot - 6; y++) {
+            const t = (y - top) / (foot - top);
+            const cx = Math.round(30 + lean * (1 - t * 1.25) + Math.sin(ph - t * 3) * t * 1.5);
+            for (const s of [-1, 1]) {
+                const x = cx + s * Math.round(3 + t * 3);
+                const row = ['g','p','v','p','a'];
+                if (y >= foot - 8 && s < 0) continue;
+                for (let i = 0; i < 5; i++) dot(x - 2 + i, y, row[i]);
+                const mark = (y + (s < 0 ? 2 : 0)) % 6;
+                if (mark === 0) { dot(x - 1, y, 'y'); dot(x, y, 'Y'); dot(x + 1, y, 'y'); }
+                else if (mark === 2) dot(x, y, 'y');
+            }
+        }
+        const sleeve = (ax, ay, hx, hy, near) => {
+            const n = Math.max(Math.abs(hx - ax), Math.abs(hy - ay)) * 2;
+            const cells = [];
+            for (let i = 0; i <= n; i++) {
+                const t = i / n;
+                const x = ax + (hx - ax) * t, y = ay + (hy - ay) * t + Math.sin(t * Math.PI) * 2.4;
+                const r = 2.8 + t * 2.4;
+                cells.push([x, y, r, t]);
+            }
+            for (const [x, y, r] of cells) for (let j = -7; j <= 7; j++) for (let i = -7; i <= 7; i++)
+                if (i * i + j * j <= (r + 1) * (r + 1)) dot(Math.round(x) + i, Math.round(y) + j, 'o');
+            for (const [x, y, r, t] of cells) for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) {
+                if (i * i + j * j > r * r) continue;
+                const v = (-j - i * 0.6) / r * 0.5 + 0.5 + (near ? 0.08 : -0.1) + Math.sin(t * 9) * 0.1;
+                dot(Math.round(x) + i, Math.round(y) + j, ramp[Math.max(1, Math.min(8, Math.round(v * 8)))]);
+            }
+            // Boca larga da manga e a renda de névoa que escorre dela.
+            for (let j = -4; j <= 4; j++) for (let i = -3; i <= 3; i++) {
+                const q = i * i / 7 + j * j / 17;
+                if (q <= 1.2) dot(hx + i, hy + j + 1, q > 0.72 ? 'y' : 'd');
+            }
+            const hang = 7;
+            for (let j = 4; j < 4 + hang; j++) for (let i = -3; i <= 2; i++) {
+                const x = hx + i - Math.round(Math.sin(ph - j * 0.5) * 0.9), k = (j - 4) / hang;
+                if (Math.abs(i + 0.5) > 3 - k * 2.6 || bayer[((hy + j) & 3) * 4 + (x & 3)] / 16 < k * 0.75 - 0.1) continue;
+                dot(x, hy + j + 1, i < -1 ? 'm' : i < 1 ? 'b' : 's');
+            }
+        };
+        const dy = bob + Math.min(drop, 4);
+        sleeve(19 + lean, 23 + dy, fx, fy + bob, false);
+        put(pose === 'cast' ? palm : hand, fx - 5, fy - 2 + bob, true);
+        put(collar, 17 + lean, 14 + dy);
+        const hx = 20 + lean + (pose === 'stagger' ? 3 : 0), hy = bob + drop + (pose === 'cast' ? 1 : 0);
+        put(beard.map((r, j) => {
+            const s = Math.round(Math.sin(ph - j * 0.35) * j * 0.09);
+            return s > 0 ? '.'.repeat(s) + r : s < 0 ? r.slice(-s) : r;
+        }), hx + 7, hy + 16);
+        put(hood, hx, hy);
+        if (items & 1) put(lens, hx + 9, hy + 11);
+        if (items & 4) {
+            // A chave pende da corrente do cinto e balança com o manto.
+            const s = Math.round(Math.sin(ph - 1.2) * 1.2);
+            for (let i = 0; i < 5; i++) dot(23 + lean + Math.round(s * i / 5), 31 + dy + i, i & 1 ? 'g' : 'Y');
+            put(key, 20 + lean + s, 36 + dy);
+        }
+        sleeve(40 + lean, 23 + dy, bx, by + bob, true);
+        if (open && pose !== 'stagger') {
+            put(books[beat % 6 === 3 ? 1 : beat % 6 === 4 ? 2 : 0], bx - 9, by - 10 + bob - (beat % 6 === 3 || beat % 6 === 4 ? 1 : 0));
+            put(['oFNo','oNFn','.oo.'], bx - 2, by + bob);
+        } else {
+            put(shut, bx - 5, by - 6 + bob);
+            put(['oFNo','oNFn','.oo.'], bx - 3, by + 2 + bob);
+        }
+        if (items & 2) put(quill, fx - 12, fy - 13 + bob);
+        if (items & 8) {
+            // Fita da filha: marca a página e esvoaça com duas pontas.
+            for (let i = 0; i < 13; i++) for (const s of [0, 1]) {
+                const x = bx + 5 + s * Math.round(i / 3.4) + Math.round(Math.sin(ph - i * 0.55 + s) * (0.4 + i * 0.12));
+                const y = by + (pose === 'stagger' ? 3 : -1) + i + bob;
+                if (i > 10 && s) continue;
+                dot(x - 1, y, 'r'); dot(x, y, i % 4 === 1 ? 'U' : 'T'); dot(x + 1, y, 't'); dot(x + 2, y, 'r');
+            }
+        }
+        if (pose === 'cast') for (const [x, y] of [[2,3],[50,1],[4,22],[53,34]]) put(leaf, x, y, x > 30);
+        if (left) for (const row of g) row.reverse();
+        return g;
+    }
+    // Desfeito em quatro níveis: o pontilhado come o manto de baixo para cima e
+    // as colunas sobem em alturas diferentes, como fumaça de papel.
+    function unravel(g, level) {
+        const out = Array.from({ length: H }, () => Array(W).fill('.'));
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+            const c = g[y][x];
+            if (c === '.') continue;
+            if (bayer[(y & 3) * 4 + (x & 3)] / 16 < level * 0.21 - 0.15 + (y / H) * 0.22) continue;
+            const ny = y - level * ((x * 7 + (x >> 2)) % 4);
+            if (ny >= 0) out[ny][x] = c;
+        }
+        return out;
+    }
+    // opts: open (livro aberto), items (lembranças que só o verdadeiro traz),
+    // pose, dissolve (0–4), shadow (false nas cópias sem chão) e phase.
+    function draw(ctx, x, y, boss, state, opts = {}) {
+        const rm = !!(window.GameSettings && GameSettings.reducedMotion);
+        const left = Math.cos(boss.angle) < 0;
+        let pose = 'idle';
+        if (boss._staggerT > 0 || state === 'stagger' || state === 'hit') pose = 'stagger';
+        else if (state === 'cast' || state === 'attack') pose = state;
+        if (opts.pose) pose = opts.pose;
+        const beat = rm ? 0 : Math.floor((gameTime + (opts.phase || 0)) / 9) % 6;
+        const open = opts.open === false ? 0 : 1;
+        const items = opts.items || 0, dz = Math.max(0, Math.min(4, opts.dissolve | 0));
+        const key = 'specter|' + (left ? 1 : 0) + pose + beat + '|' + open + items + dz;
+        let art = PixelFX.get(key);
+        if (!art) {
+            const g = compose(pose, beat, !!open, left, items);
+            art = PixelFX.bake(key, dz ? unravel(g, dz) : g, palette, 2);
+        }
+        // O corpo flutua: a barra do manto fica logo acima da sombra.
+        if (opts.shadow !== false && dz < 3) PixelFX.drawEllipse(ctx, x + 2, y + 30, dz ? 18 : 27, 6, '#09071799');
+        PixelFX.draw(ctx, art, x, y - 12);
+        if (boss.ft > 0) _drawWhiteFlash(ctx, art, x, y - 12);
+    }
+    return { palette, compose, unravel, draw, W, H, gestures };
+})();
+
+// Mercado do Andar 5: barracas, mercadorias e a banca dos três vidros.
+// Tudo é gravado uma vez por chave. Luz sempre do alto, à esquerda.
+const MarketArt = (() => {
+    const pal = {
+        o:'#120f1f', x:'#1e1a2e', s:'#09071c90', a:'#3d2028', b:'#5f3630', c:'#8a5638', C:'#b87c4a', L:'#dfae6e',
+        g:'#8f5423', y:'#d99a3a', Y:'#ffe08a', w:'#fff8dd',
+        r:'#4c1730', R:'#872a40', q:'#b8434d', Q:'#e27a68', f:'#c9a56a', F:'#ecd49a', e:'#8b6a48',
+        t:'#0e2f42', T:'#17566a', u:'#2b8b97', U:'#6cd0ca', W:'#d4fff2',
+        v:'#2c1b4b', V:'#51327c', z:'#8455b0', Z:'#bd90e2',
+        k:'#2b2a40', K:'#4b4c66', m:'#7f869d', M:'#bcc5cc'
+    };
+    const grid = (w, h) => Array.from({ length: h }, () => Array(w).fill('.'));
+    const put = (g, rows, x0, y0, flip) => rows.forEach((r, j) => {
+        for (let i = 0; i < r.length; i++) {
+            const c = r[flip ? r.length - 1 - i : i];
+            if (c !== '.' && g[y0 + j] && x0 + i >= 0 && x0 + i < g[0].length) g[y0 + j][x0 + i] = c;
+        }
+    });
+    const cloths = [['r','R','q','Q','e','f','F'], ['t','T','u','U','e','f','F'], ['v','V','z','Z','e','f','F']];
+    // Toldo em perspectiva 3/4: cumeeira clara, queda em faixas e barra em ondas.
+    const awning = (g, x0, x1, y0, y1, band, kind) => {
+        const n = cloths[kind], span = y1 - y0;
+        for (let y = y0; y <= y1; y++) {
+            const t = (y - y0) / span, slope = Math.round((1 - t) * 3);
+            for (let x = x0 + slope; x <= x1 - slope; x++) {
+                const mid = (x0 + x1) / 2, u = (x - mid) / ((x1 - x0) / 2 - slope);
+                const lane = Math.floor((x - x0 + (x < mid ? -slope : slope) * 0.6) / band);
+                const gold = lane & 1;
+                let v = t < 0.2 ? 3 : t < 0.55 ? 2 : 1;
+                if (u > 0.6) v--;
+                const edge = y === y0 || x === x0 + slope || x === x1 - slope;
+                g[y][x] = edge ? 'o' : gold ? n[4 + Math.max(0, Math.min(2, v - 1))] : n[Math.max(0, Math.min(3, v))];
+            }
+        }
+        for (let x = x0; x <= x1; x++) {
+            const p = (x - x0) % band, lane = Math.floor((x - x0) / band) & 1;
+            const deep = p === 0 || p === band - 1 ? 1 : 2;
+            for (let j = 1; j <= deep; j++) g[y1 + j][x] = lane ? (j === 1 ? 'f' : 'e') : n[j === 1 ? 1 : 0];
+            g[y1 + deep + 1][x] = 'o';
+        }
+    };
+    const planks = (g, x0, x1, y0, y1) => {
+        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+            const edge = x === x0 || x === x1 || y === y1;
+            const seam = (x - x0) % 6 === 0;
+            g[y][x] = edge ? 'o' : y === y0 ? 'L' : y === y0 + 1 ? 'C' : y === y0 + 2 ? 'o'
+                : seam ? 'a' : (x * 5 + y * 3) % 13 === 0 ? 'a' : (x - x0) % 6 === 1 ? 'c' : x > x1 - 5 ? 'a' : 'b';
+        }
+    };
+    const post = (g, x, y0, y1) => { for (let y = y0; y <= y1; y++) { g[y][x - 1] = 'o'; g[y][x] = 'C'; g[y][x + 1] = 'b'; g[y][x + 2] = 'o'; } };
+    const lantern = ['..oo..','.oyyo.','oyYYyo','oYwwYo','oYwwYo','oyYYyo','.oggo.','..oo..'];
+    const wares = {
+        flask: ['.oo.','.Co.','oUuo','oWuo','oUTo','.oo.'],
+        wine:  ['.oo.','.Co.','oQRo','oQRo','oqro','.oo.'],
+        violet:['.oo.','.Co.','oZzo','oZVo','ozVo','.oo.'],
+        gold:  ['....','....','.oo.','oYyo','oygo','.oo.']
+    };
+    // Barraca de tecido: serve de obstáculo.
+    function booth(kind) {
+        const key = 'market|booth|' + kind;
+        const hit = PixelFX.get(key);
+        if (hit) return hit;
+        const g = grid(24, 26);
+        post(g, 3, 10, 24); post(g, 19, 10, 24);
+        for (let y = 11; y < 18; y++) for (let x = 6; x < 18; x++) g[y][x] = y < 13 ? 'o' : 'x';
+        planks(g, 1, 22, 17, 24);
+        const set = [['flask','gold','wine'], ['violet','flask','gold'], ['gold','wine','violet']][kind];
+        set.forEach((n, i) => put(g, wares[n], 4 + i * 6, 12));
+        awning(g, 1, 22, 1, 8, 4, kind);
+        return PixelFX.bake(key, g, pal, 2);
+    }
+    const goods = {
+        // Tapete de mercador com lamparina, pratos e frascos.
+        stall: [
+            '........................',
+            '........................',
+            '........................',
+            '...f.f.f.f.f.f.f.f.f....',
+            '..oooooooooooooooooooo..',
+            '..oRRRRRRRRRRRRRRRRRRo..',
+            '..oRyRyRyRyRyRyRyRyRRo..',
+            '.oRRrrrrroorrrrroorrRRo.',
+            '.oRyrrrroYYorrroUuorRyo.',
+            '.oRRrrrroygorrroWuorRRo.',
+            '.oRyrrrrroorrrroUTorRyo.',
+            '.oRRrooorrrrrrrrooorRRo.',
+            '.oRyoyYgorrrroooorrrRyo.',
+            'oRRroygaorrroMMmKorrRRRo',
+            'oRyrroooorrromKKkorrrRyo',
+            'oRRrrrrrrrrrroooorrrrRRo',
+            'oRyRyRyRyRyRyRyRyRyRyRyo',
+            'oRRRRRRRRRRRRRRRRRRRRRRo',
+            'oooooooooooooooooooooooo',
+            '.f.f.f.f.f.f.f.f.f.f.f..',
+            '........................',
+            '........................',
+            '........................',
+            '........................'
+        ],
+        // Caixotes com vidros de lembrança encalhados.
+        crates: [
+            '........................',
+            '........................',
+            '........oo...oo.........',
+            '.......oCCo.oCCo........',
+            '......oUWuooZWzo........',
+            '......oUuTooZzVo........',
+            '...oooouTTooVVvoooo.....',
+            '...oLLLLLLLLLLLLLLo.....',
+            '...oCcccccccccccccbo....',
+            '...ooooooooooooooooo....',
+            '...ocboccccbocccboab....',
+            '...ocbobbbbbobbbboao....',
+            '...ocboaaaaaoaaaaoao....',
+            '...ocbocccccocccboao....',
+            '...ocbobbbbbobbbboaoooo.',
+            '...ooooooooooooooooLLLCo',
+            '...sssssoLLLCoCccccbbbao',
+            '......soCLLCbaoooooooooo',
+            '.....osoccccbaocbocbocao',
+            '.......oooooooocboabobao',
+            '.......ocbccbaoocoocooao',
+            '.......obaabaaoooooooooo',
+            '.......oooooooossssssss.',
+            '........ssssssss........'
+        ],
+        // Balança de latão, com um prato mais pesado que o outro.
+        scale: [
+            '........................',
+            '...........oo...........',
+            '..........oYyo..........',
+            '..........oygo..........',
+            '....oooo...oo...........',
+            '...oYYYyooooYyooo.......',
+            '...ooooyyyyyYgyyyyooo...',
+            '....m.oooooYygoooyyygo..',
+            '...m.m....oYgo...ooooo..',
+            '...m.m....oYgo.....m....',
+            '..m...m...oYgo....m.m...',
+            '..m...m...oYgo....m.m...',
+            '.ooooooo..oYgo...m...m..',
+            '.oYYyyygo.oYgo...oUUuo..',
+            '..oyyggo..oYgo..oooWuooo',
+            '...oooo...oYgo..oYYyyygo',
+            '..........oYgo...oyyggo.',
+            '..........oYgo....oooo..',
+            '........oooYgooo........',
+            '......ooYYYyyyggoo......',
+            '.....oYyyyyyyyggggo.....',
+            '.....oooooooooooooos....',
+            '......sssssssssssss.....',
+            '........................'
+        ],
+        // Ânforas seladas, no lugar da rocha solta.
+        urns: [
+            '........................',
+            '........................',
+            '.......oooo.............',
+            '......oYYygo............',
+            '......oooooo............',
+            '.......oCbo......oooo...',
+            '......oLCcbo....oYyygo..',
+            '....ooLCCccbo...oooooo..',
+            '...oLLCCccccbo...oUTo...',
+            '..oLLCCccccbbao.oUuTto..',
+            '..oLCyCycycybao.oWuuTto.',
+            '..oCYyYyYyYygao.oUuuTto.',
+            '..oCCyCycycybao.oUuTTto.',
+            '..oCCCccccbbbao.oyYygto.',
+            '..oCCccccbbbaao.ouTTTto.',
+            '...oCcccbbbbao...oTTto..',
+            '...oCcccbbbaao...oTtto..',
+            '....occbbbaao.....oooo..',
+            '....occbbbaao....sssss..',
+            '.....oooooooss..........',
+            '.....ssssssss...........',
+            '........................',
+            '........................',
+            '........................'
+        ]
+    };
+    const decor = name => goods[name] ? (PixelFX.get('market|' + name) || PixelFX.bake('market|' + name, goods[name], pal, 2)) : null;
+    // Banca dos vidros: toldo largo ao fundo, balcão à frente e duas lanternas.
+    function counter() {
+        const key = 'market|counter';
+        const hit = PixelFX.get(key);
+        if (hit) return hit;
+        const g = grid(84, 50);
+        post(g, 5, 12, 47); post(g, 77, 12, 47);
+        for (let y = 14; y < 36; y++) for (let x = 8; x < 76; x++) g[y][x] = y < 17 ? 'o' : (x + (y >> 1)) % 9 === 0 ? 'k' : 'x';
+        // Prateleira do fundo, com frascos vazios de outras memórias.
+        for (let x = 10; x < 74; x++) { g[24][x] = 'c'; g[25][x] = 'a'; }
+        ['violet','wine','gold','flask','violet','gold','wine','violet'].forEach((n, i) => put(g, wares[n], 18 + i * 6 + (i % 3), 18));
+        planks(g, 2, 81, 34, 48);
+        // Pano sobre o balcão, com três medalhões: um lugar para cada vidro.
+        for (let y = 33; y < 42; y++) for (let x = 6; x < 78; x++) {
+            const hem = y === 41 || (y === 40 && x % 4 === 0), top = y < 36;
+            if (y === 41 && x % 4 === 2) continue;
+            g[y][x] = hem ? 'y' : top ? (y === 33 ? 'Z' : 'z') : x % 12 === 0 ? 'v' : 'V';
+        }
+        for (const cx of [20, 42, 64]) put(g, ['..ooo..','.oYYyo.','oYvVvyo','oyVwVgo','oyvVvgo','.oyggo.','..ooo..'], cx - 3, 35);
+        awning(g, 1, 82, 1, 10, 9, 0);
+        put(g, lantern, 9, 14); put(g, lantern, 69, 14);
+        return PixelFX.bake(key, g, pal, 2);
+    }
+    const glass = [
+        '....oooooo....',
+        '...oLCCCcbo...',
+        '...oCccccao...',
+        '....oooooo....',
+        '...oUWWuuTo...',
+        '..oUWuuuuTTo..',
+        '.oUWuTTTTTuTo.',
+        '.oWWTttttttuo.',
+        '.oWuTtttttTuo.',
+        '.oWuTtttttTuo.',
+        '.oWuTtttttTuo.',
+        '.oUuTtttttTuo.',
+        '.oUuTTtttTTuo.',
+        '.oTuuTTTTTuTo.',
+        '..oTuuuuuuTo..',
+        '..oyYYyyyygo..',
+        '...oooooooo...'
+    ];
+    // state: 0 fechado, 1 aberto, 2 partido, 3 vazio e aceso
+    function jar(state, beat) {
+        const key = 'market|jar|' + state + '|' + beat;
+        const hit = PixelFX.get(key);
+        if (hit) return hit;
+        const g = grid(18, 24);
+        if (state === 2) {
+            put(g, ['.o.......o...','oUo..o..oWo..','oWuo.oo.oUuo.','oWuuo..oouTuo','oUuTTooTTTTuo','.oTuuuuuuuTo.','.oyYYyyyygoo.','..oooooooo...'], 2, 15);
+        } else {
+            put(g, state ? glass.slice(4) : glass, 2, state ? 10 : 6);
+            // Névoa que gira dentro do vidro: três quadros.
+            const mist = [['.zZ....','zZ..z..','...zZz.','..zz...'], ['..zZz..','z...Zz.','.zz....','...zZ..'], ['....zZ.','.zZ..z.','zz.z...','.Zz....']][beat % 3];
+            if (state === 3) put(g, ['..yYy..','.yYwYy.','.YwwwY.','..yYy..'], 5, 13);
+            else put(g, mist, 5, 13);
+            if (state) put(g, ['oooooo','LCCCcb','oooooo'], 11, beat % 3 === 1 ? 2 : 3);
+        }
+        return PixelFX.bake(key, g, pal, 2);
+    }
+    const icons = [
+        ['..............','.oooo....oooo.','oyYYyo..oyYYyo','oYUUUyooyYUUTy','oYUWUTyyYUWUTy','oyUUTTooyUUTTo','.oyygo..oyygo.','..oooo...oooo.'],
+        ['oo..........','oWoo........','oWWUoo......','.oWWUuo.....','.oUWWUuo....','..oUWWUuo...','...oUWWUo...','....oUUuoo..','.....ooooYo.','........oyYo','.........oyo','..........oo'],
+        ['.oooo.......','oYYyyo......','oY..yoooooo.','oY..yYYYYYYo','oYYyyogogygo','.oooo.oo.o.o'],
+        ['.oo.....oo..','oQQo...oQQo.','oqwQo.oQqqo.','oqqQQoQqqqo.','.oooqQqooo..','..oqqoqqo...','.oqqo.oqqo..','.oQqo.oqqo..','oQqo...oqqo.','ooo.....ooo.']
+    ];
+    const icon = n => PixelFX.get('market|icon|' + n) || PixelFX.bake('market|icon|' + n, icons[n], pal, 2);
+    return { booth, decor, counter, jar, icon };
+})();
+
 // Mensageiro Real. Os chifres baixam em dois tempos. Cada estado usa
 // uma composição pronta de 64 × 50, ancorada 6 px acima do centro.
 const ChargerArt = (() => {
@@ -8197,6 +8787,8 @@ if (typeof window !== 'undefined') {
     window.ChargerArt = ChargerArt;
     window.WaltzArt = WaltzArt;
     window.MaestroArt = MaestroArt;
+    window.SpecterArt = SpecterArt;
+    window.MarketArt = MarketArt;
     window.NpcSprites = NpcSprites;
     window.PetSprites = PetSprites;
     window.PaperSprites = PaperSprites;

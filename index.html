@@ -33543,7 +33543,7 @@ const MapTileArt = (() => {
         const key = 'theme|' + th.piso + '|' + name + '|' + th.wall + th.tint + (th.accent || '');
         return PixelFX.get(key) || (th.piso === 2
             ? hallDecor(key, name)
-            : PixelFX.bake(key, THEME_PROPS[name], themePal(th), P));
+            : (th.piso === 5 && typeof MarketArt !== 'undefined' && MarketArt.decor(name)) || PixelFX.bake(key, THEME_PROPS[name], themePal(th), P));
     };
     // Sprite do obstáculo temático (E4b-1): 16x16 células, só o miolo 12x12 é desenhado (o resto é a rocha
     // do tile). Padrão por `pat` (pedra, tábua, faixa, folhagem), tingido pelo tom do tema. Cacheado por subtipo
@@ -34673,10 +34673,13 @@ class Map {
                         if (thOb) {
                             // Obstáculo temático com sombra de base limpa (sem rocha vazando atrás)
                             PixelFX.drawEllipse(bctx, px + ts / 2, py + ts - 6, 17, 6, 'rgba(0,0,0,0.32)');
-                            PixelFX.draw(bctx, MapTileArt.obstacle(ob, thOb), px + ts/2, py + ts/2);
+                            // Mercado: as tendas são barracas de verdade, em três cores de toldo.
+                            const booth = ob.ob === 'tent' && typeof MarketArt !== 'undefined';
+                            PixelFX.draw(bctx, booth ? MarketArt.booth((x * 7 + y * 3) % 3) : MapTileArt.obstacle(ob, thOb), px + ts/2, py + ts/2);
                         } else {
                             const prop = themeFloor === 2 ? MapTileArt.feastTable() :
-                                themeFloor === 3 ? MapTileArt.barracks('supplies') : MapTileArt.rock(wallColor, floorColor);
+                                themeFloor === 3 ? MapTileArt.barracks('supplies') :
+                                themeFloor === 5 && typeof MarketArt !== 'undefined' ? MarketArt.decor('urns') : MapTileArt.rock(wallColor, floorColor);
                             PixelFX.draw(bctx, prop, px + ts/2, py + ts/2);
                         }
                     }
@@ -39593,7 +39596,8 @@ class Boss extends Enemy {
         const pound = this._poundTelegraph > 0;
         let state = this.walkTimer !== this._strideStart && this.walkTimer > 0 ? 'walk' : 'idle';
         let frame = this.walkTimer, angle = this.angle, reach = 0, lift = 0;
-        if (this._staggerT > 0 || this._waltzStun > 0 || this._sealRecovery > 0 || this._silenced > 0 || this._kneeling) {
+        const archivist = this._blueprint?.key === 'specter' && typeof SpecterArt !== 'undefined';
+        if (this._staggerT > 0 || this._waltzStun > 0 || this._sealRecovery > 0 || this._silenced > 0 || this._kneeling || (archivist && this._statue > 0)) {
             state = captain || maestro ? 'stagger' : 'hit';
             frame = 4;
             lift = -4;
@@ -39661,7 +39665,11 @@ class Boss extends Enemy {
         this._drawBossWings(ctx, x, y);
         if (maestro) MaestroArt.draw(ctx, x, y, this, state);
         else if (captain) WardenArt.draw(ctx, x, y, this, state);
-        else {
+        else if (archivist) {
+            // O arquivista traz no corpo as lembranças que você devolveu a ele.
+            SpecterArt.draw(ctx, x, y, this, state, { items: this._archivist ? (_storyRoom?.memories | 0) : 0 });
+            this._drawBossDecor(ctx, x, y);
+        } else {
             SpriteRenderer.drawEnemy.call(this, ctx, x, y, this._sprite || 'boss', frame, angle, this._spriteScale || 2.3, this.ft > 0, state);
             this._drawBossDecor(ctx, x, y);
         }
@@ -39698,6 +39706,7 @@ class Boss extends Enemy {
         ctx.restore();
         const captain = this._blueprint?.key === 'shadow_warden' && typeof WardenArt !== 'undefined';
         const maestro = this._blueprint?.key === 'dark_lord' && typeof MaestroArt !== 'undefined';
+        const archivist = this._blueprint?.key === 'specter' && typeof SpecterArt !== 'undefined';
         // v143: rugido da fase nova: o corpo incha e volta, ancorado nos pés (sem reducedMotion)
         const _roar = (this._roarT > 0 && !(window.GameSettings && GameSettings.reducedMotion)) ? Math.sin(Math.PI * this._roarT / 36) : 0;
         if (_roar > 0) {
@@ -39711,7 +39720,7 @@ class Boss extends Enemy {
         if (_roar > 0) ctx.restore();
 
         // A barra do HUD já mostra nome, fase, vida e atordoamento do chefe.
-        if ((!(captain || maestro || this._founder) || !bossActive) && !this._kneeling) {
+        if ((!(captain || maestro || archivist || this._founder) || !bossActive) && !this._kneeling) {
             // Boss name above
             ctx.fillStyle = '#fff';
             ctx.font = 'bold 12px ' + COLORS.CANVAS_FONT;
@@ -47284,6 +47293,8 @@ const DeathAnimations = {
             anim.captain = { angle: entity.angle, ft: 0, _staggerT: 1 };
         } else if (entity._blueprint?.key === 'dark_lord' && typeof MaestroArt !== 'undefined') {
             anim.maestro = { angle: entity.angle, ft: 0, _staggerT: 1 };
+        } else if (entity._blueprint?.key === 'specter' && typeof SpecterArt !== 'undefined') {
+            anim.specter = { angle: entity.angle, ft: 0, items: entity._archivist ? (_storyRoom?.memories | 0) : 0 };
         } else if (entity.enemyType === 'charger' && typeof ChargerArt !== 'undefined') {
             anim.courier = { angle: entity.angle, ft: 0 };
         } else if (entity._patrol && typeof PatrolArt !== 'undefined') {
@@ -47505,6 +47516,14 @@ const DeathAnimations = {
                 ctx.save();
                 ctx.globalAlpha = Math.min(1, (40 - anim.timer) / 20);
                 (anim.maestro ? MaestroArt : WardenArt).draw(ctx, anim.x - camX, anim.y - camY, anim.maestro || anim.captain, 'stagger');
+                ctx.restore();
+            } else if (anim.specter && anim.timer < 40) {
+                // O Espectro não tomba: desfaz-se de baixo para cima, como papel ao vento.
+                const rm = !!GameSettings.reducedMotion;
+                ctx.save();
+                ctx.globalAlpha = Math.min(1, (40 - anim.timer) / (rm ? 30 : 10));
+                SpecterArt.draw(ctx, anim.x - camX, anim.y - camY, anim.specter, 'stagger',
+                    { items: anim.specter.items, dissolve: rm ? 0 : Math.floor(anim.timer / 9) });
                 ctx.restore();
             } else if (anim.courier && anim.timer < 40) {
                 ctx.save();
