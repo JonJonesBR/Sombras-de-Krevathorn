@@ -3221,7 +3221,7 @@ const SaveSystem = {
             })(),
             // Câmara atual da História (o continue retoma nela, com os inimigos dela). Campo
             // opcional: ausente em saves antigos e fora da História (Abismo e desafio diário).
-            storyRoom: (typeof _storyRoom !== 'undefined' && _storyRoom) ? { i: _storyRoom.i, cleared: !!_storyRoom.cleared, bells: _storyRoom.bells || 0, orders: _storyRoom.orders || 0, pages: _storyRoom.pages || 0, waltzDone: !!_storyRoom.waltzDone } : null,
+            storyRoom: (typeof _storyRoom !== 'undefined' && _storyRoom) ? { i: _storyRoom.i, cleared: !!_storyRoom.cleared, bells: _storyRoom.bells || 0, orders: _storyRoom.orders || 0, pages: _storyRoom.pages || 0, memories: _storyRoom.memories || 0, waltzDone: !!_storyRoom.waltzDone } : null,
             // Tempo da run em frames (gameTime): o continue o restaura, para tempo e estrelas não zerarem
             runTicks: (typeof gameTime === 'number' && Number.isFinite(gameTime)) ? Math.max(0, Math.floor(gameTime)) : 0,
             continuesLeft: (typeof continuesLeft !== 'undefined') ? continuesLeft : 3,
@@ -3341,7 +3341,7 @@ const SaveSystem = {
             data.floorBossDefeated = true;
             data.dungeonKills = Math.max(Number.isSafeInteger(data.dungeonKills) ? data.dungeonKills : 0, killTarget);
             if (typeof _storyRules === 'function' && _storyRules() && typeof _storyRoom !== 'undefined' && _storyRoom && Number.isSafeInteger(_storyRoom.i) && _storyRoom.i >= 0) {
-                data.storyRoom = { i: _storyRoom.i, cleared: !!_storyRoom.cleared, bells: _storyRoom.bells || 0, orders: _storyRoom.orders || 0, pages: _storyRoom.pages || 0, waltzDone: !!_storyRoom.waltzDone };
+                data.storyRoom = { i: _storyRoom.i, cleared: !!_storyRoom.cleared, bells: _storyRoom.bells || 0, orders: _storyRoom.orders || 0, pages: _storyRoom.pages || 0, memories: _storyRoom.memories || 0, waltzDone: !!_storyRoom.waltzDone };
             }
             if (!this._validate(data)) return false;
             try {
@@ -3568,6 +3568,7 @@ const SaveSystem = {
             if (sr.waltzDone !== undefined && typeof sr.waltzDone !== 'boolean') return false;
             if (sr.orders !== undefined && (!Number.isInteger(sr.orders) || sr.orders < 0 || sr.orders > 15)) return false;
             if (sr.pages !== undefined && (!Number.isInteger(sr.pages) || sr.pages < 0 || sr.pages > 15)) return false;
+            if (sr.memories !== undefined && (!Number.isInteger(sr.memories) || sr.memories < 0 || sr.memories > 15)) return false;
             if (sr.bells !== undefined && (!Number.isInteger(sr.bells) || sr.bells < 0 || sr.bells > 15)) return false;
         }
         // F0: flags de run e estado de cena. Opcionais (null em save antigo). O estado
@@ -4842,6 +4843,16 @@ const I18n = {
         'update.entry.v142.l1': 'Na Biblioteca, atraia três inimigos até o livro em branco. A tinta deles escreve uma página e rende 15 de Chama.',
         'update.entry.v142.l2': 'O Colosso de Pedra agora salta sobre você. Leve a marca do salto até o pedestal vazio e ele volta a ser estátua por alguns instantes.',
         'update.entry.v142.l3': 'Complete as quatro páginas para ouvir o fundador e derrubar a armadura dele no primeiro acerto.',
+        'vials.hint': 'Siga o vidro verdadeiro',
+        'vials.goal': 'Pise no tapete dele depois da troca',
+        'vials.voice': 'Lembrou!',
+        'vials.effect': '+15 de Chama',
+        'vials.reward': 'As quatro lembranças',
+        'vials.wrong': 'Vidro falso',
+        'vials.line1': '“Meus óculos. Sem eles, todo nome\nvirava um borrão na página.”',
+        'vials.line2': '“A pena com que anotei a cidade.\nEu escrevia; o rei mandava riscar.”',
+        'vials.line3': '“A chave do arquivo. Tranquei lá dentro\no que o rei quis que sumisse.”',
+        'vials.line4': '“Uma fita vermelha. Minha filha marcava\na página onde eu parava de ler.”',
         'pages.hint': 'Derrote inimigos junto ao livro',
         'pages.goal': 'Três no círculo escrevem a página',
         'pages.voice': 'Página lida',
@@ -7503,6 +7514,16 @@ const I18n = {
         'update.entry.v142.l1': 'In the Library, lure three enemies to the blank book. Their ink writes a page and grants 15 Flame.',
         'update.entry.v142.l2': 'The Stone Colossus now leaps at you. Lead the landing mark to the empty pedestal and he becomes a statue again for a moment.',
         'update.entry.v142.l3': 'Complete all four pages to hear the founder and shatter his armor the first time he lands there.',
+        'vials.hint': 'Follow the true jar',
+        'vials.goal': 'Stand on its rug after the shuffle',
+        'vials.voice': 'Remembered!',
+        'vials.effect': '+15 Flame',
+        'vials.reward': 'All four memories',
+        'vials.wrong': 'False jar',
+        'vials.line1': '“My spectacles. Without them every name\nblurred into the page.”',
+        'vials.line2': '“The quill I wrote the city with.\nI wrote; the king had it struck out.”',
+        'vials.line3': '“The archive key. I locked inside it\nwhat the king wanted gone.”',
+        'vials.line4': '“A red ribbon. My daughter marked\nthe page where I stopped reading.”',
         'pages.hint': 'Defeat enemies near the book',
         'pages.goal': 'Three in the circle write the page',
         'pages.voice': 'Page read',
@@ -10164,6 +10185,16 @@ const I18n = {
         'update.entry.v142.l1': 'En la Biblioteca, atrae a tres enemigos hasta el libro en blanco. Su tinta escribe una página y otorga 15 de Llama.',
         'update.entry.v142.l2': 'El Coloso de Piedra ahora salta sobre ti. Lleva la marca del salto al pedestal vacío y volverá a ser estatua por unos instantes.',
         'update.entry.v142.l3': 'Completa las cuatro páginas para oír al fundador y romper su armadura la primera vez que caiga allí.',
+        'vials.hint': 'Sigue el frasco verdadero',
+        'vials.goal': 'Pisa su alfombra tras el cambio',
+        'vials.voice': '¡Recordó!',
+        'vials.effect': '+15 de Llama',
+        'vials.reward': 'Los cuatro recuerdos',
+        'vials.wrong': 'Frasco falso',
+        'vials.line1': '“Mis anteojos. Sin ellos cada nombre\nse volvía un borrón en la página.”',
+        'vials.line2': '“La pluma con que anoté la ciudad.\nYo escribía; el rey mandaba tachar.”',
+        'vials.line3': '“La llave del archivo. Encerré allí\nlo que el rey quiso borrar.”',
+        'vials.line4': '“Una cinta roja. Mi hija marcaba\nla página donde yo dejaba de leer.”',
         'pages.hint': 'Derrota enemigos junto al libro',
         'pages.goal': 'Tres en el círculo escriben la página',
         'pages.voice': 'Página leída',
@@ -15719,6 +15750,7 @@ function _drawMinimapDots(c, scaleX, scaleY, dotMult) {
     
     EchoBells.marker(c, scaleX, scaleY, dotMult);
     BlankPage.marker(c, scaleX, scaleY, dotMult);
+    MemoryJars.marker(c, scaleX, scaleY, dotMult);
     FounderLeap.marker(c, scaleX, scaleY, dotMult);
     LanternWaltz.marker(c, scaleX, scaleY, dotMult);
     // Player dot with glow
@@ -16575,6 +16607,7 @@ function _updateEntitySimulation() {
     for (let i = 0; i < chests.length; i++) chests[i].update();
     for (let i = chests.length - 1; i >= 0; i--) { if (!chests[i].alive) chests.splice(i, 1); }
     if (typeof _updateBloodAltar === 'function') _updateBloodAltar();
+    MemoryJars.tick();
     PetRescue.update(); // pet à espera: abre o painel ao se aproximar (câmara limpa)
     if (window.RelicSystem) RelicSystem.update(player);
     if (!TutorialSystem.active && gameTime % CONFIG.HAZARD_SPAWN_INTERVAL === 0 && _ambientHazardCount() < CONFIG.HAZARD_MAX_COUNT) map.spawnHazard();
@@ -17798,7 +17831,7 @@ const LanternWaltz = {
 
 // Ponto livre perto da entrada, a uma distância de caminho entre dMin e dMax.
 // Sem sorteio para não alterar a sequência de inimigos, baús e eventos de uma semente.
-function _quietSpot(range, dMin, dMax, ideal, clear) {
+function _quietSpot(range, dMin, dMax, ideal, clear, ok) {
     const s = map.startTile, exit = map.exitTile, size = CONFIG.TILE_SIZE;
     const occupied = chests.concat(PetRescue.objs, NPCSystem.npcs, hazards,
         _bloodAltar, MemoryEchoSystem.activeEcho, map.getExitSpawn());
@@ -17810,7 +17843,7 @@ function _quietSpot(range, dMin, dMax, ideal, clear) {
         const d = map.distFromStart[tx * map.height + ty];
         if (d < dMin || d > dMax) continue;
         const x = (tx + 0.5) * size, y = (ty + 0.5) * size;
-        if (!_entityClear(map, x, y, clear)) continue;
+        if (!_entityClear(map, x, y, clear) || (ok && !ok(x, y))) continue;
         const distance = Math.hypot(dx, dy);
         const toExit = exit ? Math.hypot(exit.x - tx, exit.y - ty) : 0;
         const conflict = occupied.some(o => o && Math.hypot(o.x - x, o.y - y) < 85);
@@ -18089,6 +18122,187 @@ const BlankPage = {
     }
 };
 
+// Os três vidros (piso 5). O arquivista guardou as próprias lembranças em vidros
+// para que ninguém as vendesse. Um bit por câmara no save; o embaralhamento e o
+// erro pertencem ao mapa.
+const MemoryJars = {
+    slots: [-44, 0, 44],
+    reward: 40,
+    count(mask) { return (mask & 1) + ((mask >> 1) & 1) + ((mask >> 2) & 1) + ((mask >> 3) & 1); },
+    current() {
+        if (!_storyRoom || !_storyRoom.vial || _secretRoom || dungeonLevel !== 5 ||
+            !_storyRules() || TutorialSystem.active) return null;
+        return _storyRoom.vial;
+    },
+    place() {
+        const room = _storyRoom;
+        if (dungeonLevel !== 5 || !room || room.boss || room.i >= 4 || !_storyRules() ||
+            _secretRoom || !map || !map.startTile || !map.distFromStart || room.vial) return;
+        // Os três tapetes na frente da banca precisam ser pisáveis em qualquer mapa.
+        const open = (x, y) => this.slots.every(dx => _entityClear(map, x + dx, y + 28, 14));
+        const spot = _quietSpot(8, 4, 10, 5.5, 72, open) || _quietSpot(10, 3, 16, 5.5, 50, open) ||
+            _quietSpot(14, 2, 26, 5.5, 30, open) || _quietSpot(18, 1, 60, 5.5, 14, open);
+        if (!spot) return;
+        // Só vira obstáculo onde sobra caminho pelos dois lados: nunca fecha um corredor.
+        spot.solid = [-108, 108].every(dx => _entityClear(map, spot.x + dx, spot.y - 8, 14));
+        spot.read = !!(room.memories & (1 << room.i));
+        spot.count = this.count(room.memories);
+        spot.state = spot.read ? 'done' : 'idle';
+        spot.t = 0;
+        spot.real = 1;           // qual vidro guarda a lembrança
+        spot.at = [0, 1, 2];     // lugar de cada vidro
+        spot.moves = 0;
+        spot.swap = null;
+        spot.pad = -1;
+        spot.charge = 0;
+        spot.broken = -1;
+        spot.readAt = -Infinity;
+        room.vial = spot;
+    },
+    _go(v, state) { v.state = state; v.t = 0; v.charge = 0; v.pad = -1; v.swap = null; },
+    _nextSwap(v) {
+        // A primeira troca sempre leva o verdadeiro: quem só olha o começo se perde.
+        const a = v.moves === this._swaps() ? v.real : Math.floor(Math.random() * 3);
+        const b = (a + 1 + Math.floor(Math.random() * 2)) % 3;
+        v.moves--;
+        v.swap = { a, b };
+        v.t = 0;
+        SND.playArchive('jarSlide', 0.35);
+    },
+    _swaps() { return [3, 3, 4, 5][_storyRoom.i] || 3; },
+    _swapFrames() { return [26, 24, 21, 18][_storyRoom.i] || 24; },
+    padUnder(v) {
+        if (!player) return -1;
+        return this.slots.findIndex(dx => (player.x - v.x - dx) ** 2 + (player.y - v.y - 28) ** 2 <= 21 ** 2);
+    },
+    tick() {
+        const v = this.current();
+        if (!v || !player || !player.alive) return;
+        if (v.solid) this._block(v);
+        if (v.state === 'done') return;
+        const d2 = (player.x - v.x) ** 2 + (player.y - v.y) ** 2;
+        if (v.state === 'idle') {
+            if (d2 < 130 ** 2) { this._go(v, 'show'); SND.playArchive('lullaby', 1.6, _storyRoom.i); }
+            return;
+        }
+        if (d2 > 230 ** 2) { this._go(v, 'idle'); return; }
+        v.t++;
+        if (v.state === 'show') {
+            if (v.t < 56) return;
+            this._go(v, 'swap');
+            v.moves = this._swaps();
+            this._nextSwap(v);
+        } else if (v.state === 'swap') {
+            if (v.t < this._swapFrames()) return;
+            const { a, b } = v.swap;
+            const slot = v.at[a]; v.at[a] = v.at[b]; v.at[b] = slot;
+            if (v.moves > 0) this._nextSwap(v);
+            else { this._go(v, 'pick'); v.armed = false; }
+        } else if (v.state === 'pick') {
+            const pad = this.padUnder(v);
+            // Quem já estava parado num tapete ganha um instante para sair.
+            if (pad < 0 || v.t > 45) v.armed = true;
+            if (pad !== v.pad) { v.pad = pad; v.charge = 0; }
+            if (pad < 0 || !v.armed) return;
+            if (++v.charge < 26) return;
+            const jar = v.at.indexOf(pad);
+            if (jar === v.real) this._solve(v);
+            else {
+                this._go(v, 'wrong');
+                v.broken = jar;
+                player._hazardSlowTimer = Math.max(player._hazardSlowTimer || 0, 50);
+                SND.playArchive('jarFalse', 0.8);
+                ScreenEffects._addRing(v.x + this.slots[pad], v.y - 30, '#9fd8ff', 46, 20, 3, 0);
+                DamageNumbers.add(v.x, v.y - 84, _L('vials.wrong'), 'stun');
+            }
+        } else if (v.state === 'wrong' && v.t >= 60) {
+            v.broken = -1;
+            this._go(v, 'show');
+            SND.playArchive('lullaby', 1.6, _storyRoom.i);
+        }
+    },
+    _solve(v) {
+        this._go(v, 'done');
+        v.read = true;
+        v.readAt = gameTime;
+        _storyRoom.memories |= 1 << _storyRoom.i;
+        v.count = this.count(_storyRoom.memories);
+        player.addSurge(15);
+        const all = _storyRoom.memories === 15;
+        if (all) {
+            player.currency += this.reward;
+            Statistics.data.totalCurrencyEarned += this.reward;
+        }
+        SND.playArchive('lullaby', all ? 4 : 1.8, all ? 4 : _storyRoom.i);
+        ScreenEffects._addRing(v.x, v.y - 30, '#ffe197', 90, 26, 3, 0);
+        DamageNumbers.add(v.x, v.y - 90, v.count + '/4', 'stun');
+    },
+    _block(v) {
+        const r = player.radius, left = v.x - 80 - r, right = v.x + 80 + r, top = v.y - 30, bottom = v.y + 2 + r * 0.4;
+        if (player.x <= left || player.x >= right || player.y <= top || player.y >= bottom) return;
+        const exits = [[left, player.y], [right, player.y], [player.x, top], [player.x, bottom]]
+            .sort((p, q) => Math.hypot(p[0] - player.x, p[1] - player.y) - Math.hypot(q[0] - player.x, q[1] - player.y));
+        const out = exits.find(p => _entityClear(map, p[0], p[1], r));
+        if (out) { player.x = out[0]; player.y = out[1]; }
+    },
+    marker(c, sx, sy, mult) {
+        const v = this.current();
+        if (v && !v.read) _questMarker(c, v, sx, sy, mult);
+    },
+    prompt(c, eventH) {
+        const v = this.current();
+        if (!v || !player || gameState !== 'PLAYING' || _transitioning) return 0;
+        const age = gameTime - v.readAt;
+        if (v.read ? age >= 330 : (player.x - v.x) ** 2 + (player.y - v.y) ** 2 > 175 ** 2) return 0;
+        if (_anyPanelOpen()) return 0;
+        return EchoBells.drawCard(c, eventH, 'vials', v.read, v.count, _storyRoom.i + 1, age);
+    },
+    draw(c, cx, cy) {
+        const v = this.current();
+        if (!v || typeof MarketArt === 'undefined') return;
+        const x = Math.round(v.x - cx), y = Math.round(v.y - cy);
+        if (x < -130 || x > width + 130 || y < -130 || y > height + 130) return;
+        const rm = !!GameSettings.reducedMotion;
+        c.save();
+        PixelFX.drawEllipse(c, x + 3, y + 2, 84, 10, 'rgba(0,0,0,0.34)');
+        PixelFX.draw(c, MarketArt.counter(), x, y - 42);
+        if (v.state === 'pick' || v.state === 'wrong') for (let s = 0; s < 3; s++) {
+            const px = x + this.slots[s], py = y + 28, on = v.pad === s && v.armed;
+            PixelFX.ring(c, px, py, 17, on ? '#ffe197' : '#8ec9d6', 3, on ? undefined : { dash: 3 });
+            if (on && v.charge) PixelFX.ring(c, px, py, 12, '#fff3c4', 3, { a0: -1.57, a1: -1.57 + v.charge / 26 * 6.283 });
+        }
+        const jars = [0, 1, 2].map(id => {
+            let px = this.slots[v.at[id]], dy = 0;
+            if (v.swap && (id === v.swap.a || id === v.swap.b)) {
+                const other = id === v.swap.a ? v.swap.b : v.swap.a;
+                const k = Math.min(1, v.t / this._swapFrames()), e = k * k * (3 - 2 * k);
+                px += (this.slots[v.at[other]] - px) * e;
+                // Um passa por trás, o outro pela frente.
+                dy = Math.sin(Math.PI * k) * (id === v.swap.a ? -15 : 11);
+            }
+            return { id, px, dy };
+        }).sort((a, b) => a.dy - b.dy);
+        const beat = rm ? 0 : Math.floor(gameTime / 10) % 3;
+        for (const j of jars) {
+            const real = j.id === v.real;
+            const state = v.broken === j.id ? 2 : v.state === 'done' && real ? 3
+                : v.state === 'show' && real && v.t > 10 ? 1 : 0;
+            PixelFX.draw(c, MarketArt.jar(state, state === 2 ? 0 : beat), Math.round(x + j.px), Math.round(y - 46 + j.dy));
+        }
+        // A lembrança sai do vidro: na hora de olhar e depois de reconhecida.
+        const age = gameTime - v.readAt;
+        if ((v.state === 'show' && v.t > 14) || (v.state === 'done' && age < 330)) {
+            const bob = rm ? 0 : Math.round(Math.sin(gameTime * 0.08) * 3);
+            const px = x + this.slots[v.at[v.real]];
+            c.globalAlpha = 0.35;
+            PixelFX.drawDisc(c, px, y - 82 + bob, 17, '#ffe197');
+            c.globalAlpha = 1;
+            PixelFX.draw(c, MarketArt.icon(_storyRoom.i), px, y - 82 + bob);
+        }
+        c.restore();
+    }
+};
+
 let _bloodAltar=null;
 function _findAltarPos(m){if(!m||!m.tiles)return null;const T=CONFIG.TILE_SIZE,cx=m.width>>1,cy=m.height>>1;for(let r=0;r<Math.max(m.width,m.height);r++)for(let dx=-r;dx<=r;dx++)for(let dy=-r;dy<=r;dy++){if(Math.abs(dx)!==r&&Math.abs(dy)!==r)continue;const tx=cx+dx,ty=cy+dy;if(tx<2||ty<2||tx>=m.width-2||ty>=m.height-2)continue;const wx=tx*T+T/2,wy=ty*T+T/2;if(_entityClear(m,wx,wy,20)&&(!player||Math.hypot(wx-player.x,wy-player.y)>=130))return{x:wx,y:wy};}return null;}
 function _updateBloodAltar(){if(!_bloodAltar||!player||!player.alive||_secretRoom)return;const a=_bloodAltar;if(a.state==='idle'){if(Math.hypot(player.x-a.x,player.y-a.y)<38){if(++a.charge>=48){a.state='active';const c=dungeonLevel>=4?2:1,d=[[1,0],[-1,0],[0,1],[0,-1]];for(let i=0;i<c;i++){let ex=a.x,ey=a.y;for(let k=0;k<4;k++){const tx=a.x+d[(k+i)%4][0]*76,ty=a.y+d[(k+i)%4][1]*76;if(map&&_entityClear(map,tx,ty,20)){ex=tx;ey=ty;break;}}const el=new EliteEnemy(ex,ey,i%2?'ranged':'melee',true);entities.push(el);a.elites.push(el);}addLog(_L('al.wk'),true);ScreenEffects._addRing(a.x,a.y,'#ff2244',120,18,4,0);shake=Math.max(shake,8);if(SND.playBoss)SND.playBoss();}}else if(a.charge>0)a.charge=Math.max(0,a.charge-2);}else if(a.state==='active'&&a.elites.every(e=>!e||!e.alive)){a.state='done';chests.push(new Chest(a.x,a.y,'epico'));addLog(_L('al.rw'),true);ScreenEffects._addRing(a.x,a.y,'#ffd86b',90,16,4,0);if(SND.playAchievement)SND.playAchievement();}}
@@ -18283,6 +18497,7 @@ function _buildStoryRoom(index, opts) {
     _storyRoom = { i: index, total: total, cleared: false, budget: 0, spawned: 0, boss: boss,
         orders: dungeonLevel === 3 ? (opts.orders ?? _storyRoom?.orders ?? 0) & 15 : 0,
         pages: dungeonLevel === 4 ? (opts.pages ?? _storyRoom?.pages ?? 0) & 15 : 0,
+        memories: dungeonLevel === 5 ? (opts.memories ?? _storyRoom?.memories ?? 0) & 15 : 0,
         waltzDone: !!opts.waltzDone, bells: dungeonLevel === 1 ? bells & 15 : 0 };
     _storyBossLootPos = null; // recompensa do chefe é por câmara: a nova nasce sem ponto guardado
     if (boss) {
@@ -19117,6 +19332,7 @@ function _drawWorldLayer() {
     chests.forEach(c => { if(c.x > vL && c.x < vR && c.y > vT && c.y < vB) { drawGroundShadow(wctx, c.x, c.y, 16, camX, camY); c.draw(wctx, camX, camY); } });
     if (typeof _drawBloodAltar === 'function') _drawBloodAltar(wctx);
     BlankPage.draw(wctx, camX, camY);
+    MemoryJars.draw(wctx, camX, camY);
     const bell = TutorialSystem.active ? TutorialSystem._practiceBell : EchoBells.current();
     if (bell) _drawEchoBell(wctx, bell, camX, camY);
     PetRescue.draw(wctx, camX, camY); // pets à espera (selados ou ativos), na mesma camada dos baús
@@ -19471,6 +19687,7 @@ function _drawInWorldHUD() {
     eventH += EchoBells.drawPrompt(ctx, eventH);
     if (dungeonLevel === 3) eventH += RoyalOrders.prompt(ctx, eventH);
     if (dungeonLevel === 4) eventH += BlankPage.prompt(ctx, eventH);
+    if (dungeonLevel === 5) eventH += MemoryJars.prompt(ctx, eventH);
     if (dungeonPortal) eventH += LanternWaltz.prompt(ctx, eventH, EchoBells.wideBottom);
     // As setas são desenhadas depois das falas e da contagem regressiva.
     _hudLayout.routeHeight = eventH;
@@ -22277,6 +22494,45 @@ const SFX_NEW = {
         FM(c, d, { f: 311 * s * k, ratio: 2.75, index: 2.8, t: t + 0.02, dur: 0.55, vol: 0.16, a: 0.004 });
         N(c, d, { t: t + 0.05, dur: 0.32, vol: 0.24, ft: 'lowpass', f: 700, f2: 160 });
     },
+    // Acalanto do arquivista, em caixinha de música: um verso por lembrança
+    // (0–3); 4 toca os quatro. Sem variação de afinação, para os versos casarem.
+    lullaby(c, d, t, k, n) {
+        const verses = [[74, 79, 81, 82], [81, 77, 79, 74], [75, 79, 82, 84], [74, 81, 78, 79]];
+        const notes = n === 4 ? verses.flat() : verses[n & 3];
+        notes.forEach((m, i) => {
+            const ti = t + i * (n === 4 ? 0.21 : 0.24) + (n === 4 ? (i >> 2) * 0.1 : 0);
+            const last = i === notes.length - 1;
+            bellSoft(c, d, m, ti, last ? 1.3 : 0.7, 0.14);
+            V(c, d, { type: 'sine', f: mtof(m + 12), t: ti, dur: 0.22, vol: 0.035, a: 0.002 });
+            N(c, d, { t: ti, dur: 0.012, vol: 0.03, ft: 'highpass', f: 5200 });
+        });
+    },
+    jarSlide(c, d, t, k) {
+        N(c, d, { t, dur: 0.16, vol: 0.09, ft: 'bandpass', f: 1700 * k, f2: 2900, q: 3, a: 0.03 });
+        V(c, d, { type: 'sine', f: 1560 * k, t: t + 0.13, dur: 0.1, vol: 0.05, a: 0.002 });
+    },
+    jarFalse(c, d, t, k) {
+        N(c, d, { t, dur: 0.09, vol: 0.3, ft: 'highpass', f: 2800 * k, a: 0.001 });
+        for (const [dt, f] of [[0.01, 1870], [0.05, 1410], [0.1, 990]])
+            V(c, d, { type: 'triangle', f: f * k, t: t + dt, dur: 0.13, vol: 0.09, a: 0.001 });
+        V(c, d, { type: 'sine', f: 190 * k, f2: 70, t: t + 0.04, dur: 0.45, vol: 0.2, a: 0.004 });
+        N(c, d, { t: t + 0.12, dur: 0.5, vol: 0.08, ft: 'lowpass', f: 900, f2: 200, a: 0.08 });
+    },
+    // O Espectro se parte em cópias, e as cópias se desfazem em vidro.
+    echoSplit(c, d, t, k) {
+        N(c, d, { t, dur: 0.5, vol: 0.16, ft: 'bandpass', f: 500 * k, f2: 2600, q: 1.4, a: 0.12 });
+        for (const [dt, f, to] of [[0, 392, 196], [0.06, 466, 233], [0.12, 587, 294]])
+            V(c, d, { type: 'sine', f: f * k, f2: to * k, t: t + dt, dur: 0.55, vol: 0.1, a: 0.05 });
+    },
+    echoShatter(c, d, t, k) {
+        N(c, d, { t, dur: 0.22, vol: 0.24, ft: 'highpass', f: 3600 * k, f2: 2000, a: 0.001 });
+        for (const [dt, f] of [[0, 2350], [0.04, 3100], [0.09, 1760], [0.15, 2640]])
+            V(c, d, { type: 'triangle', f: f * k, t: t + dt, dur: 0.1, vol: 0.07, a: 0.001 });
+    },
+    pageThrow(c, d, t, k) {
+        N(c, d, { t, dur: 0.07, vol: 0.14, ft: 'bandpass', f: 2200 * k, f2: 900, q: 0.8, a: 0.005 });
+        N(c, d, { t: t + 0.08, dur: 0.06, vol: 0.09, ft: 'bandpass', f: 3000 * k, f2: 1200, q: 0.8, a: 0.004 });
+    },
     // v143: queda do chefe: três pancadas graves com chiado e uma cauda FM que se dissolve.
     bossFall(c, d, t, k) {
         for (const [dt, vol] of [[0, 0.24], [0.2, 0.28], [0.4, 0.32]]) {
@@ -22911,6 +23167,8 @@ window.SND = {
     playCardConfirm() { MusicEngine.playLayer('cardConfirm', 0.45); Vibrate.trigger('ui'); },
     playBossVictory() { MusicEngine.playLayer('bossVictory', 1.75, true); this._duckMusic(); Vibrate.trigger('levelUp'); },
     playBossFall() { MusicEngine.playLayer('bossFall', 1.6, true); },
+    // Mercado dos vidros e duelo do arquivista (piso 5).
+    playArchive(name, dur, arg) { MusicEngine.playLayer(name, dur, true, arg); },
     playGameOver() { MusicEngine.playLayer('gameOver', 1.6, true); },
     playElemental(tp) { MusicEngine.playLayer('elem', 0.45, false, tp); },
     playLightning() { this.playElemental('bolt'); },
@@ -47219,6 +47477,7 @@ const SceneDirector = {
         if (scene && !this.isDone(scene.id) && window.NPCSystem) NPCSystem.spawnCanon(scene);
         EchoBells.place();
         BlankPage.place();
+        MemoryJars.place();
     },
 
     // Ferramenta de debug (F3.9): consola, sem UI nova.
@@ -53741,7 +54000,7 @@ window.GameBootstrap = {
             const _sr = save.storyRoom;
             if (_storyRules() && _sr && Number.isInteger(_sr.i) && _sr.i >= 0) {
                 const _total = Math.max(2, CONFIG.MAP_STORY_ROOMS);
-                _buildStoryRoom(Math.min(_sr.i, _total - 1), { cleared: !!_sr.cleared, bells: _sr.bells || 0, orders: _sr.orders || 0, pages: _sr.pages || 0, waltzDone: !!_sr.waltzDone, bossDefeated: !!floorBossDefeated, walk: false });
+                _buildStoryRoom(Math.min(_sr.i, _total - 1), { cleared: !!_sr.cleared, bells: _sr.bells || 0, orders: _sr.orders || 0, pages: _sr.pages || 0, memories: _sr.memories || 0, waltzDone: !!_sr.waltzDone, bossDefeated: !!floorBossDefeated, walk: false });
             } else {
                 this._spawnInitialEntities(cls);
                 PetSystem.rebuild(); // a câmara de História já recria os pets dentro de _buildStoryRoom
