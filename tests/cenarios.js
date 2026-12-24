@@ -513,6 +513,247 @@ return {falhas};
     verificar(r) { return r.falhas || [r.erro || 'sem resultado']; }
   },
   {
+    nome: 'pagina_em_branco',
+    codigo: `(async () => {
+${PREPARO}
+TutorialSystem.active = false;
+NarrativeSystem.triggerFloorBossIntro = () => false;
+dungeonLevel = DifficultySystem.dungeonLevel = 4;
+dungeonKillTarget = 24;
+const falhas = [], arena = {isWall:()=>false};
+const perto = (pg, dx) => new Enemy(pg.x + dx, pg.y, false, 'melee');
+// Cada câmara recebe as páginas anteriores já lidas (máscara passada na montagem).
+for (let i = 0; i < 4; i++) {
+  _buildStoryRoom(i, {walk:false, pages:(1<<i)-1});
+  if (!_storyRoom.page) { falhas.push('sem página na câmara '+i); continue; }
+  if (_storyRoom.pages !== (1<<i)-1) falhas.push('pages da câmara '+i);
+}
+// Abates: longe e chefe não contam; três perto escrevem a página.
+_buildStoryRoom(0, {walk:false, pages:0});
+const pg = _storyRoom.page;
+if (!pg) return {erro:'sem página na câmara 0'};
+entities = [player];
+BlankPage.onKill(new Enemy(pg.x + BlankPage.radius + 20, pg.y, false, 'melee'));
+if (pg.ink !== 0) falhas.push('abate longe contou');
+const chefe = perto(pg, 10); chefe.isB = true;
+BlankPage.onKill(chefe);
+if (pg.ink !== 0) falhas.push('chefe contou');
+player.veilSurge = 0; player.overdriveTimer = 0; player._surgeMult = 1;
+BlankPage.onKill(perto(pg, 20));
+BlankPage.onKill(perto(pg, 20));
+if (pg.ink !== 2 || player.veilSurge !== 0) falhas.push('dois abates');
+BlankPage.onKill(perto(pg, 20));
+if (!(_storyRoom.pages & 1) || player.veilSurge !== 15) falhas.push('terceiro abate: '+player.veilSurge);
+const surge = player.veilSurge;
+BlankPage.onKill(perto(pg, 20));
+if (player.veilSurge !== surge || _storyRoom.pages !== 1 || pg.ink !== 3) falhas.push('quarto abate mudou algo');
+// Primeiro abate pela simulação real (update do jogo).
+_buildStoryRoom(0, {walk:false, pages:0});
+const pg0 = _storyRoom.page;
+const real = perto(pg0, 20);
+entities = [player, real];
+real.alive = false;
+update();
+if (pg0.ink !== 1) falhas.push('simulação não contou o abate');
+// Quarta página: recompensa de 40 de moedas.
+_buildStoryRoom(3, {walk:false, pages:7});
+const pg3 = _storyRoom.page;
+if (!pg3) return {erro:'sem página na câmara 3'};
+entities = [player];
+const moedas = player.currency;
+player.veilSurge = 0; player.overdriveTimer = 0; player._surgeMult = 1;
+for (let k = 0; k < 3; k++) BlankPage.onKill(perto(pg3, 20));
+if (_storyRoom.pages !== 15 || player.currency !== moedas + 40) falhas.push('recompensa da quarta página');
+// Save: a leitura sobrevive ao save; máscara inválida é recusada; campo ausente aceito.
+_buildStoryRoom(0, {walk:false, pages:0});
+const pg1 = _storyRoom.page;
+entities = [player];
+player.veilSurge = 0; player.overdriveTimer = 0; player._surgeMult = 1;
+for (let k = 0; k < 3; k++) BlankPage.onKill(perto(pg1, 20));
+SaveSystem.save();
+const save = SaveSystem.load();
+if (save?.storyRoom?.pages !== 1) falhas.push('save sem pages');
+_buildStoryRoom(0, {...save.storyRoom, walk:false});
+if (!_storyRoom.page?.read) falhas.push('reconstrução perdeu a leitura');
+save.storyRoom.pages = 16;
+try { SaveSystem.prepare(save); falhas.push('máscara inválida aceita'); }
+catch (err) { if (err.message !== 'invalid-fields') throw err; }
+delete save.storyRoom.pages;
+if (!SaveSystem.prepare(save)) falhas.push('save antigo recusado');
+// Câmara retomada já limpa: sem página.
+_buildStoryRoom(0, {walk:false, cleared:true, pages:0});
+if (_storyRoom.page) falhas.push('câmara limpa criou página');
+// Desenho e aviso num canvas.
+_buildStoryRoom(0, {walk:false, pages:0});
+try {
+  const cv = document.createElement('canvas').getContext('2d');
+  BlankPage.draw(cv, 0, 0); BlankPage.prompt(cv, 0); BlankPage.marker(cv, 1, 1, 1);
+} catch (err) { falhas.push('desenho: '+err.message); }
+// Fala do livro completo só na câmara 4 com as quatro páginas.
+_buildStoryRoom(4, {walk:false, pages:15});
+if (NarrativeSystem._buildFloorBossSpec('stone_colossus', false).beats[1].text !== _L('pages.story')) falhas.push('fala do livro completo');
+_buildStoryRoom(4, {walk:false, pages:14});
+if (NarrativeSystem._buildFloorBossSpec('stone_colossus', false).beats[1].text === _L('pages.story')) falhas.push('fala sem livro completo');
+return {falhas};
+})()`,
+    verificar(r) { return r.falhas || [r.erro || 'sem resultado']; }
+  },
+  {
+    nome: 'salto_do_colosso',
+    codigo: `(async () => {
+${PREPARO}
+TutorialSystem.active = false;
+NarrativeSystem.triggerFloorBossIntro = () => false;
+dungeonLevel = DifficultySystem.dungeonLevel = 4;
+dungeonKillTarget = 24;
+const falhas = [], arena = {isWall:()=>false};
+const chefeNovo = pages => { _buildStoryRoom(4, {walk:false, pages}); return entities.find(e=>e.isBoss); };
+let b = chefeNovo(0);
+if (!b?._founder) return {erro:'Colosso ausente'};
+const x = player.x, y = player.y;
+let hits = 0;
+const original = player.takeDamage;
+const tick = () => b.update(player, arena);
+const pronto = () => { b._leap=null; b._statue=0; b._plinth=null; b._leapNext=true; b.abilityCooldown=0;
+    b._staggerT=0; b.charging=false; b._chargeWindupTimer=0; b.x=x+140; b.y=y; };
+const cair = () => { for (let i=0;i<400 && b._leap;i++) tick(); };
+const estagio = s => { for (let i=0;i<400 && b._leap && b._leap.stage<s;i++) tick(); return b._leap?.stage===s; };
+try {
+  player.takeDamage = () => { hits++; };
+  // O primeiro update lança o salto e cria o pedestal.
+  pronto(); player.x = x; player.y = y;
+  tick();
+  if (!b._leap || !b._plinth) return {erro:'salto não iniciou'};
+  // A marca acompanha o herói na mira e não muda no travamento.
+  player.x = x + 60;
+  tick();
+  if (b._leap.stage !== 0 || b._leap.x !== player.x) falhas.push('marca não acompanhou o herói');
+  if (!estagio(1)) return {erro:'travamento não chegou'};
+  const lx = b._leap.x;
+  player.x = x - 200;
+  tick();
+  if (b._leap?.x !== lx) falhas.push('marca mudou no travamento');
+  // Saindo do círculo depois de travar: nenhum acerto.
+  cair();
+  if (hits !== 0) falhas.push('saiu do círculo e levou golpe');
+  // Herói parado longe do pedestal: um acerto e nenhuma estátua.
+  pronto(); player.x = x; player.y = y; hits = 0;
+  tick();
+  cair();
+  if (hits !== 1 || b._statue) falhas.push('herói parado: '+hits);
+  // Herói no pedestal durante a mira e fora depois: estátua e armadura quebrada.
+  pronto(); player.x = x; player.y = y; hits = 0;
+  player.veilSurge = 0; player.overdriveTimer = 0; player._surgeMult = 1;
+  const armadura = b._armorHp;
+  tick();
+  const s = b._plinth;
+  if (!s || !b._leap) return {erro:'pedestal ausente'};
+  player.x = s.x; player.y = s.y;
+  if (!estagio(1)) return {erro:'mira não travou no pedestal'};
+  player.x = x - 300; player.y = y;
+  cair();
+  if (Math.hypot(b.x - s.x, b.y - s.y) > 1) falhas.push('não voltou ao pedestal');
+  if (b._statue !== 80) falhas.push('estátua '+b._statue);
+  if (b._armorHp !== Math.max(0, armadura - Math.ceil(b.maxHp * 0.15))) falhas.push('armadura '+b._armorHp);
+  if (hits !== 0) falhas.push('acertos no pedestal '+hits);
+  if (player.veilSurge !== 20) falhas.push('surge do pedestal '+player.veilSurge);
+  // Com o livro completo: estátua mais longa e armadura inteira no chão.
+  b = chefeNovo(15);
+  if (!b?._founder) return {erro:'Colosso com livro ausente'};
+  pronto(); player.x = x; player.y = y;
+  tick();
+  const s2 = b._plinth;
+  if (!s2 || !b._leap) return {erro:'pedestal com livro ausente'};
+  player.x = s2.x; player.y = s2.y;
+  if (!estagio(1)) return {erro:'mira com livro não travou'};
+  player.x = x - 300; player.y = y;
+  cair();
+  if (b._statue !== 120 || b._armorHp !== 0) falhas.push('livro completo: '+b._statue+' '+b._armorHp);
+  // Estátua zerada apaga o pedestal.
+  b._statue = 1; b._plinth = {x:x, y:y};
+  tick();
+  if (b._statue !== 0 || b._plinth !== null) falhas.push('estátua não zerou');
+  // Enquanto é estátua, o chefe não anda nem ataca.
+  b._statue = 60;
+  const ax = b.x, ay = b.y, hits0 = hits;
+  player.x = b.x - 40;
+  for (let i = 0; i < 30; i++) tick();
+  if (b.x !== ax || b.y !== ay || hits !== hits0) falhas.push('chefe agiu na estátua');
+  // Encostar na estátua não a tira do pedestal, nem pela contenção nem por recuo.
+  b = chefeNovo(0);
+  _bossBanner = null;
+  b._leap = null; b._plinth = {x: b.x, y: b.y}; b._statue = 60;
+  const px0 = b.x, py0 = b.y;
+  entities = [player, b];
+  player.x = b.x - 20; player.y = b.y;
+  if (!_enemyStriking(b) || !b._kbBlocked()) falhas.push('estátua sem trava');
+  for (let i = 0; i < 5; i++) { b.x += 4; _updateEntitySimulation(); }
+  if (b.x !== px0 || b.y !== py0 || b._statue !== 55) falhas.push('estátua escorregou '+(b.x-px0)+' '+b._statue);
+  // Herói rente à parede: a marca vai para o ponto livre ao lado, não fica sob o chefe.
+  b = chefeNovo(0);
+  pronto(); player.x = x; player.y = y;
+  const muro = {isWall: px => px < x - 13};
+  FounderLeap.start(b, player, muro);
+  if (Math.hypot(b._leap.x - x, b._leap.y - y) > 25 || b._leap.x === x) falhas.push('marca presa junto à parede');
+  // Estante entre o chefe e o pedestal: ficar nele ainda atrai o salto.
+  pronto(); player.x = x; player.y = y;
+  FounderLeap.start(b, player, arena);
+  const ped = b._plinth;
+  player.x = ped.x + 20; player.y = ped.y;
+  FounderLeap.aim(b, player, {isWall: () => true});
+  if (!b._leap.home || b._leap.x !== ped.x || b._leap.y !== ped.y) falhas.push('pedestal atrás de estante ignorado');
+  // Longe demais: golpe comum, sem gastar o salto.
+  pronto(); player.x = b.x - 420; player.y = y;
+  tick();
+  if (b._leap || !b._leapNext) falhas.push('salto gasto à distância');
+  player.x = x; player.y = y;
+  // Atordoar no ar cancela o salto e deixa o chefe na marca.
+  b = chefeNovo(0);
+  pronto(); player.x = x; player.y = y;
+  tick();
+  if (!estagio(2)) return {erro:'sem estágio 2'};
+  const marca = {x: b._leap.x, y: b._leap.y};
+  b.addStagger(1000);
+  if (b._leap || b.x !== marca.x || b.y !== marca.y) falhas.push('atordoamento no ar');
+  // Morto no ar: o baú nasce no ponto de pouso, nunca sobre a parede.
+  b = chefeNovo(0);
+  pronto(); player.x = x; player.y = y;
+  tick();
+  if (!estagio(2)) return {erro:'sem estágio 2 para a morte'};
+  const pouso = {x: b._leap.x, y: b._leap.y};
+  entities = [player, b]; chests = [];
+  // Mesma marca que takeDamage deixa no golpe fatal.
+  b.alive = false; b.hp = 0; b._bossDeathFlagged = true; _bossDeathPending = b;
+  bossActive = true; hitstopFrames = 0;
+  update();
+  if (!chests.some(c => c.x === pouso.x && c.y === pouso.y)) falhas.push('baú fora do ponto de pouso');
+  // Depois de um salto, a próxima habilidade é comum.
+  b = chefeNovo(0);
+  pronto(); player.x = x; player.y = y;
+  tick();
+  cair();
+  b.abilityCooldown = 0; b._staggerT = 0;
+  tick();
+  if (b._leap || b._leapNext !== true) falhas.push('alternância');
+  // O desenho do salto em cada estágio não lança erro.
+  b = chefeNovo(0);
+  pronto(); player.x = x; player.y = y;
+  try {
+    const cv = document.createElement('canvas').getContext('2d');
+    tick();
+    FounderLeap.draw(cv, b, x - 100, y - 100);
+    estagio(1); FounderLeap.draw(cv, b, x - 100, y - 100);
+    estagio(2); FounderLeap.draw(cv, b, x - 100, y - 100);
+    cair();
+    FounderLeap.draw(cv, b, x - 100, y - 100);
+  } catch (err) { falhas.push('desenho do salto: '+err.message); }
+  if (new Boss(x, y)._founder) falhas.push('boss comum marcado como Colosso');
+} finally { player.takeDamage = original; }
+return {falhas};
+})()`,
+    verificar(r) { return r.falhas || [r.erro || 'sem resultado']; }
+  },
+  {
     nome: 'ultima_valsa',
     codigo: `(async () => {
 ${PREPARO}
@@ -737,6 +978,8 @@ enemy.maxHp=enemy.hp=100000;
 entities=[player,enemy];
 spatialHash.clear(); spatialHash.insert(enemy);
 player.art.practice=0;
+// Arena aberta: no mapa sorteado, uma parede entre o herói e o alvo barrava os golpes.
+map=Object.assign(Object.create(oldMap),{isWall:()=>false});
 player.chainStep=0;player.scd=0;
 Input.right.active=true;Input.right.dx=1;Input.right.dy=0;
 const fire=()=>{

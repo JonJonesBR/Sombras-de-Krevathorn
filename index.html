@@ -3216,7 +3216,7 @@ const SaveSystem = {
             })(),
             // Câmara atual da História (o continue retoma nela, com os inimigos dela). Campo
             // opcional: ausente em saves antigos e fora da História (Abismo e desafio diário).
-            storyRoom: (typeof _storyRoom !== 'undefined' && _storyRoom) ? { i: _storyRoom.i, cleared: !!_storyRoom.cleared, bells: _storyRoom.bells || 0, orders: _storyRoom.orders || 0, waltzDone: !!_storyRoom.waltzDone } : null,
+            storyRoom: (typeof _storyRoom !== 'undefined' && _storyRoom) ? { i: _storyRoom.i, cleared: !!_storyRoom.cleared, bells: _storyRoom.bells || 0, orders: _storyRoom.orders || 0, pages: _storyRoom.pages || 0, waltzDone: !!_storyRoom.waltzDone } : null,
             // Tempo da run em frames (gameTime): o continue o restaura, para tempo e estrelas não zerarem
             runTicks: (typeof gameTime === 'number' && Number.isFinite(gameTime)) ? Math.max(0, Math.floor(gameTime)) : 0,
             continuesLeft: (typeof continuesLeft !== 'undefined') ? continuesLeft : 3,
@@ -3334,7 +3334,7 @@ const SaveSystem = {
             data.floorBossDefeated = true;
             data.dungeonKills = Math.max(Number.isSafeInteger(data.dungeonKills) ? data.dungeonKills : 0, killTarget);
             if (typeof _storyRules === 'function' && _storyRules() && typeof _storyRoom !== 'undefined' && _storyRoom && Number.isSafeInteger(_storyRoom.i) && _storyRoom.i >= 0) {
-                data.storyRoom = { i: _storyRoom.i, cleared: !!_storyRoom.cleared, bells: _storyRoom.bells || 0, orders: _storyRoom.orders || 0, waltzDone: !!_storyRoom.waltzDone };
+                data.storyRoom = { i: _storyRoom.i, cleared: !!_storyRoom.cleared, bells: _storyRoom.bells || 0, orders: _storyRoom.orders || 0, pages: _storyRoom.pages || 0, waltzDone: !!_storyRoom.waltzDone };
             }
             if (!this._validate(data)) return false;
             try {
@@ -3560,6 +3560,7 @@ const SaveSystem = {
             if (typeof sr.cleared !== 'boolean') return false;
             if (sr.waltzDone !== undefined && typeof sr.waltzDone !== 'boolean') return false;
             if (sr.orders !== undefined && (!Number.isInteger(sr.orders) || sr.orders < 0 || sr.orders > 15)) return false;
+            if (sr.pages !== undefined && (!Number.isInteger(sr.pages) || sr.pages < 0 || sr.pages > 15)) return false;
             if (sr.bells !== undefined && (!Number.isInteger(sr.bells) || sr.bells < 0 || sr.bells > 15)) return false;
         }
         // F0: flags de run e estado de cena. Opcionais (null em save antigo). O estado
@@ -4819,6 +4820,26 @@ const I18n = {
         'art.range': 'Aproxime-se',
         'art.full': 'Ruptura',
         'art.counter': 'Revide',
+        'update.entry.v142.title': 'v142 — A página em branco',
+        'update.entry.v142.l1': 'Na Biblioteca, atraia três inimigos até o livro em branco. A tinta deles escreve uma página e rende 15 de Chama.',
+        'update.entry.v142.l2': 'O Colosso de Pedra agora salta sobre você. Leve a marca do salto até o pedestal vazio e ele volta a ser estátua por alguns instantes.',
+        'update.entry.v142.l3': 'Complete as quatro páginas para ouvir o fundador e derrubar a armadura dele no primeiro acerto.',
+        'pages.hint': 'Derrote inimigos junto ao livro',
+        'pages.goal': 'Três no círculo escrevem a página',
+        'pages.voice': 'Página lida',
+        'pages.effect': '+15 de Chama',
+        'pages.reward': 'Livro completo',
+        'pages.line1': '“Quem fundou a cidade era pedreiro.\nA primeira obra foi um poço.”',
+        'pages.line2': '“Mediu as ruas com os próprios passos.\nPor isso nenhuma delas é reta.”',
+        'pages.line3': '“Nunca assinou dívida pelo povo.\nDizia que pedra se paga com trabalho.”',
+        'pages.line4': '“Pediu que não erguessem estátua.\nErgueram. Ninguém leu até aqui.”',
+        'pages.story': '“Você leu até o fim… Eu pedi que não me fizessem de pedra. Leve-me de volta ao pedestal. Estou cansado de andar.”',
+        'founder.lure': 'Leve a marca ao pedestal',
+        'founder.hold': 'Fique no pedestal',
+        'founder.out': 'Agora saia!',
+        'founder.leave': 'Saia do círculo',
+        'founder.strike': 'Virou estátua! Ataque!',
+        'founder.still': 'Imóvel!',
         'update.entry.v141.title': 'v141 — Inimigos em movimento',
         'update.entry.v141.l1': 'Sentinelas e arqueiros agora dão passos mais marcados, recuam ao sofrer golpes e baixam a guarda após atacar.',
         'update.entry.v141.l2': 'Veja os inimigos caírem em etapas e acompanhe o bote do enxame desde a preparação.',
@@ -7455,6 +7476,26 @@ const I18n = {
         'art.range': 'Move closer',
         'art.full': 'Rupture',
         'art.counter': 'Riposte',
+        'update.entry.v142.title': 'v142 — The blank page',
+        'update.entry.v142.l1': 'In the Library, lure three enemies to the blank book. Their ink writes a page and grants 15 Flame.',
+        'update.entry.v142.l2': 'The Stone Colossus now leaps at you. Lead the landing mark to the empty pedestal and he becomes a statue again for a moment.',
+        'update.entry.v142.l3': 'Complete all four pages to hear the founder and shatter his armor the first time he lands there.',
+        'pages.hint': 'Defeat enemies near the book',
+        'pages.goal': 'Three in the circle write the page',
+        'pages.voice': 'Page read',
+        'pages.effect': '+15 Flame',
+        'pages.reward': 'Book complete',
+        'pages.line1': '“The city’s founder was a stonemason.\nHis first work was a well.”',
+        'pages.line2': '“He measured the streets in footsteps.\nThat is why none of them is straight.”',
+        'pages.line3': '“He never signed a debt for his people.\nStone, he said, is paid for with work.”',
+        'pages.line4': '“He asked them not to raise a statue.\nThey did. No one read this far.”',
+        'pages.story': '“You read to the end… I asked them not to make me stone. Lead me back to my pedestal. I am tired of walking.”',
+        'founder.lure': 'Lead the mark to the pedestal',
+        'founder.hold': 'Stay on the pedestal',
+        'founder.out': 'Now get out!',
+        'founder.leave': 'Leave the circle',
+        'founder.strike': 'He’s a statue! Strike!',
+        'founder.still': 'Still!',
         'update.entry.v141.title': 'v141 — Enemies in motion',
         'update.entry.v141.l1': 'Sentries and archers take more distinct steps, recoil when hit and lower their guard after attacking.',
         'update.entry.v141.l2': 'Watch enemies fall in stages and spot the swarm winding up for a lunge.',
@@ -10091,6 +10132,26 @@ const I18n = {
         'art.range': 'Acércate',
         'art.full': 'Ruptura',
         'art.counter': 'Réplica',
+        'update.entry.v142.title': 'v142 — La página en blanco',
+        'update.entry.v142.l1': 'En la Biblioteca, atrae a tres enemigos hasta el libro en blanco. Su tinta escribe una página y otorga 15 de Llama.',
+        'update.entry.v142.l2': 'El Coloso de Piedra ahora salta sobre ti. Lleva la marca del salto al pedestal vacío y volverá a ser estatua por unos instantes.',
+        'update.entry.v142.l3': 'Completa las cuatro páginas para oír al fundador y romper su armadura la primera vez que caiga allí.',
+        'pages.hint': 'Derrota enemigos junto al libro',
+        'pages.goal': 'Tres en el círculo escriben la página',
+        'pages.voice': 'Página leída',
+        'pages.effect': '+15 de Llama',
+        'pages.reward': 'Libro completo',
+        'pages.line1': '«Quien fundó la ciudad era cantero.\nSu primera obra fue un pozo».',
+        'pages.line2': '«Midió las calles con sus propios pasos.\nPor eso ninguna es recta».',
+        'pages.line3': '«Nunca firmó deudas por su pueblo.\nDecía que la piedra se paga con trabajo».',
+        'pages.line4': '«Pidió que no le hicieran una estatua.\nLa hicieron. Nadie leyó hasta aquí».',
+        'pages.story': '«Leíste hasta el final… Pedí que no me hicieran de piedra. Llévame de vuelta al pedestal. Estoy cansado de caminar».',
+        'founder.lure': 'Lleva la marca al pedestal',
+        'founder.hold': 'Quédate en el pedestal',
+        'founder.out': '¡Ahora sal!',
+        'founder.leave': 'Sal del círculo',
+        'founder.strike': '¡Es estatua! ¡Ataca!',
+        'founder.still': '¡Inmóvil!',
         'update.entry.v141.title': 'v141 — Enemigos en movimiento',
         'update.entry.v141.l1': 'Los centinelas y arqueros dan pasos más marcados, retroceden al recibir golpes y bajan la guardia después de atacar.',
         'update.entry.v141.l2': 'Observa cómo caen los enemigos por etapas y cómo se prepara el enjambre para lanzarse al ataque.',
@@ -15588,6 +15649,8 @@ function _drawMinimapDots(c, scaleX, scaleY, dotMult) {
     dotMult = dotMult || 1;
     
     EchoBells.marker(c, scaleX, scaleY, dotMult);
+    BlankPage.marker(c, scaleX, scaleY, dotMult);
+    FounderLeap.marker(c, scaleX, scaleY, dotMult);
     LanternWaltz.marker(c, scaleX, scaleY, dotMult);
     // Player dot with glow
     if (player) {
@@ -16464,6 +16527,7 @@ function _updateEntitySimulation() {
             const deadEnt = entities[i];
             if (deadEnt._isTutorialDummy) { entities.splice(i, 1); continue; }
             if (!deadEnt.isB) dungeonKills++;
+            BlankPage.onKill(deadEnt);
             if (window.Bestiary && deadEnt.enemyType) Bestiary.discover(deadEnt.elite && (deadEnt.enemyType === 'melee' || deadEnt.enemyType === 'ranged') ? ('elite_' + deadEnt.enemyType) : deadEnt.enemyType);
             entities.splice(i, 1);
         }
@@ -17337,6 +17401,10 @@ function _spawnFloorBoss(eSpawn) {
             boss._herald = true;
             boss._tollNext = true;
         }
+        if (boss._blueprint?.key === 'stone_colossus' && dungeonLevel === 4 && _storyRules() && _storyRoom?.boss) {
+            boss._founder = true;
+            boss._leapNext = true;
+        }
         if (gameMode === 'abyss' && typeof boss._applyAbyssEvolution === 'function') boss._applyAbyssEvolution(dungeonLevel);
         const _preBossLines = typeof BOSS_PRE_COMBAT_LINES !== 'undefined' ? BOSS_PRE_COMBAT_LINES : [];
         if (_preBossLines.length > 0) _introLogs.push([window.I18n ? I18n.t(_preBossLines[Math.floor(Math.random() * _preBossLines.length)]) : _preBossLines[Math.floor(Math.random() * _preBossLines.length)]]);
@@ -17656,6 +17724,45 @@ const LanternWaltz = {
     }
 };
 
+// Ponto livre perto da entrada, a uma distância de caminho entre dMin e dMax.
+// Sem sorteio para não alterar a sequência de inimigos, baús e eventos de uma semente.
+function _quietSpot(range, dMin, dMax, ideal, clear) {
+    const s = map.startTile, exit = map.exitTile, size = CONFIG.TILE_SIZE;
+    const occupied = chests.concat(PetRescue.objs, NPCSystem.npcs, hazards,
+        _bloodAltar, MemoryEchoSystem.activeEcho, map.getExitSpawn());
+    // Prefere o caminho da saída, a `ideal` casas da entrada em linha reta.
+    let best = -Infinity, spot = null;
+    for (let dx = -range; dx <= range; dx++) for (let dy = -range; dy <= range; dy++) {
+        const tx = s.x + dx, ty = s.y + dy;
+        if (tx < 1 || ty < 1 || tx >= map.width - 1 || ty >= map.height - 1) continue;
+        const d = map.distFromStart[tx * map.height + ty];
+        if (d < dMin || d > dMax) continue;
+        const x = (tx + 0.5) * size, y = (ty + 0.5) * size;
+        if (!_entityClear(map, x, y, clear)) continue;
+        const distance = Math.hypot(dx, dy);
+        const toExit = exit ? Math.hypot(exit.x - tx, exit.y - ty) : 0;
+        const conflict = occupied.some(o => o && Math.hypot(o.x - x, o.y - y) < 85);
+        const score = -toExit - 4 * Math.abs(distance - ideal) - 2 * (d - distance)
+            - (map.isWall(x, y - 38) ? 2 : 0) - (conflict ? 100 : 0);
+        if (score > best) { best = score; spot = { x, y }; }
+    }
+    return spot;
+}
+
+// Losango dourado que marca um ponto de missão no mapa e no minimapa.
+function _questMarker(c, p, sx, sy, mult) {
+    const x = Math.round(p.x * sx / CONFIG.TILE_SIZE);
+    const y = Math.round(p.y * sy / CONFIG.TILE_SIZE);
+    c.save();
+    c.translate(x, y);
+    c.rotate(Math.PI / 4);
+    c.fillStyle = '#130e26';
+    c.fillRect(-3 * mult, -3 * mult, 6 * mult, 6 * mult);
+    c.fillStyle = '#ffda72';
+    c.fillRect(-2 * mult, -2 * mult, 4 * mult, 4 * mult);
+    c.restore();
+}
+
 // O sino que não toca (piso 1). Um bit por câmara, inclusive após Continuar.
 // Só o progresso acompanha a run. Posição, efeitos e falas pertencem ao mapa.
 const EchoBells = {
@@ -17670,26 +17777,7 @@ const EchoBells = {
         const room = _storyRoom;
         if (dungeonLevel !== 1 || !room || room.boss || room.i >= 4 || !_storyRules() ||
             _secretRoom || !map || !map.startTile || !map.distFromStart || room.bell) return;
-        const s = map.startTile, exit = map.exitTile, size = CONFIG.TILE_SIZE;
-        const occupied = chests.concat(PetRescue.objs, NPCSystem.npcs, hazards,
-            _bloodAltar, MemoryEchoSystem.activeEcho, map.getExitSpawn());
-        // Prefere o caminho da saída, a duas ou três casas da entrada. Sem sorteio
-        // para não alterar a sequência de inimigos, baús e eventos de uma semente.
-        let best = -Infinity, spot = null;
-        for (let dx = -4; dx <= 4; dx++) for (let dy = -4; dy <= 4; dy++) {
-            const tx = s.x + dx, ty = s.y + dy;
-            if (tx < 1 || ty < 1 || tx >= map.width - 1 || ty >= map.height - 1) continue;
-            const d = map.distFromStart[tx * map.height + ty];
-            if (d < 2 || d > 5) continue;
-            const x = (tx + 0.5) * size, y = (ty + 0.5) * size;
-            if (!_entityClear(map, x, y, 20)) continue;
-            const distance = Math.hypot(dx, dy);
-            const toExit = exit ? Math.hypot(exit.x - tx, exit.y - ty) : 0;
-            const conflict = occupied.some(o => o && Math.hypot(o.x - x, o.y - y) < 85);
-            const score = -toExit - 4 * Math.abs(distance - 2.4) - 2 * (d - distance)
-                - (map.isWall(x, y - 38) ? 2 : 0) - (conflict ? 100 : 0);
-            if (score > best) { best = score; spot = { x, y }; }
-        }
+        const spot = _quietSpot(4, 2, 5, 2.4, 20);
         if (!spot) return;
         spot.rung = !!(room.bells & (1 << room.i));
         spot.rungAt = -Infinity;
@@ -17737,16 +17825,7 @@ const EchoBells = {
     marker(c, sx, sy, mult) {
         const bell = this.current();
         if (!bell || bell.rung) return;
-        const x = Math.round(bell.x * sx / CONFIG.TILE_SIZE);
-        const y = Math.round(bell.y * sy / CONFIG.TILE_SIZE);
-        c.save();
-        c.translate(x, y);
-        c.rotate(Math.PI / 4);
-        c.fillStyle = '#130e26';
-        c.fillRect(-3 * mult, -3 * mult, 6 * mult, 6 * mult);
-        c.fillStyle = '#ffda72';
-        c.fillRect(-2 * mult, -2 * mult, 4 * mult, 4 * mult);
-        c.restore();
+        _questMarker(c, bell, sx, sy, mult);
     },
     // Texto na resolução da interface, fora do buffer adaptativo do mundo.
     drawPrompt(c, eventH) {
@@ -17811,6 +17890,131 @@ const EchoBells = {
         c.restore();
         return wide ? Math.max(0, y + H * scale - _hudClearTopLogical() - eventH) : H * scale + (eventH ? 5 * k : 0);
     },
+};
+
+// A página em branco (piso 4). Inimigos vencidos junto ao livro escrevem a página da câmara.
+// Um bit por câmara no save. A tinta de uma página incompleta não sobrevive ao Continuar.
+const BlankPage = {
+    radius: 104,
+    need: 3,
+    reward: 40,
+    complete(key) {
+        return key === 'stone_colossus' && dungeonLevel === 4 && _storyRules() && _storyRoom?.boss && _storyRoom.pages === 15;
+    },
+    current() {
+        if (!_storyRoom || !_storyRoom.page || _secretRoom || dungeonLevel !== 4 ||
+            !_storyRules() || TutorialSystem.active) return null;
+        return _storyRoom.page;
+    },
+    place() {
+        const room = _storyRoom;
+        if (dungeonLevel !== 4 || !room || room.boss || room.i >= 4 || !_storyRules() ||
+            _secretRoom || !map || !map.startTile || !map.distFromStart || room.page) return;
+        const read = !!(room.pages & (1 << room.i));
+        // Câmara retomada já vazia: sem inimigos, a página não pode mais ser escrita.
+        if (room.cleared && !read) return;
+        // A Biblioteca é apertada: sem lugar folgado, aceita um ponto mais justo ou distante,
+        // para que as quatro páginas existam em qualquer mapa.
+        const spot = _quietSpot(8, 4, 10, 5.5, 30) || _quietSpot(9, 3, 14, 5.5, 22) || _quietSpot(12, 2, 22, 5.5, 16);
+        if (!spot) return;
+        spot.read = read;
+        spot.ink = read ? this.need : 0;
+        spot.readAt = -Infinity;
+        spot.drops = [];
+        room.page = spot;
+    },
+    // Chamado uma vez por inimigo retirado da simulação.
+    onKill(e) {
+        const page = this.current();
+        if (!page || page.read || e.isB || e.isP || e.isBarrier || e.isTreasureGoblin ||
+            !(e.isEnemy || e instanceof Enemy)) return;
+        if ((e.x - page.x) ** 2 + (e.y - page.y) ** 2 > this.radius ** 2 ||
+            !hasLineOfSight(map, e.x, e.y, page.x, page.y)) return;
+        page.ink++;
+        page.drops.push({ x: e.x, y: e.y, t: gameTime });
+        SND.play([392, 494, 587][page.ink - 1], 'sine', 0.5, 0.11);
+        DamageNumbers.add(page.x, page.y - 40, page.ink + '/' + this.need, 'stun');
+        if (page.ink < this.need) return;
+        page.read = true;
+        page.readAt = gameTime;
+        _storyRoom.pages |= 1 << _storyRoom.i;
+        const mask = _storyRoom.pages;
+        page.count = (mask & 1) + ((mask >> 1) & 1) + ((mask >> 2) & 1) + ((mask >> 3) & 1);
+        player.addSurge(15);
+        if (mask === 15) {
+            player.currency += this.reward;
+            Statistics.data.totalCurrencyEarned += this.reward;
+        }
+        SND.play(784, 'triangle', 0.8, 0.09);
+        ScreenEffects._addRing(page.x, page.y, '#8effeb', this.radius, 22, 3, 0);
+    },
+    marker(c, sx, sy, mult) {
+        const page = this.current();
+        if (page && !page.read && !_storyRoom.cleared) _questMarker(c, page, sx, sy, mult);
+    },
+    prompt(c, eventH) {
+        const page = this.current();
+        if (!page || !player || gameState !== 'PLAYING' || _transitioning) return 0;
+        const age = gameTime - page.readAt;
+        if (page.read ? age >= 330 : _storyRoom.cleared ||
+            (player.x - page.x) ** 2 + (player.y - page.y) ** 2 > 175 ** 2) return 0;
+        if (_anyPanelOpen()) return 0;
+        return EchoBells.drawCard(c, eventH, 'pages', page.read, page.count, _storyRoom.i + 1, age);
+    },
+    // Cada abate escreve uma linha: quatro carimbos, do papel vazio à página cheia.
+    book(ink) {
+        const key = 'blankPage|' + ink;
+        const cached = PixelFX.get(key);
+        if (cached) return cached;
+        const paper = '#f3e6c4', written = '#3a2a6e';
+        return PixelFX.bake(key, [
+            '...oooooooo.oooooooo...',
+            '..oppppppppoppppppppo..',
+            '..opiiiiippopiiiiippo..',
+            '.opppppppppspppppppppo.',
+            '.oppjjjjjppsppjjjjjppo.',
+            '.opppppppppspppppppppo.',
+            '.oppkkkkpppsppkkkkpppo.',
+            'oqqqqqqqqqqsqqqqqqqqqqo',
+            'owwwwwwwwwwwwwwwwwwwwwo',
+            '.ooooooooooooooooooooo.',
+            '...obbbbbbbbbbbbbbbo...',
+            '....ooooooooooooooo....',
+            '.........obbho.........',
+            '.........obbho.........',
+            '.........obbho.........',
+            '.........obbho.........',
+            '.......oobbbhboo.......',
+            '......obbbbbbhhbo......',
+            '......ooooooooooo......'
+        ], { o:'#1d1420', p:paper, q:'#cdb88c', s:'#a58d62', w:'#6d2f2c', b:'#6b4526', h:'#94663a',
+            i: ink > 0 ? written : paper, j: ink > 1 ? written : paper, k: ink > 2 ? written : paper }, 2);
+    },
+    draw(c, cx, cy) {
+        const page = this.current();
+        if (!page) return;
+        const x = Math.round(page.x - cx), y = Math.round(page.y - cy), r = this.radius;
+        if (x < -r || x > width + r || y < -r || y > height + r) return;
+        c.save();
+        if (!page.read && !_storyRoom.cleared) {
+            c.globalAlpha = 0.6;
+            PixelFX.ring(c, x, y, r, '#e8c887', 3, { dash: 4 });
+            c.globalAlpha = 1;
+        }
+        PixelFX.draw(c, this.book(page.ink), x, y - 8);
+        // A tinta volta do ponto do abate até a página.
+        const rm = GameSettings.reducedMotion;
+        for (let i = page.drops.length - 1; i >= 0; i--) {
+            const d = page.drops[i], t = (gameTime - d.t) / 26;
+            if (t >= 1 || rm) { page.drops.splice(i, 1); continue; }
+            const k = t * t;
+            const dx = Math.round(d.x + (page.x - d.x) * k - cx);
+            const dy = Math.round(d.y + (page.y - 22 - d.y) * k - 34 * Math.sin(Math.PI * t) - cy);
+            c.fillStyle = '#1d1420'; c.fillRect(dx - 4, dy - 4, 8, 8);
+            c.fillStyle = '#7d63e0'; c.fillRect(dx - 2, dy - 2, 4, 4);
+        }
+        c.restore();
+    }
 };
 
 let _bloodAltar=null;
@@ -18006,6 +18210,7 @@ function _buildStoryRoom(index, opts) {
     const bells = opts.bells ?? (_storyRoom && _storyRoom.bells) ?? 0;
     _storyRoom = { i: index, total: total, cleared: false, budget: 0, spawned: 0, boss: boss,
         orders: dungeonLevel === 3 ? (opts.orders ?? _storyRoom?.orders ?? 0) & 15 : 0,
+        pages: dungeonLevel === 4 ? (opts.pages ?? _storyRoom?.pages ?? 0) & 15 : 0,
         waltzDone: !!opts.waltzDone, bells: dungeonLevel === 1 ? bells & 15 : 0 };
     _storyBossLootPos = null; // recompensa do chefe é por câmara: a nova nasce sem ponto guardado
     if (boss) {
@@ -18097,7 +18302,9 @@ function _updateEnemySpawning() {
         let bossPos = map.getSafeSpawn(0);
         if (_storyRules()) {
             const _dead = _deadBoss || entities.find(e => e.isBoss);
-            if (_dead) bossPos = { x: _dead.x, y: _dead.y };
+            // Morto no meio do salto, ele pode estar sobre uma parede: vale o ponto de pouso, sempre livre.
+            const _at = _dead?._leap?.stage === 2 ? _dead._leap : _dead;
+            if (_at) bossPos = { x: _at.x, y: _at.y };
         }
         // Câmara do chefe da História: guarda o ponto para o portal do andar nascer junto da recompensa.
         if (_storyRules() && _storyRoom && _storyRoom.boss) _storyBossLootPos = { x: bossPos.x, y: bossPos.y };
@@ -18749,6 +18956,7 @@ function _drawWorldLayer() {
             _be._drawChargeWindup(wctx, _be.x - camX, _be.y - camY);
         if (_be._seal && _be.alive) GateSeal.draw(wctx, _be, camX, camY);
         if (_be._toll && _be.alive) HeraldBell.draw(wctx, _be._toll, camX, camY);
+        if (_be._founder && _be.alive) FounderLeap.draw(wctx, _be, camX, camY);
         if (_be._waltz && _be.alive) LastWaltz.draw(wctx, _be, camX, camY);
         if (!_be.isBoss || !_be.alive || !_be.arenaHazards || !_be.arenaHazards.length) continue;
         for (let _hi = 0; _hi < _be.arenaHazards.length; _hi++) {
@@ -18786,6 +18994,7 @@ function _drawWorldLayer() {
     }
     chests.forEach(c => { if(c.x > vL && c.x < vR && c.y > vT && c.y < vB) { drawGroundShadow(wctx, c.x, c.y, 16, camX, camY); c.draw(wctx, camX, camY); } });
     if (typeof _drawBloodAltar === 'function') _drawBloodAltar(wctx);
+    BlankPage.draw(wctx, camX, camY);
     const bell = TutorialSystem.active ? TutorialSystem._practiceBell : EchoBells.current();
     if (bell) _drawEchoBell(wctx, bell, camX, camY);
     PetRescue.draw(wctx, camX, camY); // pets à espera (selados ou ativos), na mesma camada dos baús
@@ -19139,6 +19348,7 @@ function _drawInWorldHUD() {
     // Os avisos de texto ficam logo abaixo de tudo isso (faixa de evento incluída)
     eventH += EchoBells.drawPrompt(ctx, eventH);
     if (dungeonLevel === 3) eventH += RoyalOrders.prompt(ctx, eventH);
+    if (dungeonLevel === 4) eventH += BlankPage.prompt(ctx, eventH);
     if (dungeonPortal) eventH += LanternWaltz.prompt(ctx, eventH, EchoBells.wideBottom);
     // As setas são desenhadas depois das falas e da contagem regressiva.
     _hudLayout.routeHeight = eventH;
@@ -19919,13 +20129,19 @@ const BossHPBar = {
         const counter = toll?.letters && toll.left <= HeraldBell.goldTicks;
         if (toll) txt = _L(counter ? 'herald.dash' : toll.letters ? 'herald.wait' : 'herald.leave');
         else if (boss._silenced > 0) txt = _L('herald.stun');
-        if (txt !== this._lastText) {
-            this._lastText = txt;
+        const leap = boss._leap;
+        if (leap) txt = _L(leap.home ? (leap.stage ? 'founder.out' : 'founder.hold') : leap.stage || !boss._plinth ? 'founder.leave' : 'founder.lure');
+        else if (boss._statue > 0) txt = _L('founder.strike');
+        // O mesmo aviso muda de cor quando a mira trava.
+        const cueKey = leap ? txt + leap.stage : txt;
+        if (cueKey !== this._lastText) {
+            this._lastText = cueKey;
             this.textEl.textContent = txt;
-            this.textEl.style.color = counter ? '#ffe084' : toll ? '#ffb6ae'
+            this.textEl.style.color = leap?.home || boss._statue > 0 ? '#99ffed' : leap ? (leap.stage ? '#ffe084' : '#ffb6ae')
+                : counter ? '#ffe084' : toll ? '#ffb6ae'
                 : boss._silenced > 0 || waltz?.lit || boss._waltzStun > 0 ? '#99ffed' : waltz ? '#ffe084'
                 : cue === 'wait' ? '#ffb6ae' : cue ? '#ffe084' : 'rgba(255,255,255,0.82)';
-            this.textEl.style.fontWeight = toll || boss._silenced > 0 || cue || waltz || boss._waltzStun > 0 ? 'bold' : '';
+            this.textEl.style.fontWeight = toll || boss._silenced > 0 || cue || waltz || boss._waltzStun > 0 || leap || boss._statue > 0 ? 'bold' : '';
         }
     }
 };
@@ -26322,7 +26538,8 @@ const NarrativeSystem = {
             _storyRoom?.boss && _storyRoom.bells === 15;
         const conducting = !isReplay && key === 'dark_lord' && _storyRules() && dungeonLevel === 2 && _storyRoom?.boss;
         const letters = !isReplay && RoyalOrders.complete(key);
-        const beat2Text = letters ? tr('orders.story', '') : heardBells ? tr('gate.oath', '') : conducting ? tr('maestro.story', '') : tr('boss.' + key + '.cutscene2', tr('boss.' + key + '.intro', ''));
+        const book = !isReplay && BlankPage.complete(key);
+        const beat2Text = book ? tr('pages.story', '') : letters ? tr('orders.story', '') : heardBells ? tr('gate.oath', '') : conducting ? tr('maestro.story', '') : tr('boss.' + key + '.cutscene2', tr('boss.' + key + '.intro', ''));
         const beats = [
             {
                 speaker: tr('cinema.boss.chronicler', 'Crônica do Véu'),
@@ -26365,7 +26582,7 @@ const NarrativeSystem = {
         if (typeof CinemaEngine === 'undefined') return false;
         const sceneId = 'boss_' + key;
         // As cartas mudam a cena mesmo para quem já viu a versão comum.
-        if (this.isSceneUnlocked(sceneId) && !RoyalOrders.complete(key)) return false;
+        if (this.isSceneUnlocked(sceneId) && !RoyalOrders.complete(key) && !BlankPage.complete(key)) return false;
         if (this.bossCutsceneOpen || CinemaEngine.active) return false;
         if (typeof TutorialSystem !== 'undefined' && TutorialSystem.active) return false;
         if (this._floorBossTimer) { clearTimeout(this._floorBossTimer); this._floorBossTimer = null; }
@@ -32137,7 +32354,7 @@ class Chest {
     }
 
     get color() { return { comum:'#aaaaaa', raro:'#33aaff', epico:'#cc66ff', lendario:'#ffcc00' }[this.rarity] || '#aaaaaa'; }
-    get label() { return { comum:'COMUM', raro:'RARO', epico:'ÉPICO', lendario:'LENDÁRIO' }[this.rarity] || 'COMUM'; }
+    get label() { return _L('eqRarity.' + ({ raro:'rare', epico:'epic', lendario:'legendary' }[this.rarity] || 'common')); }
 
     update() {
         if (this.opened) { if (this.openAnim > 0) this.openAnim--; else this.alive = false; return; }
@@ -34275,7 +34492,8 @@ function _contactReach(e, p) {
 }
 // Investida, bote ou mergulho em curso: o inimigo pode alcançar o jogador (é o golpe), sem contenção
 function _enemyStriking(e) {
-    return e._chargeState === 'dash' || e._state === 'lunge' || e.charging === true || e._dashT > 0;
+    return e._chargeState === 'dash' || e._state === 'lunge' || e.charging === true || e._dashT > 0 ||
+        e._statue > 0 || !!e._leap && e._leap.stage > 0;
 }
 // Empurra o inimigo (nunca o jogador) até a distância de contenção. Colisão de parede vale (move).
 function _containFromPlayer(e, p, m) {
@@ -34358,7 +34576,7 @@ if(ca>0){_chainLightningActive=true;try{const tmp=RunBoons.hasSynergy(player,'te
 if(RunBoons.hasSynergy(player,'mira_certeira')&&!this._fromSplinter){const sd=Math.max(2,Math.floor(finalDmg*0.35)),ba=Math.atan2(this.y-source.y,this.x-source.x);for(let si=-1;si<=1;si++){const sa=ba+si*0.45;_mkShot(this.x,this.y,Math.cos(sa)*10,Math.sin(sa)*10,'#ffd86b',sd,200,'arrow',b=>{b.chainPierce=true;b._splinter=true;});}}
 }
         }
-        const exposed = this.isB && source === player && (this._staggerT > 0 || this._sealRecovery > 0 || this._waltzStun > 0 || this._silenced > 0);
+        const exposed = this.isB && source === player && (this._staggerT > 0 || this._sealRecovery > 0 || this._waltzStun > 0 || this._silenced > 0 || this._statue > 0);
         if (exposed) finalDmg *= CONFIG.STAGGER_DMG_MULT;
         if(source===player&&!dot&&this!==player&&player.comboCount>0)player.comboTimer=Math.max(player.comboTimer,Math.floor(CONFIG.COMBO_DECAY_TIME*0.4));
         if(source && source.damageBoost > 0) finalDmg *= CONFIG.DAMAGE_BOOST_MULTIPLIER;
@@ -34646,7 +34864,8 @@ if(this.shield>0){this.shield-=finalDmg;if(this.shield<=0){if(this.shield<0){thi
     // disfarçado, barreiras, investida do charger e investida/teletransporte/carga do chefe
     _kbBlocked() {
         return !!(this.isBarrier || this.enemyType === 'trap' || (this.enemyType === 'mimic' && !this.revealed)
-            || this._chargeState === 'dash' || this.charging || this._chargeWindupTimer > 0 || this._dashT > 0 || this._teleportT > 0);
+            || this._chargeState === 'dash' || this.charging || this._chargeWindupTimer > 0 || this._dashT > 0 || this._teleportT > 0
+            || this._statue > 0 || (this._leap && this._leap.stage > 0));
     }
 
     move(dx, dy, m) {
@@ -37916,6 +38135,154 @@ const HeraldBell = {
     }
 };
 
+// O Colosso salta sobre a marca que persegue o herói. Se a marca travar no
+// pedestal vazio, ele cai em casa, lembra que é estátua e abre a guarda.
+const FounderLeap = {
+    radius: 66,
+    lock: 22,
+    air: 24,
+    reach: 380,
+    spot(b, p, m) {
+        const dir = Math.atan2(b.y - p.y, b.x - p.x);
+        const side = b._plinthLeft ? -1 : 1;
+        for (const dist of [112, 136, 92, 160]) {
+            for (const angle of [3, -3, 2, -2, 4, -4, 5, -5, 1, -1, 6]) {
+                const a = dir + side * angle * Math.PI / 6;
+                const x = Math.round(p.x + Math.cos(a) * dist), y = Math.round(p.y + Math.sin(a) * dist);
+                if ((x - b.x) ** 2 + (y - b.y) ** 2 < 78 ** 2 || !_entityClear(m, x, y, b.radius)) continue;
+                if (b.arenaHazards.some(h => h.alive && (h.x - x) ** 2 + (h.y - y) ** 2 < (h.radius + 44) ** 2)) continue;
+                if (hasLineOfSight(m, p.x, p.y, x, y)) { b._plinthLeft = !b._plinthLeft; return { x, y }; }
+            }
+        }
+        return null;
+    },
+    // O pedestal surge um golpe antes do salto, para dar tempo de planejar a rota.
+    ready(b, p, m) {
+        const s = b._plinth;
+        if (!s || (s.x - p.x) ** 2 + (s.y - p.y) ** 2 > 420 ** 2) b._plinth = this.spot(b, p, m);
+    },
+    start(b, p, m) {
+        this.ready(b, p, m);
+        const aim = b.phase === 1 ? 66 : b.phase === 2 ? 60 : 54;
+        b._leap = { x: b.x, y: b.y, x0: b.x, y0: b.y, stage: 0, left: aim, aim, home: false,
+            pages: BlankPage.complete(b._blueprint.key) };
+        this.aim(b, p, m);
+        _fxWarnSfx(b.x, b.y, true);
+    },
+    aim(b, p, m) {
+        const l = b._leap, s = b._plinth;
+        // Só mira onde o corpo cabe e em linha reta: o voo nunca passa por cima de parede.
+        // Com o herói encostado num canto, a marca fica no ponto livre mais próximo dele.
+        // O pedestal é a exceção: é sempre lugar livre e atrai a marca mesmo atrás de uma estante.
+        const near = (o) => !!s && (o.x - s.x) ** 2 + (o.y - s.y) ** 2 <= 44 ** 2;
+        if (near(p)) { l.x = s.x; l.y = s.y; }
+        else if ((p.x - b.x) ** 2 + (p.y - b.y) ** 2 <= this.reach ** 2) {
+            for (let i = 0; i < 17; i++) {
+                const r = i ? i < 9 ? 12 : 24 : 0, a = i * Math.PI / 4;
+                const x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r;
+                if (!_entityClear(m, x, y, b.radius * 0.85) || !hasLineOfSight(m, b.x, b.y, x, y)) continue;
+                l.x = x; l.y = y;
+                break;
+            }
+        }
+        b.angle = Math.atan2(l.y - b.y, l.x - b.x);
+        l.home = near(l);
+    },
+    tick(b, p, m) {
+        const l = b._leap;
+        if (l.stage === 0) {
+            this.aim(b, p, m);
+            if (--l.left > 0) return;
+            l.stage = 1;
+            l.left = this.lock;
+            l.x0 = b.x; l.y0 = b.y;
+            if (l.home) { l.x = b._plinth.x; l.y = b._plinth.y; }
+            _fxWarnSfx(l.x, l.y);
+            return;
+        }
+        if (l.stage === 1) {
+            // A reta do voo foi conferida deste ponto: nenhum empurrão pode mudá-lo.
+            b.x = l.x0; b.y = l.y0;
+            if (--l.left > 0) return;
+            l.stage = 2;
+            l.left = this.air;
+            SND.play(98, 'triangle', 0.3, 0.16);
+            return;
+        }
+        l.left--;
+        const t = 1 - l.left / this.air;
+        b.x = l.x0 + (l.x - l.x0) * t;
+        b.y = l.y0 + (l.y - l.y0) * t;
+        if (l.left <= 0) this.land(b, p, m);
+    },
+    land(b, p, m) {
+        const l = b._leap;
+        b._leap = null;
+        b.x = l.x; b.y = l.y;
+        b._releasePose('slam');
+        SND.play(62, 'triangle', 0.55, 0.22);
+        shake = Math.max(shake, 6);
+        spawnParticles(b.x, b.y, '#d0d0d0', 20, 5);
+        ScreenEffects._addRing(b.x, b.y, l.home ? '#8effeb' : '#ff626a', this.radius, 14, 4, 0);
+        if ((p.x - b.x) ** 2 + (p.y - b.y) ** 2 <= this.radius ** 2 && hasLineOfSight(m, b.x, b.y, p.x, p.y))
+            p.takeDamage(CONFIG.ENEMY_MELEE_DAMAGE * 1.4, m);
+        if (!l.home) return;
+        b._statue = l.pages ? 120 : 80;
+        b._releaseT = 0;
+        b._phaseGuardFrames = 0;
+        // A pedra lembra do lugar dela: a armadura racha, ou cai inteira com o livro completo.
+        if (b._armorHp > 0) b._armorHp = l.pages ? 0 : Math.max(0, b._armorHp - Math.ceil(b.maxHp * 0.15));
+        if (p.overdriveTimer > 0) p.overdriveTimer = Math.min(CONFIG.OVERDRIVE_FRAMES, p.overdriveTimer + 60);
+        else p.addSurge(20);
+        DamageNumbers.add(b.x, b.y - 48, _L('founder.still'), 'stun');
+        SND.play(523, 'sine', 0.9, 0.12);
+    },
+    marker(c, sx, sy, mult) {
+        if (dungeonLevel !== 4 || !bossActive) return;
+        const b = entities.find(e => e._founder && e.alive);
+        if (b && b._plinth) _questMarker(c, b._plinth, sx, sy, mult);
+    },
+    stone() {
+        const cached = PixelFX.get('founder|plinth');
+        if (cached) return cached;
+        const rows = [];
+        for (let y = 0; y < 13; y++) {
+            const inset = y < 7 ? Math.max(0, 3 - (y >> 1)) : 0;
+            let row = '';
+            for (let x = 0; x < 28; x++) {
+                const side = Math.min(x, 27 - x);
+                row += side < inset ? '.' : side === inset || y === 0 || y === 12 ? 'o'
+                    : y < 7 ? ((x * 7 + y * 5) % 23 === 0 ? 'c' : 't') : y === 7 ? 'l'
+                    : x > 8 && x < 19 && (y === 9 || y === 10) ? 'g' : x % 7 === 0 ? 'k' : 'd';
+            }
+            rows.push(row);
+        }
+        return PixelFX.bake('founder|plinth', rows, { o:'#221d2b', t:'#9a948c', c:'#7d776f', l:'#c9c3b6',
+            d:'#6a6470', k:'#4f4a57', g:'#c9a24e' }, 3);
+    },
+    draw(c, b, cx, cy) {
+        const s = b._plinth, l = b._leap;
+        if (s) {
+            const x = Math.round(s.x - cx), y = Math.round(s.y - cy);
+            PixelFX.draw(c, this.stone(), x, y + 9);
+            if (!b._statue) PixelFX.ring(c, x, y, 44, '#8effeb', 3, { dash: 4 });
+        }
+        if (!l) return;
+        const x = Math.round(l.x - cx), y = Math.round(l.y - cy);
+        const col = l.home ? '#8effeb' : l.stage ? '#ffd052' : '#ff626a';
+        PixelFX.ring(c, x, y, this.radius, '#28132d', 9);
+        PixelFX.ring(c, x, y, this.radius, col, 4);
+        // O anel interno fecha até o impacto. A cruz marca a mira travada, sem depender da cor.
+        const left = l.stage === 0 ? l.left + this.lock + this.air : l.stage === 1 ? l.left + this.air : l.left;
+        PixelFX.ring(c, x, y, Math.max(6, Math.round(this.radius * left / (l.aim + this.lock + this.air))), col, 3);
+        if (l.stage) {
+            c.fillStyle = '#fff7cf';
+            c.fillRect(x - 12, y - 2, 24, 4);
+            c.fillRect(x - 2, y - 12, 4, 24);
+        }
+    }
+};
+
 class Boss extends Enemy {
     constructor(x, y) {
         super(x, y, true);
@@ -38426,7 +38793,7 @@ class Boss extends Enemy {
         return path;
     }
 
-    addStagger(amt){if(!this.alive||this._staggerT>0||this._kneeling||!(amt>0))return;this._stagger=Math.min(100,(this._stagger||0)+amt*((player&&player._staggerMult)||1));if(this._stagger>=100){this._stagger=0;this._staggerT=CONFIG.STAGGER_FRAMES;this._seal=null;this._sealSwing=this._sealRecovery=0;this._waltz=null;this._waltzStun=0;this._toll=null;this._silenced=0;this.charging=false;this._chargeWindupTimer=0;this._dashT=0;this._spiralTimer=0;this._drainT=0;spawnParticles(this.x,this.y,'#ffd86b',28,6);pickups.push(new Pickup(this.x-16,this.y,'currency'),new Pickup(this.x+16,this.y,'xp'));ScreenEffects._hitstopShared(CONFIG.HITSTOP_BOSS,true);if(ScreenEffects.onBossStagger)ScreenEffects.onBossStagger(this);else{DamageNumbers.add(this.x,this.y-20,_L('hd.st'),'crit');ScreenEffects._addRing(this.x,this.y,'#ffd86b',this.radius+55,18,4,0);ScreenEffects.triggerFlash(0.2,'#ffd86b',10);}if(SND.playStagger)SND.playStagger();else SND.playCrit();if(typeof PetSystem!=='undefined'&&PetSystem.onBossStagger)PetSystem.onBossStagger(this,map);}}
+    addStagger(amt){if(!this.alive||this._staggerT>0||this._kneeling||!(amt>0))return;this._stagger=Math.min(100,(this._stagger||0)+amt*((player&&player._staggerMult)||1));if(this._stagger>=100){this._stagger=0;this._staggerT=CONFIG.STAGGER_FRAMES;this._seal=null;this._sealSwing=this._sealRecovery=0;this._waltz=null;this._waltzStun=0;this._toll=null;if(this._leap){if(this._leap.stage===2){this.x=this._leap.x;this.y=this._leap.y;}this._leap=null;}if(this._statue>0){this._statue=0;this._plinth=null;}this._silenced=0;this.charging=false;this._chargeWindupTimer=0;this._dashT=0;this._spiralTimer=0;this._drainT=0;spawnParticles(this.x,this.y,'#ffd86b',28,6);pickups.push(new Pickup(this.x-16,this.y,'currency'),new Pickup(this.x+16,this.y,'xp'));ScreenEffects._hitstopShared(CONFIG.HITSTOP_BOSS,true);if(ScreenEffects.onBossStagger)ScreenEffects.onBossStagger(this);else{DamageNumbers.add(this.x,this.y-20,_L('hd.st'),'crit');ScreenEffects._addRing(this.x,this.y,'#ffd86b',this.radius+55,18,4,0);ScreenEffects.triggerFlash(0.2,'#ffd86b',10);}if(SND.playStagger)SND.playStagger();else SND.playCrit();if(typeof PetSystem!=='undefined'&&PetSystem.onBossStagger)PetSystem.onBossStagger(this,map);}}
     _spawnVeilCrystal(m){if(this._veilCrystal&&this._veilCrystal.alive)return;const d=[[1,0],[-1,0],[0,1],[0,-1],[0.7,0.7],[-0.7,0.7],[0.7,-0.7],[-0.7,-0.7]];for(let i=0;i<d.length;i++){const cx=this.x+d[i][0]*110,cy=this.y+d[i][1]*110;if(!m||_entityClear(m,cx,cy,18)){const vc=new VeilCrystal(cx,cy,this);this._veilCrystal=vc;entities.push(vc);spawnParticles(cx,cy,'#e066ff',14,4);return;}}}
 
     update(p, m) {
@@ -38461,6 +38828,13 @@ class Boss extends Enemy {
 
         if (this._toll) { HeraldBell.tick(this, p, m); return; }
         if (this._silenced > 0) { this._silenced--; return; }
+        if (this._leap) { FounderLeap.tick(this, p, m); return; }
+        if (this._statue > 0) {
+            // Estátua não escorrega: golpes que deslocam o alvo não a tiram do pedestal.
+            if (this._plinth) { this.x = this._plinth.x; this.y = this._plinth.y; }
+            if (--this._statue === 0) this._plinth = null;
+            return;
+        }
 
         // Soul drain channel (Devorador de Almas)
         if(this._drainT > 0) {
@@ -38544,7 +38918,7 @@ class Boss extends Enemy {
                 this.trySummonMinions(m);
                 this.trySummonMinions(m);
             }
-            if (!_bossBanner && !this._gateDuel && !this._maestro && !this._herald) {
+            if (!_bossBanner && !this._gateDuel && !this._maestro && !this._herald && !this._founder) {
                 const _pl = window.I18n ? I18n.t(_np === 2 ? 'log.bossPhase2' : (_np === 3 ? 'log.bossPhase3' : (_np === 4 ? 'log.bossPhase4' : 'log.bossPhase5'))) : ' - FASE ' + _np + '!';
                 _bossBanner = { name: this.name, nameKey: this.nameKey || null, key: this._blueprint ? this._blueprint.key : null, timer: 90, line: String(_pl).replace(/^\s*-\s*/, '').trim() };
             }
@@ -38560,7 +38934,7 @@ class Boss extends Enemy {
 
         // Boss abilities
         if(this.abilityCooldown <= 0 && !this.charging && !(this._chargeWindupTimer > 0)) {
-            if ((this._maestro || this._herald) && (this._spiralTimer > 0 || !hasLineOfSight(m, this.x, this.y, p.x, p.y))) {
+            if ((this._maestro || this._herald || this._founder) && (this._spiralTimer > 0 || !hasLineOfSight(m, this.x, this.y, p.x, p.y))) {
                 this.abilityCooldown = 10;
             } else if (this._gateDuel && (d > 290 || !hasLineOfSight(m, this.x, this.y, p.x, p.y))) {
                 // Espera o jogador estar por perto e na linha de visão.
@@ -38572,6 +38946,7 @@ class Boss extends Enemy {
                     this.abilityCooldown += this._toll.duration;
                     return;
                 }
+                if (this._leap) { this.abilityCooldown += this._leap.aim + FounderLeap.lock + FounderLeap.air; return; }
                 if (this._waltz) {
                     this.abilityCooldown += this._waltz.period * 3;
                     return;
@@ -38703,12 +39078,12 @@ class Boss extends Enemy {
                     this._dashT = 0;
                 }
                 if (!this._dashT) this._releasePose('rush');
-            } else if(dSq > 0 && (this._gateDuel || this._maestro || this._herald || dSq < chaseRangeSq)) {
+            } else if(dSq > 0 && (this._gateDuel || this._maestro || this._herald || this._founder || dSq < chaseRangeSq)) {
                 // Chefe para na distância de contenção (folga própria, corpo maior) e bate dali
                 if(d > _standoffDist(this, p)) this._steer(p.x, p.y, m);
                 const dmgMult = DifficultySystem.getBossDamageMult(this.phase) * (this._archDamageMult || 1);
                 const reach = _contactReach(this, p);
-                if(dSq < reach * reach && (!(this._gateDuel || this._maestro || this._herald) || hasLineOfSight(m, this.x, this.y, p.x, p.y))) {
+                if(dSq < reach * reach && (!(this._gateDuel || this._maestro || this._herald || this._founder) || hasLineOfSight(m, this.x, this.y, p.x, p.y))) {
                     if (p.takeDamage(CONFIG.ENEMY_MELEE_DAMAGE * CONFIG.BOSS_CONTACT_DAMAGE_MULT * dmgMult, m) && !this._releaseT)
                         this._releasePose('slash', Math.atan2(dy,dx));
                 }
@@ -38737,6 +39112,17 @@ class Boss extends Enemy {
             this._tollNext = true;
             // A foice instantânea permanece apenas fora deste encontro.
             if (ability === 'deathScythe') ability = 'projectileBurst';
+        }
+        if (this._founder) {
+            // Fora do alcance da mira ele usa um golpe comum, sem gastar o salto.
+            if (this._leapNext && (p.x - this.x) ** 2 + (p.y - this.y) ** 2 <= FounderLeap.reach ** 2) {
+                if (_bossBanner?.key === 'stone_colossus') _bossBanner = null;
+                this._leapNext = false;
+                FounderLeap.start(this, p, m);
+                return;
+            }
+            this._leapNext = true;
+            FounderLeap.ready(this, p, m);
         }
         if (this._maestro) {
             // À distância ele conserva os ataques comuns, sem gastar a próxima valsa.
@@ -38920,6 +39306,18 @@ class Boss extends Enemy {
             state = captain || maestro ? 'stagger' : 'hit';
             frame = 4;
             lift = -4;
+        } else if (this._statue > 0) {
+            // De volta ao pedestal: imóvel, de frente e acima da base de pedra.
+            state = 'idle'; frame = 0; angle = Math.PI / 2; lift = 20;
+        } else if (this._leap) {
+            const l = this._leap;
+            if (l.stage === 2) {
+                const t = 1 - l.left / FounderLeap.air;
+                state = 'attack'; frame = 6; lift = 256 * t * (1 - t);
+            } else {
+                const t = l.stage ? 1 : 1 - l.left / l.aim;
+                state = 'cast'; frame = Math.min(1, t * 1.6) * 8; lift = -6 * t;
+            }
         } else if (this._waltz) {
             // O maestro já possui seis poses de regência. O apoio muda em cada tempo.
             const w = this._waltz, t = 1-w.left/w.period;
@@ -38962,7 +39360,8 @@ class Boss extends Enemy {
             if ((captain || maestro) && t < .3) state = 'idle';
         }
         if (rm) {
-            reach = lift = 0;
+            reach = 0;
+            if (!(this._statue > 0)) lift = 0; // sobre o pedestal é pose fixa, não movimento
             if (state === 'walk') state = 'idle';
             if (state === 'cast') frame = 7;
         }
@@ -39011,15 +39410,16 @@ class Boss extends Enemy {
         this._drawBossBody(ctx, bx, by, captain, maestro);
 
         // A barra do HUD já mostra nome, fase, vida e atordoamento do chefe.
-        if (!(captain || maestro) || !bossActive) {
+        if (!(captain || maestro || this._founder) || !bossActive) {
             // Boss name above
             ctx.fillStyle = '#fff';
             ctx.font = 'bold 12px ' + COLORS.CANVAS_FONT;
             ctx.textAlign = 'center';
             ctx.strokeStyle = 'rgba(0,0,0,0.9)';
             ctx.lineWidth = 3;
-            ctx.strokeText(this.name, this.x-cx, this.y-cy-this.radius-25);
-            ctx.fillText(this.name, this.x-cx, this.y-cy-this.radius-25);
+            const nome = _bossNome(this);
+            ctx.strokeText(nome, this.x-cx, this.y-cy-this.radius-25);
+            ctx.fillText(nome, this.x-cx, this.y-cy-this.radius-25);
 
             // HP bar
             const hpPercent = this.hp / this.maxHp;
@@ -39037,8 +39437,9 @@ class Boss extends Enemy {
             ctx.font = 'bold 8px ' + COLORS.CANVAS_FONT;
             ctx.strokeStyle = 'rgba(0,0,0,0.9)';
             ctx.lineWidth = 2;
-            ctx.strokeText(`FASE ${this.phase}`, this.x-cx, this.y-cy-this.radius-8);
-            ctx.fillText(`FASE ${this.phase}`, this.x-cx, this.y-cy-this.radius-8);
+            const fase = _L('bh.ph').replace('{n}', this.phase);
+            ctx.strokeText(fase, this.x-cx, this.y-cy-this.radius-8);
+            ctx.fillText(fase, this.x-cx, this.y-cy-this.radius-8);
             ctx.lineWidth = 1;
         }
 
@@ -46507,6 +46908,7 @@ const SceneDirector = {
         // Câmaras da História: o canônico persiste até a cena (não some entre câmaras).
         if (scene && !this.isDone(scene.id) && window.NPCSystem) NPCSystem.spawnCanon(scene);
         EchoBells.place();
+        BlankPage.place();
     },
 
     // Ferramenta de debug (F3.9): consola, sem UI nova.
@@ -53018,7 +53420,7 @@ window.GameBootstrap = {
             const _sr = save.storyRoom;
             if (_storyRules() && _sr && Number.isInteger(_sr.i) && _sr.i >= 0) {
                 const _total = Math.max(2, CONFIG.MAP_STORY_ROOMS);
-                _buildStoryRoom(Math.min(_sr.i, _total - 1), { cleared: !!_sr.cleared, bells: _sr.bells || 0, orders: _sr.orders || 0, waltzDone: !!_sr.waltzDone, bossDefeated: !!floorBossDefeated, walk: false });
+                _buildStoryRoom(Math.min(_sr.i, _total - 1), { cleared: !!_sr.cleared, bells: _sr.bells || 0, orders: _sr.orders || 0, pages: _sr.pages || 0, waltzDone: !!_sr.waltzDone, bossDefeated: !!floorBossDefeated, walk: false });
             } else {
                 this._spawnInitialEntities(cls);
                 PetSystem.rebuild(); // a câmara de História já recria os pets dentro de _buildStoryRoom
@@ -56030,8 +56432,11 @@ Input.init();
        current MUST stay in sync with the SW CACHE_VERSION suffix (sw.js).
     */
     window.UPDATE_LOG = {
-        current: 'v141',
+        current: 'v142',
         entries: [
+            { v: 'v142', date: '2026-12-24', titleKey: 'update.entry.v142.title', title: 'v142 — A página em branco',
+              linesKeys: ['update.entry.v142.l1', 'update.entry.v142.l2', 'update.entry.v142.l3'],
+              lines: ['Na Biblioteca, atraia três inimigos até o livro em branco. A tinta deles escreve uma página e rende 15 de Chama.', 'O Colosso de Pedra agora salta sobre você. Leve a marca do salto até o pedestal vazio e ele volta a ser estátua por alguns instantes.', 'Complete as quatro páginas para ouvir o fundador e derrubar a armadura dele no primeiro acerto.'] },
             { v: 'v141', date: '2026-12-19', titleKey: 'update.entry.v141.title', title: 'v141 — Inimigos em movimento',
               linesKeys: ['update.entry.v141.l1', 'update.entry.v141.l2'],
               lines: ['Sentinelas e arqueiros agora dão passos mais marcados, recuam ao sofrer golpes e baixam a guarda após atacar.', 'Veja os inimigos caírem em etapas e acompanhe o bote do enxame desde a preparação.'] },
