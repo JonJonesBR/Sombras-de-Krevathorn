@@ -2187,6 +2187,105 @@ return { falhas };
     verificar: r => r.falhas || ['sem resultado']
   },
   {
+    // Câmera de duelo: olha para onde o herói anda, puxa para o chefe e some com reducedMotion.
+    nome: 'camera_de_duelo',
+    codigo: `(async () => {
+${PREPARO}
+const falhas = [];
+const TS = CONFIG.TILE_SIZE;
+const oldEntities = entities, oldRm = GameSettings.reducedMotion, oldBoss = bossActive;
+// Trecho livre de 12 tiles para a direita, em qualquer ponto do mapa (longe das bordas)
+let sx = null, sy = null;
+for (let ty = 2; ty < map.height - 2 && sx === null; ty++) {
+  for (let tx = 2; tx < map.width - 16 && sx === null; tx++) {
+    let livre = true;
+    for (let k = 0; k <= 12 && livre; k++) if (map.isWall(tx * TS + TS / 2 + k * TS, ty * TS + TS / 2)) livre = false;
+    if (livre) { sx = tx * TS + TS / 2; sy = ty * TS + TS / 2; }
+  }
+}
+if (sx === null) return { erro: 'nenhum trecho livre de 12 tiles no mapa' };
+try {
+  entities = [player]; bossActive = false;
+  player.x = sx; player.y = sy; player.frozen = 0;
+  GameSettings.reducedMotion = false;
+  _camLead.px = null; _camLead.py = null; _camLead.x = 0; _camLead.y = 0;
+  _updateCameraLead();
+  Input.left.active = true; Input.left.dx = 1; Input.left.dy = 0;
+  for (let i = 0; i < 60; i++) { gameTime++; player.update(map); _updateCameraLead(); }
+  if (!(_camLead.x > 20 && _camLead.x < 57)) falhas.push('andando para a direita, lead.x = ' + _camLead.x.toFixed(2));
+  Input.left.active = false;
+  for (let i = 0; i < 90; i++) { gameTime++; player.update(map); _updateCameraLead(); }
+  if (!(Math.abs(_camLead.x) < 3)) falhas.push('parado, lead.x não voltou: ' + _camLead.x.toFixed(2));
+  // Com redução de movimento a câmera não se desloca
+  GameSettings.reducedMotion = true;
+  Input.left.active = true;
+  for (let i = 0; i < 60; i++) { gameTime++; player.update(map); _updateCameraLead(); }
+  Input.left.active = false;
+  if (_camLead.x !== 0 || _camLead.y !== 0) falhas.push('reducedMotion deixou a câmera se mover');
+  GameSettings.reducedMotion = false;
+  // Chefe a 300 px à direita, herói parado: a câmera puxa para o duelo, mas o herói segue na tela
+  const boss = new Boss(player.x + 300, player.y);
+  boss.applyFloorBlueprint(BiomeSystem.getBossBlueprintIndex(3, 'dungeon'));
+  entities = [player, boss]; bossActive = true;
+  _camLead.px = null; _camLead.x = 0; _camLead.y = 0;
+  for (let i = 0; i < 40; i++) { gameTime++; _updateCameraLead(); }
+  if (!(_camLead.x > 20)) falhas.push('chefe a 300 px não puxou a câmera: ' + _camLead.x.toFixed(2));
+  const telaX = width / 2 - _camLead.x;
+  if (!(telaX > 0 && telaX < width)) falhas.push('herói saiu da tela com o chefe perto');
+} finally {
+  Input.left.active = false; GameSettings.reducedMotion = oldRm;
+  entities = oldEntities; bossActive = oldBoss;
+  _camLead.px = null; _camLead.py = null; _camLead.x = 0; _camLead.y = 0;
+}
+return { falhas };
+})()`,
+    verificar: r => r.falhas || ['sem resultado']
+  },
+  {
+    // Música e fases do chefe: limiares espaçados por piso, calor da trilha e fases 2 a 4 com rugido.
+    nome: 'musica_e_fases_do_chefe',
+    codigo: `(async () => {
+${PREPARO}
+const falhas = [];
+const oldLvl = dungeonLevel, oldMode = gameMode, oldEntities = entities, oldBoss = bossActive;
+const oldDiff = DifficultySystem.dungeonLevel;
+try {
+  const limiares = (piso) => { DifficultySystem.dungeonLevel = piso; return DifficultySystem.getBossPhaseThresholds().slice(); };
+  const t3 = limiares(3), t10 = limiares(10), t20 = limiares(20);
+  const decrescente = a => a.every((v, i) => i === 0 || a[i - 1] > v);
+  if (t3.length !== 2) falhas.push('piso 3: ' + t3.length + ' limiares (esperado 2)');
+  if (JSON.stringify(t10) !== JSON.stringify([0.75, 0.5, 0.25])) falhas.push('piso 10: ' + JSON.stringify(t10));
+  if (t20.length !== 4) falhas.push('piso 20: ' + t20.length + ' limiares (esperado 4)');
+  for (const [nome, a] of [['3', t3], ['10', t10], ['20', t20]]) if (!decrescente(a)) falhas.push('limiares do piso ' + nome + ' fora de ordem');
+  // Trilha com calor não pode estourar, ficar muda nem sumir: comparada com a mesma trilha sem calor
+  for (const [key, secs, heat] of [['boss10', 8, 2], ['boss1', 4, 1]]) {
+    const com = await MusicEngine.renderTrack(key, 3, secs, heat);
+    const sem = await MusicEngine.renderTrack(key, 3, secs, 0);
+    if (com.nan) falhas.push(key + ' com calor tem ' + com.nan + ' amostras NaN');
+    if (!(com.peakDb < -6)) falhas.push(key + ' com calor passou do pico (' + com.peakDb + ' dB)');
+    if (!(com.rmsDb > sem.rmsDb)) falhas.push(key + ' com calor não ficou mais forte (' + com.rmsDb + ' <= ' + sem.rmsDb + ')');
+  }
+  // Chefe real do piso 10 descendo a vida: fases 2, 3 e 4 nos limiares novos, cada uma com rugido
+  gameMode = 'dungeon'; dungeonLevel = 10; DifficultySystem.dungeonLevel = 10;
+  const b = new Boss(player.x + 200, player.y);
+  b.applyFloorBlueprint(BiomeSystem.getBossBlueprintIndex(10, 'dungeon'));
+  entities = [player, b]; bossActive = true;
+  const fases = [];
+  for (const f of [0.74, 0.49, 0.24]) {
+    b.hp = b.maxHp * f; b._phaseGuardFrames = 0; b._roarT = 0;
+    b.update(player, map);
+    fases.push([b.phase, b._roarT > 0]);
+  }
+  if (JSON.stringify(fases) !== JSON.stringify([[2, true], [3, true], [4, true]])) falhas.push('fases do chefe: ' + JSON.stringify(fases));
+} finally {
+  entities = oldEntities; bossActive = oldBoss;
+  dungeonLevel = oldLvl; DifficultySystem.dungeonLevel = oldDiff; gameMode = oldMode;
+}
+return { falhas };
+})()`,
+    verificar: r => r.falhas || ['sem resultado']
+  },
+  {
     // Nenhum CONFIG morto: toda constante declarada em CONFIG tem leitor.
     nome: 'config_sem_mortas',
     codigo: `(async () => {
