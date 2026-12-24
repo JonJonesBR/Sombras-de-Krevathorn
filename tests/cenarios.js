@@ -686,6 +686,8 @@ try {
   const px0 = b.x, py0 = b.y;
   entities = [player, b];
   player.x = b.x - 20; player.y = b.y;
+  // Longe da câmera o chefe só é atualizado a cada 3 ou 5 ticks, e aqui o relógio não anda.
+  camX = b.x - width / 2; camY = b.y - height / 2;
   if (!_enemyStriking(b) || !b._kbBlocked()) falhas.push('estátua sem trava');
   for (let i = 0; i < 5; i++) { b.x += 4; _updateEntitySimulation(); }
   if (b.x !== px0 || b.y !== py0 || b._statue !== 55) falhas.push('estátua escorregou '+(b.x-px0)+' '+b._statue);
@@ -1697,6 +1699,7 @@ try {
     gravado(who === 'parry' ? 'warrior' : who, line.pt);
     if (who.startsWith('boss:')) gravado(who, I18n.t('boss.' + who.slice(5) + '.intro'));
   }
+  gravado('boss:specter', I18n.t('index.remember'));
   for (const key of Object.keys(NarrativeSystem.FLOOR_BOSS_INTROS)) {
     const spec = NarrativeSystem._buildFloorBossSpec(key, true);
     spec.beats.forEach(b => gravado(b.voice, b.text));
@@ -2387,6 +2390,92 @@ try {
 return { falhas };
 })()`,
     verificar: r => r.falhas || ['sem resultado']
+  },
+  {
+    // Piso 5: missão dos três vidros (com save) e o duelo do índice falso do Arquivista.
+    nome: 'indice_falso',
+    codigo: `(async () => {
+${PREPARO}
+TutorialSystem.active = false;
+NarrativeSystem.triggerFloorBossIntro = () => false;
+dungeonLevel = DifficultySystem.dungeonLevel = 5;
+const falhas = [];
+_buildStoryRoom(0, {walk:false});
+const v = _storyRoom.vial;
+if (!v) return {erro:'sem os três vidros'};
+entities = [player]; bullets = [];
+player.hp = player.maxHp = 1e9;
+const escolher = vidro => {
+  v.state = 'pick'; v.armed = true; v.pad = -1; v.charge = 0;
+  player.x = v.x + MemoryJars.slots[v.at[vidro]]; player.y = v.y + 28;
+  for (let i=0;i<40 && v.state==='pick';i++) MemoryJars.tick();
+};
+escolher((v.real + 1) % 3);
+if (v.state !== 'wrong' || _storyRoom.memories) falhas.push('vidro falso aceito: '+v.state);
+escolher(v.real);
+if (v.state !== 'done' || _storyRoom.memories !== 1) falhas.push('vidro verdadeiro recusado: '+v.state);
+SaveSystem.save();
+const save = SaveSystem.load();
+if (save?.storyRoom?.memories !== 1) falhas.push('save sem memories');
+_buildStoryRoom(0, {...save.storyRoom, walk:false});
+if (!_storyRoom.vial?.read) falhas.push('reconstrução perdeu a lembrança');
+save.storyRoom.memories = 16;
+try { SaveSystem.prepare(save); falhas.push('máscara inválida aceita'); } catch (e) {}
+delete save.storyRoom.memories;
+if (!SaveSystem.prepare(save)) falhas.push('save antigo recusado');
+
+_buildStoryRoom(4, {walk:false, memories:0});
+const b = entities.find(e=>e.isBoss);
+if (!b?._archivist) return {erro:'o arquivista não veio ao salão'};
+const arena = {isWall:()=>false};
+player.x = b.x - 110; player.y = b.y;
+entities = [player, b]; bullets = [];
+b.abilityCooldown = 999;
+const passo = () => b.update(player, arena);
+const ate = n => { for (let i=0;i<600 && b._index && b._index.stage<n;i++) passo(); };
+const copias = () => entities.filter(e=>e._echo && e.alive);
+const comecar = () => { b._statue = 0; bullets = []; return FalseIndex.start(b, player, arena); };
+if (!comecar()) return {erro:'o índice não começou'};
+ate(1);
+if (copias().length !== 2 || b._index.figs.length !== 3) return {erro:'repartição '+copias().length};
+const vida = b.hp;
+const falsa = copias()[0];
+b.takeDamage(50, arena, player); falsa.takeDamage(50, arena, player);
+if (b.hp !== vida || falsa._hit) falhas.push('golpe valeu antes da escolha');
+ate(3);
+for (let i=0;i<12;i++) passo();
+falsa.takeDamage(50, arena, player, false, true); falsa.takeDamage(50, arena, null);
+if (falsa._hit) falhas.push('dano contínuo ou alheio escolheu');
+const resto = b._index.left;
+falsa.takeDamage(50, arena, player); passo();
+if (falsa.alive || resto - b._index.left !== 29 || b._index.figs.length !== 2 || !bullets.length) falhas.push('cópia golpeada');
+if (FalseIndex.aim(b.x - player.x, b.y - player.y) !== b) falhas.push('mira fora do rumo apontado');
+const tela = document.createElement('canvas').getContext('2d');
+try { FalseIndex.draw(tela, b, 0, 0); b.draw(tela, 0, 0); copias()[0].draw(tela, 0, 0); }
+catch (e) { falhas.push('desenho do índice: '+e.message); }
+b.takeDamage(50, arena, player); passo();
+if (b._index || b._statue !== 80 || b.hp !== vida || copias().length) falhas.push('verdadeiro golpeado');
+if (FalseIndex.aim(1, 0) !== undefined) falhas.push('mira presa ao índice encerrado');
+if (!comecar()) return {erro:'o segundo índice não começou'};
+ate(3);
+const figuras = b._index.figs.length;
+for (let i=0;i<400 && b._index;i++) passo();
+if (b._index || b._statue || copias().length || bullets.length < figuras) falhas.push('prazo esgotado');
+_storyRoom.memories = 15;
+if (!FalseIndex.open(b, {stage:3, t:50}, b)) falhas.push('livro fechou com as quatro lembranças');
+bullets = [];
+b._ab_chillWave(player, arena);
+if (bullets.length || !b._chillT) falhas.push('onda sem aviso');
+for (let i=0;i<30;i++) passo();
+if (!bullets.length) falhas.push('onda não saiu');
+if (!comecar()) return {erro:'o terceiro índice não começou'};
+ate(1);
+b.alive = false;
+entities.filter(e=>e._echo).forEach(e=>e.update());
+if (copias().length) falhas.push('cópia sobrou ao morrer o arquivista');
+return {falhas};
+})()`,
+    verificar(r) { return r.falhas || [r.erro || 'sem resultado']; }
   },
   {
     // Nenhum CONFIG morto: toda constante declarada em CONFIG tem leitor.
