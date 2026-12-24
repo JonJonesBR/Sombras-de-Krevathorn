@@ -3129,12 +3129,14 @@ const SaveSystem = {
         }
     },
 
-    // F4: final da História aberto esperando a escolha. Só essa etapa é retomável:
-    // depois do _pick a cena segue e o save volta a ser bloqueado como antes.
+    // F4/v143: final da História aberto (gameState CUTSCENE), retomável em qualquer ponto.
+    // Sem escolha feita: stage 'choice' (o painel). Com escolha: stage 'scene' e a escolha,
+    // para o reload reabrir a cena. Final inativo ou já emitido: null (save bloqueado).
     _endingPending() {
         const es = (typeof window !== 'undefined') ? window.EndingSystem : null;
-        if (!es || !es.active || es._emitted || es._choice) return null;
-        return { stage: 'choice' };
+        if (!es || !es.active || es._emitted) return null;
+        if (!es._choice) return { stage: 'choice' };
+        return { stage: 'scene', choice: es._choice };
     },
 
     _serialize() {
@@ -3152,7 +3154,8 @@ const SaveSystem = {
             _version: this.VERSION,
             savedAt: Date.now(),
             type: player.type,
-            lvl: player.lvl, xp: player.xp, hp: player.hp, maxHp: player.maxHp,
+            // v143: no final aberto o HP gravado nunca é 0 (save de final não parece morte).
+            lvl: player.lvl, xp: player.xp, hp: _endingPending ? Math.max(1, player.hp) : player.hp, maxHp: player.maxHp,
             kills: player.kills, currency: player.currency,
             unlockedSkills: player.unlockedSkills || [],
             skills: player.skills || {},
@@ -3578,7 +3581,8 @@ const SaveSystem = {
         if (data.endingPending !== undefined && data.endingPending !== null) {
             const ep = data.endingPending;
             if (typeof ep !== 'object' || Array.isArray(ep) || Object.getPrototypeOf(ep) !== Object.prototype) return false;
-            if (ep.stage !== 'choice') return false;
+            const escolhaValida = ep.stage === 'scene' && ['blood', 'freedom', 'peace'].includes(ep.choice);
+            if (ep.stage !== 'choice' && !escolhaValida) return false;
         }
         if (data._migratedAt !== undefined && data._migratedAt !== null && (!Number.isSafeInteger(data._migratedAt) || data._migratedAt < 0)) return false;
         return true;
@@ -15102,22 +15106,25 @@ const EndingSystem = {
     beginChoice() { return this.active || this._emitted ? true : this.begin(); },
 
     // F4: retoma um final interrompido por reload (save.endingPending): volta direto
-    // para a escolha, sem repetir a luta do Guardião. Só na História, com o final
+    // para o painel (stage 'choice') ou para a cena (stage 'scene'), sem repetir a luta do Guardião. Só na História, com o final
     // desta run ainda não emitido (win-screen já encerrou e limpou o save).
     resumePending(pending) {
         if (this.active || this._emitted) return false;
-        if (!pending || typeof pending !== 'object' || pending.stage !== 'choice') return false;
+        if (!pending || typeof pending !== 'object') return false;
+        const comEscolha = pending.stage === 'scene' && ['blood', 'freedom', 'peace'].includes(pending.choice);
+        if (pending.stage !== 'choice' && !comEscolha) return false;
         if (typeof gameMode !== 'undefined' && gameMode !== 'dungeon') return false;
         if (!window.player) return false;
         this.active = true;
         this._cls = this._clsNow();
-        this._choice = null;
+        this._choice = comEscolha ? pending.choice : null;
         this._confirm = null;
         // Combate parado como no interceptDeath: a luta não recomeça atrás do painel.
         if (typeof gameState !== 'undefined') gameState = 'CUTSCENE';
         if (typeof bossActive !== 'undefined') bossActive = false;
         try { if (typeof SND !== 'undefined' && SND.stopMusic) SND.stopMusic(); } catch (e) {}
-        this.showChoice();
+        // v143: escolha já feita volta direto para a cena do final, sem repetir o painel.
+        if (comEscolha) this.showScene(); else this.showChoice();
         return true;
     },
 
@@ -15143,6 +15150,8 @@ const EndingSystem = {
         if (typeof addLog === 'function') addLog(window.I18n ? I18n.t('log.bossSlain') : 'O Guardião cai…');
         gameState = 'CUTSCENE';
         this.begin();
+        // v143: o Guardião caído já é progresso; sem este save, um reload refaz a luta.
+        Debug.safe(() => SaveSystem.save(), 'autosaveEndingChoice');
         return true;
     },
 
@@ -15196,6 +15205,8 @@ const EndingSystem = {
             if (typeof Statistics.save === 'function') Statistics.save();
         }
         this._cleanup();
+        // v143: a escolha vira save (stage 'scene'); um reload reabre a cena deste final.
+        Debug.safe(() => SaveSystem.save(), 'autosaveEndingScene');
         this.showScene();
     },
 

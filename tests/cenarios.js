@@ -2132,6 +2132,61 @@ return { segs: knee === null ? -1 : Math.round(knee / 60) };
     }
   },
   {
+    // Final retomado: ajoelhar o Guardião e escolher gravam o save; recarregar no
+    // final volta para a cena (ou a escolha), nunca para a luta do save antigo.
+    nome: 'final_retomado',
+    codigo: `(async () => {
+${PREPARO}
+const oldLvl = dungeonLevel, oldP = DifficultySystem.preset, oldMode = gameMode;
+const oldEntities = entities, oldRaw = localStorage.getItem(SaveSystem.KEY);
+const oldEmitted = EndingSystem._emitted;
+const falhas = [];
+const lerSave = () => { try { return JSON.parse(localStorage.getItem(SaveSystem.KEY) || 'null'); } catch (e) { return null; } };
+try {
+  gameMode = 'dungeon'; DifficultySystem.preset = 'normal';
+  dungeonLevel = 10; DifficultySystem.dungeonLevel = 10;
+  localStorage.removeItem(SaveSystem.KEY);
+  const boss = new Boss(player.x + 60, player.y);
+  boss.applyFloorBlueprint(BiomeSystem.getBossBlueprintIndex(10, 'dungeon'));
+  entities = [player, boss];
+  EndingSystem.interceptDeath(boss);
+  const aposMorte = lerSave();
+  if (!aposMorte || !aposMorte.endingPending || aposMorte.endingPending.stage !== 'choice') falhas.push('ajoelhar não gravou endingPending choice');
+  EndingSystem._pick('peace');
+  const aposEscolha = lerSave();
+  if (!aposEscolha || !aposEscolha.endingPending || aposEscolha.endingPending.stage !== 'scene' || aposEscolha.endingPending.choice !== 'peace') falhas.push('escolha não gravou endingPending scene/peace');
+  // Simula reload no meio da cena: o overlay some sem concluir o final
+  // Sem pular a cena (pular concluiria o final e apagaria o save): o reload só some com a página
+  EndingSystem._cleanup();
+  CinemaEngine._clearTimers(); CinemaEngine._stopPad(); CinemaEngine.active = false; CinemaEngine._spec = null;
+  const cov = document.getElementById('cinema-overlay'); if (cov) cov.style.display = 'none';
+  EndingSystem.active = false; EndingSystem._choice = null; EndingSystem._emitted = false;
+  window.continueGame();
+  if (cov) cov.style.display = '';
+  if (!EndingSystem.active) falhas.push('reload não retomou o final');
+  if (EndingSystem._choice !== 'peace') falhas.push('reload não restaurou a escolha peace: ' + EndingSystem._choice);
+  if (gameState !== 'CUTSCENE') falhas.push('gameState após reload: ' + gameState);
+  if (typeof bossActive !== 'undefined' && bossActive) falhas.push('luta voltou ao reload');
+  const cenaAberta = !!(window.CinemaEngine && CinemaEngine.active && CinemaEngine._spec && String(CinemaEngine._spec.id || '').indexOf('ending_') === 0);
+  if (!cenaAberta) falhas.push('cena do final não reabriu após reload');
+  // Validação: escolha inválida no estágio scene é recusada
+  const base = aposEscolha;
+  const ruim = Object.assign({}, base, { endingPending: { stage: 'scene', choice: 'x' } });
+  const boa = Object.assign({}, base, { endingPending: { stage: 'scene', choice: 'peace' } });
+  if (SaveSystem._validate(ruim)) falhas.push('_validate aceitou scene com choice x');
+  if (!SaveSystem._validate(boa)) falhas.push('_validate recusou scene com choice peace');
+} finally {
+  try { EndingSystem._cleanup(true); } catch (e) {}
+  EndingSystem.active = false; EndingSystem._choice = null; EndingSystem._confirm = null; EndingSystem._emitted = oldEmitted;
+  if (oldRaw === null) localStorage.removeItem(SaveSystem.KEY); else localStorage.setItem(SaveSystem.KEY, oldRaw);
+  entities = oldEntities; bossActive = false;
+  dungeonLevel = oldLvl; DifficultySystem.dungeonLevel = oldLvl; DifficultySystem.preset = oldP; gameMode = oldMode;
+}
+return { falhas };
+})()`,
+    verificar: r => r.falhas || ['sem resultado']
+  },
+  {
     // Nenhum CONFIG morto: toda constante declarada em CONFIG tem leitor.
     nome: 'config_sem_mortas',
     codigo: `(async () => {
