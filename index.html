@@ -16137,7 +16137,7 @@ function _updateWeather() {
             let nearest = null, nearestDistSq = CONFIG.WEATHER_STORM_STRIKE_RANGE * CONFIG.WEATHER_STORM_STRIKE_RANGE;
             for (let i = 0; i < entities.length; i++) {
                 const e = entities[i];
-                if (e === player || !e.alive) continue;
+                if (e === player || !e.alive || FalseIndex.veiled(e)) continue;
                 const dx = e.x - player.x, dy = e.y - player.y;
                 const dSq = dx*dx + dy*dy;
                 if (dSq < nearestDistSq && hasLineOfSight(map, player.x, player.y, e.x, e.y)) { nearestDistSq = dSq; nearest = e; }
@@ -30864,7 +30864,7 @@ const ElementalSystem = {
                 if (typeof entities !== 'undefined') {
                     for (let i = 0; i < entities.length; i++) {
                         const e = entities[i];
-                        if (e !== entity && e.alive && e !== playerRef) {
+                        if (e !== entity && e.alive && e !== playerRef && !FalseIndex.veiled(e)) {
                             const dx = e.x - entity.x, dy = e.y - entity.y;
                             if (dx*dx + dy*dy < toxicRangeSq) {
                                 e.takeDamage(toxicDmg, null, source, true, true);
@@ -35215,7 +35215,7 @@ if(this.shield>0){this.shield-=finalDmg;if(this.shield<=0){if(this.shield<0){thi
             let _chainBest = null, _chainBestSq = CONFIG.LIGHTNING_CHAIN_RANGE * CONFIG.LIGHTNING_CHAIN_RANGE;
             for (let _ci = 0; _ci < entities.length; _ci++) {
                 const _ce = entities[_ci];
-                if (_ce !== this && _ce !== player && _ce.alive && (_ce.isEnemy || _ce instanceof Enemy || _ce.isB)) {
+                if (_ce !== this && _ce !== player && _ce.alive && !FalseIndex.veiled(_ce) && (_ce.isEnemy || _ce instanceof Enemy || _ce.isB)) {
                     const _cdx = _ce.x - this.x, _cdy = _ce.y - this.y, _cdSq = _cdx*_cdx + _cdy*_cdy;
                     if (_cdSq < _chainBestSq && hasLineOfSight(m, this.x, this.y, _ce.x, _ce.y)) { _chainBestSq = _cdSq; _chainBest = _ce; }
                 }
@@ -35380,7 +35380,7 @@ if(this.shield>0){this.shield-=finalDmg;if(this.shield<=0){if(this.shield<0){thi
                 if(typeof entities !== 'undefined') {
                     for(let i = 0; i < entities.length; i++) {
                         const e = entities[i];
-                        if (e !== this && e.alive && (!e.isP || e === player)) {
+                        if (e !== this && e.alive && (!e.isP || e === player) && !FalseIndex.veiled(e)) {
                             const dx = e.x - this.x, dy = e.y - this.y;
                             if(dx * dx + dy * dy < explSq && hasLineOfSight(m, this.x, this.y, e.x, e.y)) {
                                 e.takeDamage(explDmg, m, source, true);
@@ -35400,7 +35400,7 @@ if(this.shield>0){this.shield-=finalDmg;if(this.shield<=0){if(this.shield<0){thi
                 if(typeof entities !== 'undefined') {
                     for(let i = 0; i < entities.length; i++) {
                         const e = entities[i];
-                        if (e !== this && e.alive && (!e.isP || e === player)) {
+                        if (e !== this && e.alive && (!e.isP || e === player) && !FalseIndex.veiled(e)) {
                             const dx = e.x - this.x, dy = e.y - this.y;
                             if(dx * dx + dy * dy < incSq && hasLineOfSight(m, this.x, this.y, e.x, e.y)) {
                                 e.takeDamage(incDmg, m, source, true);
@@ -38797,6 +38797,7 @@ const FalseIndex = {
         e.frozen = 0; e.flinchTimer = 0; e.ft = 0; e.vx = e.vy = 0; e.kbVx = e.kbVy = 0;
         e._deathMarkT = e._huntMarkT = e._petMarkT = e._petVulnT = 0;
         if (e.elementalStatuses?.length) e.elementalStatuses.length = 0;
+        e.poisonStacks = e.poisonTimer = 0;
     },
     split(b) {
         const s = b._index, n = s.slots.length;
@@ -38855,6 +38856,8 @@ const FalseIndex = {
         e._hit = true;
         return true;
     },
+    // Figuras do índice: o que escolhe alvo sozinho (raio, poça, aliado, explosão) passa por elas.
+    veiled(e) { return !!(e._echo || e._index?.stage); },
     _damage(b, mult) {
         return CONFIG.BOSS_ABILITY_PROJECTILE_DAMAGE * mult * DifficultySystem.getBossDamageMult(b.phase);
     },
@@ -38922,6 +38925,8 @@ const FalseIndex = {
             s.stage = 3; s.t = 0;
             s.left = (b.phase || 1) >= 3 ? 150 : 170;
             for (const f of s.figs) f.e._hit = false;
+            // Onda atrasada de um golpe dado durante a troca não escolhe por você.
+            if (p._pulses) p._pulses.length = 0;
             _fxWarnSfx(s.x, s.y);
             return;
         }
@@ -42737,7 +42742,7 @@ window.AllySpecter = {
             : (typeof entities !== 'undefined' ? entities : []);
         for (let i = 0; i < list.length; i++) {
             const e = list[i];
-            if (!e || !e.alive || !e.isEnemy || e.isBarrier) continue;
+            if (!e || !e.alive || !e.isEnemy || e.isBarrier || FalseIndex.veiled(e)) continue;
             const dSq = (e.x - this.x) * (e.x - this.x) + (e.y - this.y) * (e.y - this.y);
             if (dSq < minDSq && (typeof hasLineOfSight !== 'function' || hasLineOfSight(m, this.x, this.y, e.x, e.y))) {
                 minDSq = dSq;
@@ -44332,7 +44337,7 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
             spawnParticles(pl.x, pl.y, '#66cc33', 3, 2);
             for(let j = 0; j < entities.length; j++) {
                 const e = entities[j];
-                if(e !== this && e.alive && typeof Enemy !== 'undefined' && (e instanceof Enemy || e.isEnemy)) {
+                if(e !== this && e.alive && !FalseIndex.veiled(e) && typeof Enemy !== 'undefined' && (e instanceof Enemy || e.isEnemy)) {
                     const dx = e.x - pl.x, dy = e.y - pl.y;
                     const dSq = dx * dx + dy * dy;
                     if(dSq < rSq && hasLineOfSight(map, pl.x, pl.y, e.x, e.y)) {
@@ -48383,7 +48388,7 @@ const RelicSystem = {
         const explosaoSq = 10000;
         for(let i = 0; i < entities.length; i++) {
             const e = entities[i];
-            if (e !== enemy && e !== player && e.alive) {
+            if (e !== enemy && e !== player && e.alive && !FalseIndex.veiled(e)) {
                 const edx = e.x - enemy.x, edy = e.y - enemy.y;
                 if(edx*edx + edy*edy < explosaoSq) {
                     e.takeDamage(dmg, map, player, true);

@@ -2446,6 +2446,16 @@ ate(3);
 for (let i=0;i<12;i++) passo();
 falsa.takeDamage(50, arena, player, false, true); falsa.takeDamage(50, arena, null);
 if (falsa._hit) falhas.push('dano contínuo ou alheio escolheu');
+// Raio e poça de veneno escolhem o alvo sozinhos: não podem escolher a figura.
+const mapa = map, relogio = gameTime, p0 = {x:player.x, y:player.y};
+map = arena;
+weather = {type:'storm'}; weatherTimer = 100; gameTime = 0;
+player.x = falsa.x; player.y = falsa.y;
+_updateWeather();
+player._venomPools = [{x:falsa.x, y:falsa.y, t:CONFIG.VENOM_POOL_TICK + 1}];
+player._tickVenom();
+if (b._index.figs.some(f=>f.e._hit) || b.hp !== vida || b.poisonStacks) falhas.push('raio ou poça escolheu');
+map = mapa; gameTime = relogio; weather = null; player._venomPools = []; Object.assign(player, p0);
 const resto = b._index.left;
 falsa.takeDamage(50, arena, player); passo();
 if (falsa.alive || resto - b._index.left !== 29 || b._index.figs.length !== 2 || !bullets.length) falhas.push('cópia golpeada');
