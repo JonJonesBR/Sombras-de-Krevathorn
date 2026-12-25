@@ -58,8 +58,6 @@ button, input, select, textarea { font-family: var(--font-body); }
 #ui-layer > * { pointer-events: auto; }
 #top-bar {position: absolute;top: max(8px, env(safe-area-inset-top, 8px));left: max(8px, env(safe-area-inset-left, 8px));right: max(8px, env(safe-area-inset-right, 8px));display: flex;align-items: flex-start;justify-content: space-between;gap: 6px;z-index: 120;pointer-events: none}
 #top-bar > * { pointer-events: auto; }
-#top-bar .top-right-chips {margin-right: calc(max(88px, min(128px, 22vw)) + 12px);flex-shrink: 0}
-body.mm-hidden #top-bar .top-right-chips { margin-right: 0; }
 #hud-left {flex: 1;min-width: 0;max-width: 160px}
 .hp-container {width: 100%;height: 18px;background: rgba(0, 0, 0, 0.75);border-radius: 9px;overflow: hidden;border: 1.5px solid rgba(255, 255, 255, 0.15);box-shadow: 0 0 10px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);position: relative}
 #health-bar {height: 100%;width: 100%;background: linear-gradient(90deg, #c0392b, #e74c3c, #ff6b6b);border-radius: 8px;transition: width 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);box-shadow: 0 0 12px rgba(230, 57, 70, 0.4)}
@@ -378,7 +376,6 @@ body.font-large .abyss-records-table thead th { font-size: 0.8em; }
 .hidden { display: none !important; }
 #boss-hp-bar {position: relative}
 #boss-hp-bar::after {content: '';position: absolute;inset: 0;background: linear-gradient(180deg, rgba(255,255,255,0.2) 0%, transparent 50%);border-radius: 4px;pointer-events: none}
-#combo-display {transition: opacity 0.3s ease, transform 0.3s ease}
 #pause-overlay {transition: opacity 0.3s ease}
 #pause-overlay.hidden {opacity: 0;pointer-events: none}
 body.pause-open #floor-intro,body.pause-open #whisper-overlay { display: none !important; }
@@ -486,7 +483,6 @@ body.mm-hidden #top-bar { right: max(8px, env(safe-area-inset-right, 8px)); }
 .pet-pill-cd { font-size: 8.5px !important; }
 .pet-pill-bond { font-size: 7.5px !important; }
 .pet-mount-btn { min-width: 26px !important; min-height: 28px !important; padding: 1px 4px !important; font-size: 10px !important; border-radius: 8px !important; }
-#top-bar .top-right-chips { margin-right: 0; flex-wrap: wrap; max-width: 100%; gap: 3px !important; }
 #difficulty-badge, #level-badge { padding: 1px 6px !important; font-size: 9.5px !important; line-height: 1.25 !important; }
 #minimap-container { top: max(6px, env(safe-area-inset-top, 6px)) !important; width: 82px !important; height: 82px !important; min-width: 76px !important; min-height: 76px !important; }
 #boss-hp-container { top: max(var(--hud-clear, 0px), calc(max(8px, env(safe-area-inset-top, 8px)) + 96px)) !important; }
@@ -494,7 +490,6 @@ body.mm-hidden #top-bar { right: max(8px, env(safe-area-inset-right, 8px)); }
 #achievement-toast { top: var(--toast-top, var(--hud-clear)) !important; }
 .toast-stack { top: var(--toast-top, calc(var(--hud-clear) + 46px)) !important; }
 #status-chips {top: var(--hud-left-stack, 94px) !important;bottom: auto !important;left: max(8px, env(safe-area-inset-left, 8px)) !important;right: auto !important;align-items: flex-start !important}
-#combo-display {top: var(--hud-clear) !important;bottom: auto !important;right: max(10px, env(safe-area-inset-right, 10px)) !important}
 #quest-panel {top: max(calc(env(safe-area-inset-top, 8px) + 128px), calc(var(--hud-clear) + 46px)) !important}}
 #ro-icon { flex: none; }
 @media (max-width: 600px) {#run-objective > div:first-child { gap: 0 4px !important; padding: 2px 8px !important; flex-wrap: wrap; line-height: 1.2; }
@@ -707,8 +702,6 @@ body.pause-open #boss-echo-ribbon{display:none !important}
 @keyframes bossJolt { 0%, 100% { transform: translateX(-50%) scale(var(--hud-scale, 1)); } 35% { transform: translateX(calc(-50% + 3px)) scale(var(--hud-scale, 1)); } 70% { transform: translateX(calc(-50% - 2px)) scale(var(--hud-scale, 1)); } }
 #boss-hp-container.boss-jolt { animation: bossJolt 0.16s ease-out; }
 #boss-hp-container.boss-enraged .boss-hp-track { border-color: rgba(255,140,60,0.85); box-shadow: 0 0 12px rgba(255,60,40,0.45); }
-#combo-timer-track { width: 56px; height: 3px; margin: 3px 0 0 auto; background: rgba(0,0,0,0.65); border-radius: 2px; overflow: hidden; border: 1px solid rgba(255,204,0,0.28); }
-#combo-timer-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #ff8800, #ffee66); transform-origin: right center; }
 @keyframes cardPop { from { opacity: 0; transform: translateY(10px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
 .card-pop { animation: cardPop 0.24s cubic-bezier(0.22,1,0.36,1) both; animation-delay: calc(var(--ci, 0) * 42ms); }
 .card-syn { border-color: rgba(255,216,107,0.75) !important; box-shadow: 0 0 14px rgba(192,132,252,0.28), inset 0 0 12px rgba(255,216,107,0.1); }
@@ -885,14 +878,79 @@ body.reduce-motion .glass-panel::before,body.reduce-motion .glass-panel::after,b
 #echo-card-overlay .ec-box{border:3px solid transparent!important;border-radius:12px!important;background:radial-gradient(120% 55% at 50% 0%,rgba(120,64,200,.22),transparent 62%),linear-gradient(180deg,#2d2438,#120d1e) padding-box,var(--k-frame) border-box!important;box-shadow:inset 0 0 0 2px rgba(0,0,0,.65),0 12px 36px rgba(0,0,0,.75)!important}
 .toast-stack > div{border:2px solid transparent!important;border-radius:9px!important;background:linear-gradient(180deg,rgba(42,34,50,.94),rgba(14,10,22,.96)) padding-box,var(--k-frame) border-box!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.6),0 3px 0 rgba(0,0,0,.45)!important}
 #hud-left { transform: scale(var(--hud-scale, 1)); transform-origin: top left; }
-#top-bar .top-right-chips { transform: scale(var(--hud-scale, 1)); transform-origin: top right; }
 #minimap-container { transform: scale(var(--hud-scale, 1)); transform-origin: top right; }
 #minimap-container:active { transform: scale(calc(var(--hud-scale, 1) * 0.92)); }
 #actions-right { transform: scale(var(--hud-scale, 1)); transform-origin: bottom right; }
 body.controls-left #actions-right { transform-origin: bottom left; }
 #bottom-controls { transform: scale(var(--hud-scale, 1)); transform-origin: bottom center; }
 #boss-hp-container { transform: translateX(-50%) scale(var(--hud-scale, 1)); transform-origin: top center; }
-#combo-display { transform: scale(var(--hud-scale, 1)); transform-origin: top right; }
+#floor-intro { top:var(--toast-top,var(--hud-clear)); }
+#floor-intro .fi-card { padding:6px 14px; }
+#fi-sub { display:none; }
+#fi-theme { font-size:.88rem; margin-top:1px; }
+.toast-stack > div { padding:6px 12px !important; }
+body.pause-open .toast-stack > :not(.toast-error) { visibility:hidden; }
+#boss-echo-ribbon { top:var(--toast-top,var(--hud-clear)); bottom:auto; }
+@media (orientation:landscape) and (min-width:650px) {
+    body #boss-hp-container { top:max(6px,env(safe-area-inset-top,6px)) !important; left:58% !important; width:min(300px,calc(100vw - 430px)) !important; }
+}
+/* HUD de jogo. A pausa guarda a dificuldade, o XP exato e o relógio da História. */
+#pause-details { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; align-items:center; color:#eadfff; font-size:calc(12px * var(--font-scale,1)); }
+#pause-overlay > .glass-panel { overflow-y:auto; }
+#hud-left {
+    display:grid; grid-template-columns:minmax(0,1fr) auto auto; column-gap:4px;
+    width:100%; max-width:min(226px,calc(100% / var(--hud-scale,1))) !important;
+    padding:3px 5px !important; border-width:1px !important;
+}
+#top-bar .hp-container { grid-area:1/1; height:16px !important; }
+#level-badge { grid-area:1/2; align-self:center; font-size:11px !important; padding:0 !important; border:none !important; background:none !important; box-shadow:none !important; }
+#potion-chip { grid-area:1/3/4/4; min-height:0 !important; margin:0 !important; position:relative; }
+#potion-chip::before { content:""; position:absolute; inset:50% 0 auto; height:44px; transform:translateY(-50%); }
+#heat-container, #heat-overheated, #surge-container { grid-column:1/3; }
+#heat-container { height:5px; margin-top:2px; }
+#dungeon-progress { grid-column:1/-1; margin:2px 0 0 !important; padding:0 2px !important; background:none !important; border:none !important; box-shadow:none !important; }
+#dungeon-progress.story > :is(:nth-child(4),#dp-time) { display:none; }
+#dp-kills { white-space:normal !important; }
+#combo-display { min-width:0; margin-left:3px; }
+#hud-left { container-type:inline-size; }
+@container (max-width:209px) { #dungeon-progress #combo-display { display:none; } }
+@media (max-height:500px) { #dungeon-progress span { font-size:10px !important; } }
+#status-chips { flex-flow:row wrap !important; max-width:min(224px,62vw) !important; pointer-events:none !important; }
+#status-chips > div { position:relative; gap:2px !important; padding:2px 4px 5px !important; }
+#status-chips > div > div { position:absolute; bottom:1px; left:2px; width:calc(100% - 4px) !important; }
+#bottom-controls > div:nth-child(2) { background:none !important; border:none !important; box-shadow:none !important; padding:0 !important; }
+body.hud-fighting :is(#bottom-controls,#bag-btn-bar) .util-label { display:none; }
+body.hud-fighting #bottom-controls button:not(:active) {
+    border:1px solid #c5b0de55 !important; background:#110d1db3 !important; box-shadow:none !important;
+}
+body.hud-fighting #bottom-controls button:not(#pause-btn-bar):not(:active) { opacity:.78; }
+@media (max-width:600px), (max-height:500px) {
+    #minimap-container { width:66px !important; height:66px !important; min-width:0 !important; min-height:0 !important; padding:2px !important; border-width:2px !important; }
+    #boss-hp-container { top:var(--hud-clear) !important; }
+    #boss-name { letter-spacing:.02em !important; white-space:normal !important; text-wrap:balance; }
+    #boss-hp-container { width:min(280px,74vw) !important; }
+    #boss-hp-text, .toast-stack > div { text-wrap:balance; }
+    #bottom-controls {
+        width:calc((100% - 16px) / max(1, var(--hud-scale,1))); margin:auto;
+        --util-btn:min(calc(44px * var(--ui-btn-scale,1)),calc((100vw / max(1, var(--hud-scale,1)) - 100px) / 6));
+    }
+    #bottom-controls .util-btn { min-width:0; }
+    #bottom-controls > div:nth-child(2) { gap:2px !important; }
+    #currency-display > div { padding:4px !important; }
+    #pause-btn-bar { margin:0; }
+}
+@media (orientation:portrait) and (max-height:740px) {
+    #actions-right { gap:6px; }
+    #art-btn { position:static; order:-1; }
+}
+@media (max-width:359px) {
+    #bottom-controls { gap:2px !important; }
+}
+@media (max-height:500px) {
+    #bottom-controls { --util-btn:min(calc(36px * var(--ui-btn-scale,1)),calc((100vw / max(1, var(--hud-scale,1)) - 100px) / 6)); }
+    #hud-left { max-width:min(224px,38vw) !important; }
+    #pause-overlay > .glass-panel { padding:12px !important; }
+}
 /* Criação de personagem */
 #hero-forge {
     margin:auto; width:min(94vw,432px); max-width:none; max-height:94vh; max-height:94dvh;
@@ -1330,6 +1388,7 @@ body.controls-left #actions-right { transform-origin: bottom left; }
         <!-- TOP BAR: Compact HUD -->
         <div id="top-bar" class="hidden">
             <div id="hud-left">
+                <div id="level-badge" class="lv-text">N1</div>
                 <div class="hp-container">
                     <div id="health-trail"></div>
                     <div id="health-bar"></div>
@@ -1359,11 +1418,8 @@ body.controls-left #actions-right { transform-origin: bottom left; }
                     <span id="dp-kills" style="font-size:max(11px,calc(11px * var(--font-scale,1)));color:rgba(255,255,255,0.7);font-weight:600;white-space:nowrap;">0/20</span>
                     <span style="font-size:max(11px,calc(11px * var(--font-scale,1)));color:rgba(255,255,255,0.55);">|</span>
                     <span id="dp-time" style="font-size:max(11px,calc(11px * var(--font-scale,1)));color:rgba(255,255,255,0.7);font-weight:600;white-space:nowrap;">0:00</span>
+                    <span id="combo-display" class="hidden" style="color:#ffcf69;font-weight:900;font-size:11px;"></span>
                 </div>
-            </div>
-            <div class="top-right-chips" style="display:flex;gap:4px;align-items:center;">
-                <span id="difficulty-badge" class="lv-text" style="font-size:max(11px,calc(11px * var(--font-scale,1)));padding:2px 8px;background:rgba(224,182,255,0.08);border-radius:999px;border:1px solid rgba(224,182,255,0.25);display:inline-flex;align-items:center;gap:3px;"><svg class="icon-inline" width="11" height="11"><use href="#ic-swords"/></svg>Normal</span>
-                <div id="level-badge" class="lv-text" style="font-size:max(11px,calc(11px * var(--font-scale,1)));padding:2px 10px;background:rgba(224,182,255,0.1);border-radius:999px;border:1px solid rgba(224,182,255,0.15);white-space:nowrap;">N1</div>
             </div>
         </div>
 
@@ -1480,14 +1536,7 @@ body.controls-left #actions-right { transform-origin: bottom left; }
             <div id="quest-list" style="display:flex;flex-direction:column;gap:8px;font-size:max(11px,calc(11px * var(--font-scale,1)));color:#e5d9f5;"></div>
         </div>
 
-        <!-- COMBO COUNTER (left of action buttons) -->
-        <div id="combo-display" class="hidden" style="position:absolute;right:80px;bottom:calc(env(safe-area-inset-bottom,20px) + 80px);z-index:115;text-align:right;pointer-events:auto;">
-            <div id="combo-count" style="font-size:28px;font-weight:900;color:#ffcc00;text-shadow:0 0 15px rgba(255,204,0,0.5);transition:transform 0.15s cubic-bezier(0.175,0.885,0.32,1.275),opacity 0.3s;line-height:1;">0x</div>
-            <div id="combo-label" style="font-size:max(11px,calc(11px * var(--font-scale,1)));font-weight:700;letter-spacing:0.15em;text-transform:uppercase;color:rgba(255,204,0,0.75);">COMBO</div>
-            <div id="combo-timer-track"><div id="combo-timer-fill"></div></div>
-        </div>
-
-        <!-- ACTIVE STATUS CHIPS (below combo) -->
+        <!-- ACTIVE STATUS CHIPS -->
         <div id="status-chips" style="position:absolute;right:80px;bottom:calc(env(safe-area-inset-bottom,20px) + 118px);z-index:115;display:flex;flex-direction:column;align-items:flex-end;gap:3px;pointer-events:auto;max-width:calc(100vw - 16px);"></div>
 
         <!-- XP BAR -->
@@ -1524,6 +1573,11 @@ body.controls-left #actions-right { transform-origin: bottom left; }
         <div id="pause-overlay" class="hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title" style="position:absolute;inset:0;z-index:300;background:rgba(6,2,12,0.85);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:auto;padding:24px;">
             <div class="glass-panel" style="width:100%;max-width:20rem;padding:32px;display:flex;flex-direction:column;align-items:center;gap:6px;">
                 <div id="pause-title" data-i18n="pause.title" style="font-size:1.6rem;font-weight:900;color:#e0b6ff;text-shadow:0 0 20px rgba(224,182,255,0.5),0 0 40px rgba(224,182,255,0.2);">PAUSADO</div>
+                <div id="pause-details">
+                    <span id="difficulty-badge" class="lv-text" style="font-size:max(11px,calc(11px * var(--font-scale,1)));padding:2px 8px;background:rgba(224,182,255,0.08);border-radius:999px;border:1px solid rgba(224,182,255,0.25);display:inline-flex;align-items:center;gap:3px;"><svg class="icon-inline" width="11" height="11"><use href="#ic-swords"/></svg>Normal</span>
+                    <span id="pause-xp"></span>
+                    <span id="pause-time"></span>
+                </div>
                 <div data-i18n="pause.hint" style="font-size:0.75rem;color:rgba(255,255,255,0.65);text-transform:uppercase;letter-spacing:0.15em;margin-bottom:22px;">Toque em Continuar</div>
                 <div style="display:flex;flex-direction:column;gap:10px;width:100%;">
                     <button id="pause-resume" data-i18n="pause.resume" style="width:100%;padding:16px 0;border-radius:12px;color:#fff;font-weight:700;font-size:14px;text-transform:uppercase;letter-spacing:0.05em;background:linear-gradient(135deg,#008836,#3ce36a);border:1px solid rgba(60,227,106,0.3);box-shadow:0 4px 20px rgba(0,136,54,0.3);transition:all 0.3s;text-shadow:0 1px 4px rgba(0,0,0,0.4);cursor:pointer;touch-action:manipulation;">Continuar</button>
@@ -2444,15 +2498,10 @@ function _setAutoPerf(on) {
     // Discreet auto-perf notice: a single honest ON banner per session at most.
     // Repeated mid-run center banners are noise, so OFF toggles never log and
     // a player-locked quality preset (userSetQuality) stays fully silent.
-    if (on && !_perfNotifiedOnce && typeof addLog === 'function' && gameState === 'PLAYING' && (!window.GameSettings || !GameSettings.userSetQuality)) {
+    if (on && !_perfNotifiedOnce && typeof showToast === 'function' && gameState === 'PLAYING' && (!window.GameSettings || !GameSettings.userSetQuality)) {
         _perfNotifiedOnce = true;
-        addLog(window.I18n ? I18n.t('log.autoPerfOn') : ' Modo automático de desempenho ativado (efeitos desligados)');
-        // The notice must never linger over gameplay: fade it out after 3.5s.
-        const _perfLogEl = document.getElementById('logs');
-        if (_perfLogEl) {
-            setTimeout(() => { if (_perfLogEl && _perfLogEl.classList) _perfLogEl.classList.add('fade-out'); }, 3500);
-            setTimeout(() => { if (_perfLogEl && _perfLogEl.classList) _perfLogEl.classList.remove('fade-out'); }, 6500);
-        }
+        showToast(_L('log.autoPerfOn'), 'info', 2400, { low: true });
+
     }
 }
 
@@ -2613,12 +2662,12 @@ function _refreshHudLayout() {
         const mm = document.getElementById('minimap-container');
         const boss = document.getElementById('boss-hp-container');
         const act = document.getElementById('actions-right');
-        const tbR = vis(tb) ? tb.getBoundingClientRect() : null;
+        const tbR = vis(tb) ? document.getElementById('hud-left').getBoundingClientRect() : null;
         const tbB = tbR ? tbR.bottom : 0;
         const mmVisible = mm && getComputedStyle(mm).display !== 'none' && !document.body.classList.contains('mm-hidden');
         const mmR = mmVisible ? mm.getBoundingClientRect() : null;
         const mmB = mmR ? mmR.bottom : 0;
-        const hasEquip = !!(window.player && player.equipment && CONFIG.EQUIPMENT_SLOTS.some(s => player.equipment[s]));
+        const hasEquip = !_hudFighting() && !!(window.player && player.equipment && CONFIG.EQUIPMENT_SLOTS.some(s => player.equipment[s]));
         // Buffs só contam quando estão no alto (celular); no desktop ficam embaixo à direita
         const sc = document.getElementById('status-chips');
         const scR = sc && sc.childElementCount ? sc.getBoundingClientRect() : null;
@@ -2627,9 +2676,9 @@ function _refreshHudLayout() {
             ? Math.max(scR.bottom, stackTop + scR.height) : 0;
         _hudLayout.topBarBottom = tbB;
         const gapAvailable = tbR && width > height;
-        _hudLayout.gapLeft = gapAvailable ? document.getElementById('hud-left').getBoundingClientRect().right : cw;
+        _hudLayout.gapLeft = gapAvailable ? tbR.right : cw;
         _hudLayout.gapRight = mmR ? mmR.left : cw;
-        _hudLayout.gapTop = gapAvailable ? (tb.querySelector('.top-right-chips')?.getBoundingClientRect().bottom || 0) : 0;
+        _hudLayout.gapTop = gapAvailable ? tbR.top : 0;
         _hudLayout.clearTop = Math.max(tbB + (hasEquip ? 30 : 0), mmB, scB) + 8;
         const actR = vis(act) ? act.getBoundingClientRect() : null;
         _hudLayout.actionsTop = actR ? actR.top : 0;
@@ -13866,6 +13915,10 @@ let _logCur = null; // { msg, at }: mensagem visível e quando apareceu (perform
 function _logInCombat() {
     return gameState === 'PLAYING' && !_anyPanelOpen() && typeof player !== 'undefined' && !!player && (player.combatTimer || 0) < 240;
 }
+// A HUD continua compacta durante a pausa e volta ao normal após o último golpe.
+function _hudFighting() {
+    return gameState === 'PLAYING' && !!player && (bossActive || player.combatTimer < 240);
+}
 // Chefe vivo (flag bossActive ou entidade com isBoss e alive)
 function _bossAlive() {
     return (typeof bossActive !== 'undefined' && bossActive) ||
@@ -13881,17 +13934,12 @@ function _logHide() {
 function addLog(msg, important) {
     const logs = document.getElementById('logs');
     if (!logs) return;
-    // Boss fights have their own banners and telegraphs — keep the center log
-    // completely clear while a boss is alive or bossActive is set: the boss
-    // communicates exclusively through its own HUD/banners, and routine world
-    // chatter (objectives, travelers, NPCs, quests, floors, coins, xp, levels,
-    // damage) would only bury them. Detects both the bossActive flag and a
-    // living boss entity so the suppression holds even if the flag desyncs.
-    const _bossNow = (typeof bossActive !== 'undefined' && bossActive) ||
-                     (typeof entities !== 'undefined' && entities.some(function(e){ return e && e.isBoss && e.alive; }));
-    if (_bossNow && gameState === 'PLAYING') return;
-    // Comum em combate: descartada (sem fila)
-    if (!important && _logInCombat()) return;
+    if (gameState === 'PLAYING' && !_anyPanelOpen()) {
+        if (_bossAlive()) return;
+        if (!important && (_logInCombat() || ToastSystem._current || ToastSystem._queue.length)) return;
+        ToastSystem.show(msg, 'info', CONFIG.UI_LOG_FADE_TIME, { low: !important });
+        return;
+    }
     // Igual à visível: só renova o tempo, sem reanimar
     if (_logCur && _logCur.msg === msg) {
         clearTimeout(_logTimeout);
@@ -14070,6 +14118,7 @@ function _cancelContinue() {
     if (el) el.classList.add('hidden');
     // Trigger normal game over
     gameState = 'GAME_OVER';
+    ToastSystem.endRun();
     if (window._releaseWakeLock) window._releaseWakeLock();
     uiG.classList.remove('hidden'); uiG.classList.add('fade-in');
     _lockEndScreenButtons(['go-newrun-btn', 'restart-btn']);
@@ -14415,6 +14464,7 @@ function _triggerWinReal() {
     if (window.AbyssVeil) { try { if (typeof addLog === 'function') addLog(AbyssVeil._T(ABYSS_VEIL_LINES.ret.win)); } catch (e) {}
         if (window._currentDailyChallenge) AbyssVeil.dailyResult(true); }
     gameState = 'WIN';
+    ToastSystem.endRun();
     if (window._releaseWakeLock) window._releaseWakeLock();
     _recordRunEnd();
     Statistics.save();
@@ -15717,8 +15767,7 @@ const AbyssVeil = {
                 if (typeof Statistics.save === 'function') Statistics.save();
             }
             const line = ABYSS_VEIL_LINES.milestones[depth];
-            try { if (typeof showToast === 'function') showToast(this._T(line), 'info', 4200); } catch (e) {}
-            try { if (typeof addLog === 'function') addLog(this._T(line)); } catch (e) {}
+            try { if (typeof showToast === 'function') showToast(this._T(line), 'info', 4200, { low: true }); } catch (e) {}
         }
     },
     deathLine() {
@@ -16481,6 +16530,7 @@ function _handlePlayerDeath() {
             _recordDeath(true);
             if (typeof ScreenEffects !== 'undefined' && ScreenEffects.onPlayerDeath) ScreenEffects.onPlayerDeath();
             gameState = 'CONTINUE';
+            ToastSystem.syncPlay();
             if ((typeof floorBossDefeated !== 'undefined' && floorBossDefeated) || (typeof _bossDeathPending !== 'undefined' && _bossDeathPending)) {
                 if (typeof SaveSystem !== 'undefined') Debug.safe(() => SaveSystem.markFloorBossDefeated(), 'saveBossDefeatOnContinue');
             }
@@ -16488,7 +16538,9 @@ function _handlePlayerDeath() {
             _showContinueScreen();
         } else {
             if (typeof ScreenEffects !== 'undefined' && ScreenEffects.onPlayerDeath) ScreenEffects.onPlayerDeath();
-            gameState = 'GAME_OVER'; if (window._releaseWakeLock) window._releaseWakeLock(); uiG.classList.remove('hidden'); uiG.classList.add('fade-in');
+            gameState = 'GAME_OVER';
+            ToastSystem.endRun();
+            if (window._releaseWakeLock) window._releaseWakeLock(); uiG.classList.remove('hidden'); uiG.classList.add('fade-in');
             _lockEndScreenButtons(['go-newrun-btn', 'restart-btn']);
             _recordDeath(false);
             _recordRunEnd();
@@ -16667,9 +16719,8 @@ function _updateEntitySimulation() {
                 const _tierGold = [1, 1.15, 1.30, 1.50][player._comboTier || 0];
                 const _petGoldM = (typeof PetSystem !== 'undefined' && PetSystem.getGoldMult) ? PetSystem.getGoldMult() : 1;
                 const gained = p.noMult ? p.value : Math.round(p.value * _tierGold * _petGoldM * (player.goldRushTimer > 0 ? 2 : 1) * (player.greedBonus ? 1.15 : 1) * (player.goldMult || 1) * ((window._dailyMods && window._dailyMods.goldMult) || 1) * (typeof RunMutators !== 'undefined' ? RunMutators.goldMult() : 1));
-                player.currency += gained; if (!p.noMult) Statistics.data.totalCurrencyEarned += gained; DamageNumbers.add(player.x, player.y, `+${gained} `, 'normal');
+                player.currency += gained; if (!p.noMult) Statistics.data.totalCurrencyEarned += gained;
                 if (window.RunObjectiveSystem && !p.noMult) RunObjectiveSystem.onGold(gained);
-                if (player.goldRushTimer > 0 && !p.noMult) DamageNumbers.add(player.x, player.y, window.I18n ? I18n.t('hud.x2') : 'x2!', 'crit');
             } else {
                 SND.playPickup();
                 ScreenEffects.onBuff(p.type, p.mutationType);
@@ -16677,7 +16728,6 @@ function _updateEntitySimulation() {
                     const healVal = (typeof prestigeLevel !== 'undefined' && prestigeLevel >= 2) ? Math.ceil(p.value * 0.5) : p.value;
                     if (!(window._dailyMods && window._dailyMods.healOnlyFromKills)) {
                         player.hp = Math.min(player.maxHp, player.hp + healVal);
-                        DamageNumbers.add(player.x, player.y, `+${healVal}`, 'heal');
                     }
                 }
                 else if (p.type === 'xp') { player.gainXP(p.value); }
@@ -16725,8 +16775,7 @@ function _updateEntitySimulation() {
             SND.playPickup();
             if (got.equipped) {
                 const msg = WeaponSystem.displayName(wp.weapon) || 'Arma';
-                DamageNumbers.add(player.x, player.y, msg, 'normal');
-                if (typeof addLog !== 'undefined') addLog((window.I18n ? I18n.t('log.newWeapon') : 'Nova arma: ') + msg);
+                showToast(_L('log.newWeapon', 'Nova arma: ') + msg, 'info', 2200, { low: true });
             }
         }
     }
@@ -16746,14 +16795,8 @@ function _updateEntitySimulation() {
             }
             ep.alive = false;
             SND.playPickup();
-            if (!got.autoSold) {
-                const msg = ep.equip.name || 'Equipamento';
-                DamageNumbers.add(player.x, player.y, msg, 'normal');
-            }
             if (got.equipped) {
-                const msg = ep.equip.name || 'Equipamento';
                 if (SND.playEquip) SND.playEquip();
-                if (typeof addLog !== 'undefined') addLog((window.I18n ? I18n.t('log.newEquipment') : 'Novo equipamento: ') + msg);
                 // The pickup used to swap the piece in with no information at
                 // all, so a downgrade cost HP and speed silently. Show the stats
                 // and the delta against what was worn.
@@ -17649,19 +17692,6 @@ const BOSS_PORTRAIT_FILES = {
     thorn_king: 'art/boss-thorn_king.webp',
     final_guardian: 'cutscenes/boss-guardian.webp'
 };
-const _bossPortraitCache = {};
-function _getBossPortrait(key) {
-    if (!key || !BOSS_PORTRAIT_FILES[key]) return null;
-    let im = _bossPortraitCache[key];
-    if (!im) {
-        im = new Image();
-        im._failed = false;
-        im.onerror = () => { im._failed = true; };
-        im.src = BOSS_PORTRAIT_FILES[key];
-        _bossPortraitCache[key] = im;
-    }
-    return (!im._failed && im.complete && im.naturalWidth > 0) ? im : null;
-}
 // Desenha imagem em modo cover (mantém proporção natural sem achatar ilustrações 4:3/widescreen)
 function _drawCoverImg(ctx2, img, dx, dy, dw, dh, focalY) {
     const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
@@ -17673,16 +17703,13 @@ function _drawCoverImg(ctx2, img, dx, dy, dw, dh, focalY) {
     ctx2.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
 }
 
-// Chefe do andar: marca a luta, cria o Boss, anuncia no log e no banner. Usada pelo sorteio normal
+// Chefe do andar: marca a luta, cria o Boss e apresenta a fala na barra de vida. Usada pelo sorteio normal
 // e pela aparição imediata (meta de abates atingida sem chefe), para não duplicar o bloco.
 function _spawnFloorBoss(eSpawn) {
     // bossActive só liga depois do push: exceção antes disso não vira "chefe abatido" sem chefe.
-    // Os logs de introdução também esperam o push, pois addLog ignora logs enquanto bossActive está ligado.
     const boss = new Boss(eSpawn.x, eSpawn.y);
     const BOSS_ARCHETYPES = ['brutamontes', 'arcano', 'convocador'];
-    const _introLogs = [];
     if (gameMode === 'dungeon' || gameMode === 'abyss') {
-        const depth = Math.max(1, 10 - (dungeonLevel - 1));
         const floorIdx = (typeof BiomeSystem !== 'undefined' && BiomeSystem.getBossBlueprintIndex)
             ? BiomeSystem.getBossBlueprintIndex(dungeonLevel, gameMode)
             : Math.min(dungeonLevel - 1, BOSS_BLUEPRINTS.length - 1);
@@ -17709,35 +17736,25 @@ function _spawnFloorBoss(eSpawn) {
             boss._indexNext = true;
         }
         if (gameMode === 'abyss' && typeof boss._applyAbyssEvolution === 'function') boss._applyAbyssEvolution(dungeonLevel);
-        const _preBossLines = typeof BOSS_PRE_COMBAT_LINES !== 'undefined' ? BOSS_PRE_COMBAT_LINES : [];
-        if (_preBossLines.length > 0) _introLogs.push([window.I18n ? I18n.t(_preBossLines[Math.floor(Math.random() * _preBossLines.length)]) : _preBossLines[Math.floor(Math.random() * _preBossLines.length)]]);
-        _introLogs.push([gameMode === 'abyss'
-            ? (window.I18n ? I18n.t('log.guardianAbyssPre') : 'O Guardião do Abismo (Profundidade ') + dungeonLevel + (window.I18n ? I18n.t('log.guardianAbyssPost') : ') desponta entre as sombras!')
-            : (window.I18n ? I18n.t('log.guardianFloorPre') : 'O guardião do Piso B') + depth + (window.I18n ? I18n.t('log.guardianFloorPost') : ' bloqueia sua passagem!'), true]);
         // Arquétipo no Abismo (profundidade >= 11, exceto o Guardião Final): sorteio pela seed e efeito pela metade
         if (gameMode === 'abyss' && dungeonLevel >= 11 && boss._blueprint && boss._blueprint.key !== 'final_guardian') {
             const _ek = boss.enemyType; // applyArchetype troca enemyType por 'boss'; o Bestiário usa a chave do blueprint
             boss.applyArchetype(BOSS_ARCHETYPES[Math.floor(SeedSystem.random() * BOSS_ARCHETYPES.length)], 0.5);
             boss.enemyType = _ek;
-            _introLogs.push([(window.I18n ? I18n.t('log.bossApproaching') : 'CHEFE APROXIMANDO: ') + _bossNome(boss) + '!', true]);
         }
     } else {
         boss.applyArchetype(BOSS_ARCHETYPES[Math.floor(SeedSystem.random() * BOSS_ARCHETYPES.length)]);
-        _introLogs.push([(window.I18n ? I18n.t('log.bossApproaching') : 'CHEFE APROXIMANDO: ') + _bossNome(boss) + '!', true]);
     }
-    // As falas de introdução saem antes de bossActive/entities: addLog descarta logs com a luta já ativa.
-    for (const _l of _introLogs) addLog(..._l);
     entities.push(boss);
     bossActive = true;
     if (player) player._hitSinceBoss = false; // início da luta: conta dano desde aqui (conquista 'Intocável')
     SND.playBoss(); SND.startBossMusic(boss._blueprint ? boss._blueprint.key : null); shake = CONFIG.SHAKE_BOSS_SPAWN; ScreenEffects.onBossSpawn(boss); triggerCamZoom(0.06, 32);
     const _bannerKey = boss._blueprint ? boss._blueprint.key : null;
-    if (_bannerKey) _getBossPortrait(_bannerKey);
     boss.scd = Math.max(boss.scd || 0, 55); // breve respiro de apresentação do chefe
     const _introLine = boss._maestro ? _L('maestro.invite') : boss._archivist && FalseIndex.memories() === 15 ? _L('index.remember') : boss._bellShield ? _L('gate.voice') : (boss._blueprint && window.I18n) ? I18n.t('boss.' + boss._blueprint.key + '.intro') : null;
     const _showSplash = (dur) => {
         if (boss._gateDuel || boss._maestro) dur = 90;
-        _bossBanner = { name: _bossNome(boss), nameKey: null, key: _bannerKey, timer: dur || 165, maxTimer: dur || 165, line: _introLine };
+        _bossBanner = _introLine ? { key: _bannerKey, timer: dur, line: _introLine } : null;
     };
     const _playedIntro = (_bannerKey && _bannerKey !== 'final_guardian' && typeof NarrativeSystem !== 'undefined' && NarrativeSystem.triggerFloorBossIntro)
         ? NarrativeSystem.triggerFloorBossIntro(_bannerKey, boss, () => {
@@ -17987,14 +18004,14 @@ const LanternWaltz = {
     rewardText(w) {
         return _L(w.reward) + (w.bonus ? '  ·  ' + _L('waltz.win') : '');
     },
-    prompt(c, eventH, bellBottom) {
+    prompt(c, eventH) {
         const w = this.current();
         if (!w?.lamps.length || gameState !== 'PLAYING' || _anyPanelOpen() || (w.count === 3 && !w.result)) return 0;
         const k = _hudLayout.k || 1, gap = _hudLayout.gapRight - _hudLayout.gapLeft - 16;
         const wide = width > height && gap >= 220;
         const scale = Math.min(k, (wide ? gap * k : width - 12 * k) / 294);
         const x = wide ? (_hudLayout.gapLeft + _hudLayout.gapRight) * k / 2 : width / 2;
-        const y = wide ? Math.max((_hudLayout.gapTop + 8) * k, bellBottom) :
+        const y = wide ? (_hudLayout.gapTop + 8) * k :
             _hudClearTopLogical() + (eventH ? eventH + 5*k : 0);
         const h = w.lines ? 74 : 33;
         c.save();
@@ -18123,6 +18140,7 @@ const EchoBells = {
             Statistics.data.totalCurrencyEarned += this.reward;
         }
         this.chime(bell.count);
+        this.reveal('bell', bell.count);
     },
     chime(count) {
         const tone = [294, 349, 440, 587][count - 1];
@@ -18135,20 +18153,25 @@ const EchoBells = {
         if (!bell || bell.rung) return;
         _questMarker(c, bell, sx, sy, mult);
     },
+    reveal(key, page) {
+        // A fila independe da câmara. Mudar de mapa não perde a fala já encontrada.
+        ToastSystem._enqueue({ kind: 'text', type: 'info', low: true, story: true,
+            message: _L(key + '.line' + page).replace('\n', ' '), duration: 4400 });
+    },
     // Texto na resolução da interface, fora do buffer adaptativo do mundo.
     drawPrompt(c, eventH) {
-        this.wideBottom = 0;
         const bell = this.current();
         if (!bell || !player || gameState !== 'PLAYING' || _transitioning) return 0;
         const age = gameTime - bell.rungAt;
-        if (bell.rung ? age >= 330 : (player.x - bell.x) ** 2 + (player.y - bell.y) ** 2 > 175 ** 2) return 0;
+        if (bell.rung ? age >= 90 : (player.x - bell.x) ** 2 + (player.y - bell.y) ** 2 > 175 ** 2) return 0;
         if (_anyPanelOpen()) return 0;
-        return this.drawCard(c, eventH, 'bell', bell.rung, bell.count, bell.count, age);
+        return this.drawCard(c, eventH, 'bell', bell.rung, bell.count);
     },
-    drawCard(c, eventH, key, revealed, count, page, age) {
+    drawCard(c, eventH, key, revealed, count) {
         const k = _hudLayout.k || 1;
         const half = revealed ? 157 : 132;
-        const H = revealed ? 73 : 46;
+        const compact = revealed || _hudFighting();
+        const H = compact ? 28 : 46;
         // Em paisagem, aproveite o espaço entre a barra de vida e o mapa.
         // A faixa abaixo deles ficaria por cima do herói em telas baixas.
         const gap = _hudLayout.gapRight - _hudLayout.gapLeft - 16;
@@ -18162,8 +18185,6 @@ const EchoBells = {
         c.scale(scale, scale);
         // A escala do HUD já foi aplicada acima. Mantenha só a preferência de fonte.
         const fontUnit = 1 / _canvasFontBase();
-        if (wide) this.wideBottom = y + H * scale + 5 * k;
-        if (revealed && age > 300 && !GameSettings.reducedMotion) c.globalAlpha = (330 - age) / 30;
         c.fillStyle = 'rgba(13,13,33,.94)';
         c.strokeStyle = '#b89052';
         c.lineWidth = 1;
@@ -18184,16 +18205,13 @@ const EchoBells = {
             c.fillRect(-3, 14, 6, 3);
             c.fillStyle = '#8effeb';
             c.fillText(done ? _L(key + '.reward') : _L(key + '.effect'), 76, 15, 131);
-            c.fillStyle = '#fff3dc';
-            c.font = (14 * fontUnit) + 'px ' + COLORS.CANVAS_FONT;
-            const lines = _L(key + '.line' + page).split('\n');
-            c.fillText(lines[0], 0, 37, 292);
-            c.fillText(lines[1], 0, 56, 292);
         } else {
             c.fillText(_L(key + '.hint'), 0, 14, 246);
-            c.fillStyle = '#8effeb';
-            c.font = 'bold ' + (12 * fontUnit) + 'px ' + COLORS.CANVAS_FONT;
-            c.fillText(_L(key + '.goal'), 0, 32, 240);
+            if (!compact) {
+                c.fillStyle = '#8effeb';
+                c.font = 'bold ' + (12 * fontUnit) + 'px ' + COLORS.CANVAS_FONT;
+                c.fillText(_L(key + '.goal'), 0, 32, 240);
+            }
         }
         c.restore();
         return wide ? Math.max(0, y + H * scale - _hudClearTopLogical() - eventH) : H * scale + (eventH ? 5 * k : 0);
@@ -18253,6 +18271,7 @@ const BlankPage = {
             player.currency += this.reward;
             Statistics.data.totalCurrencyEarned += this.reward;
         }
+        EchoBells.reveal('pages', _storyRoom.i + 1);
         SND.play(784, 'triangle', 0.8, 0.09);
         ScreenEffects._addRing(page.x, page.y, '#8effeb', this.radius, 22, 3, 0);
     },
@@ -18264,10 +18283,10 @@ const BlankPage = {
         const page = this.current();
         if (!page || !player || gameState !== 'PLAYING' || _transitioning) return 0;
         const age = gameTime - page.readAt;
-        if (page.read ? age >= 330 : _storyRoom.cleared ||
+        if (page.read ? age >= 90 : _storyRoom.cleared ||
             (player.x - page.x) ** 2 + (player.y - page.y) ** 2 > 175 ** 2) return 0;
         if (_anyPanelOpen()) return 0;
-        return EchoBells.drawCard(c, eventH, 'pages', page.read, page.count, _storyRoom.i + 1, age);
+        return EchoBells.drawCard(c, eventH, 'pages', page.read, page.count);
     },
     // Cada abate escreve uma linha: quatro carimbos, do papel vazio à página cheia.
     book(ink) {
@@ -18428,6 +18447,7 @@ const MemoryJars = {
         this._go(v, 'done');
         v.read = true;
         v.readAt = gameTime;
+        EchoBells.reveal('vials', _storyRoom.i + 1);
         _storyRoom.memories |= 1 << _storyRoom.i;
         v.count = this.count(_storyRoom.memories);
         player.addSurge(15);
@@ -18456,9 +18476,9 @@ const MemoryJars = {
         const v = this.current();
         if (!v || !player || gameState !== 'PLAYING' || _transitioning) return 0;
         const age = gameTime - v.readAt;
-        if (v.read ? age >= 330 : (player.x - v.x) ** 2 + (player.y - v.y) ** 2 > 175 ** 2) return 0;
+        if (v.read ? age >= 90 : (player.x - v.x) ** 2 + (player.y - v.y) ** 2 > 175 ** 2) return 0;
         if (_anyPanelOpen()) return 0;
-        return EchoBells.drawCard(c, eventH, 'vials', v.read, v.count, _storyRoom.i + 1, age);
+        return EchoBells.drawCard(c, eventH, 'vials', v.read, v.count);
     },
     draw(c, cx, cy) {
         const v = this.current();
@@ -18597,7 +18617,6 @@ function _openStoryDoor() {
     if (!ep) return;
     dungeonPortal = new Portal(ep.x, ep.y, 'chamber');
     LanternWaltz.build(dungeonPortal);
-    addLog(_L('log.chamberDoorOpen', 'A passagem para a próxima câmara se abriu.'), true);
     if(!_storyRoom.boss&&!_storyRoom._ranked&&player&&player.alive){_storyRoom._ranked=true;const r=!_storyRoom.hits?'perfect':(gameTime-(_storyRoom.t0||gameTime)<=1680?'speed':null);_storyRoom.rank=r;if(r){if(r==='perfect')player.perfectChambers=(player.perfectChambers||0)+1;player.addSurge(30);for(let i=0;i<4;i++)pickups.push(new Pickup(player.x+(i-1.5)*18,player.y-16,'currency'));pickups.push(new Pickup(player.x,player.y+18,'health'));if(ScreenEffects.onChamberRank)ScreenEffects.onChamberRank(r);else DamageNumbers.add(player.x,player.y-22,_L(r==='perfect'?'hd.rp':'hd.rs'),'crit');}}
     triggerCamZoom(0.04, 24);
     if (player) spawnParticles(player.x, player.y, COLORS.CLASS_MAGE, 20, 4);
@@ -18803,7 +18822,8 @@ function _updateEnemySpawning() {
         const _deadBoss = _bossDeathPending;
         _bossDeathPending = null;
         bossActive = false; floorBossDefeated = true; SND.resumeBiomeMusic();
-        addLog(window.I18n ? I18n.t('log.bossDefeated') : 'Chefe abatido!', true); player.gainXP(CONFIG.XP_BOSS_REWARD + CONFIG.BOSS_XP_BONUS); ScreenEffects.onBossDeath();
+        _bossBanner = null;
+        player.gainXP(CONFIG.XP_BOSS_REWARD + CONFIG.BOSS_XP_BONUS); ScreenEffects.onBossDeath();
         if (typeof PetSystem !== 'undefined' && PetSystem.onBossDefeated) PetSystem.onBossDefeated();
         const _deadRef = _deadBoss || entities.find(e => e.isBoss);
         const _deadKey = _deadRef && _deadRef._blueprint ? _deadRef._blueprint.key : null;
@@ -18826,7 +18846,6 @@ function _updateEnemySpawning() {
         // Powerup raro garantido ao abater o chefe: 1 dos 4 igualmente
         // rareRandom: sorteio da v56/v59, não consome o stream principal (SeedSystem)
         { const rareTypes = ['fury', 'frenzy', 'magnet', 'aegis']; pickups.push(new Pickup(bossPos.x, bossPos.y, rareTypes[Math.floor(rareRandom() * rareTypes.length)])); }
-        addLog(window.I18n ? I18n.t('log.bossChest') : 'Bau do Chefe apareceu!');
         dungeonKills = Math.max(dungeonKills, dungeonKillTarget);
         if (player && player.alive && player.hp > 0) {
             Debug.safe(() => SaveSystem.save(), 'autosaveBossDefeat');
@@ -18845,13 +18864,7 @@ function _updateEnemySpawning() {
             : (_storyRules() && map && map.getExitSpawn ? map.getExitSpawn() : null);
         dungeonPortal = player ? new Portal(_exitPos ? _exitPos.x : player.x, _exitPos ? _exitPos.y : player.y) : null;
         if (player) triggerCamZoom(0.04, 24);
-        if (gameMode === 'dungeon') {
-            const depth = 10 - (dungeonLevel - 1);
-            if (depth > 0) addLog(window.I18n ? I18n.t('log.stairsUp') : 'As escadas para cima aparecem! Suba!', true);
-            else addLog(window.I18n ? I18n.t('log.surfaceReached') : 'SUPERFÍCIE ALCANÇADA! Vá para o portal!', true);
-        } else {
-            addLog(window.I18n ? I18n.t('log.zoneCleared') : 'Zona limpa! Portal para nova área abriu!', true);
-        }
+        // O portal aberto já aparece no progresso e nas setas de navegação.
         player && spawnParticles(player.x, player.y, COLORS.CLASS_MAGE, 20, 4);
         SND.playAchievement && SND.playAchievement(); shake = 15;
     }
@@ -19903,6 +19916,7 @@ function _drawInWorldHUD() {
             }
         }
     }
+    ToastSystem.syncPlay();
     if (_hudLayoutDirty) _pumpHudLayout();
     let eventH = 0;
     if (currentEvent) {
@@ -19912,12 +19926,17 @@ function _drawInWorldHUD() {
         currentEvent.draw(ctx, width/2, ey);
         eventH = currentEvent._lastH || 0;
     }
-    // Os avisos de texto ficam logo abaixo de tudo isso (faixa de evento incluída)
-    eventH += EchoBells.drawPrompt(ctx, eventH);
-    if (dungeonLevel === 3) eventH += RoyalOrders.prompt(ctx, eventH);
-    if (dungeonLevel === 4) eventH += BlankPage.prompt(ctx, eventH);
-    if (dungeonLevel === 5) eventH += MemoryJars.prompt(ctx, eventH);
-    if (dungeonPortal) eventH += LanternWaltz.prompt(ctx, eventH, EchoBells.wideBottom);
+    // As instruções de proximidade cedem espaço à mensagem atual. A valsa cronometrada tem prioridade.
+    const waltz = dungeonPortal?.waltz;
+    if (waltz && (waltz.left || waltz.result)) {
+        eventH += LanternWaltz.prompt(ctx, eventH);
+    } else if (!ToastSystem._current && !FloorIntro._timer && !WhisperSystem._timer && !BossEchoRibbon._timer && !ScreenEffects._stamps.length) {
+        const prompt = EchoBells.drawPrompt(ctx, eventH) ||
+            (dungeonLevel === 3 && RoyalOrders.prompt(ctx, eventH)) ||
+            (dungeonLevel === 4 && BlankPage.prompt(ctx, eventH)) ||
+            (dungeonLevel === 5 && MemoryJars.prompt(ctx, eventH));
+        eventH += prompt || (dungeonPortal ? LanternWaltz.prompt(ctx, eventH) : 0);
+    }
     // As setas são desenhadas depois das falas e da contagem regressiva.
     _hudLayout.routeHeight = eventH;
     _updateToastTop(eventH);
@@ -20031,7 +20050,7 @@ function _drawScreenSpaceHUD() {
         }
     }
     
-    EquipmentSystem.drawEquipmentHUD(ctx, player);
+    if (!_hudFighting()) EquipmentSystem.drawEquipmentHUD(ctx, player);
     drawDebugOverlay(ctx);
 }
 
@@ -20155,87 +20174,10 @@ function draw() {
         // Draw screen-space HUD (minimap, joystick, buttons)
         _drawScreenSpaceHUD();
         
-        // Boss intro / phase banner — full-width crimson-gold slash ribbon
-        if (_bossBanner && _bossBanner.timer > 0 && !_anyPanelOpen()) {
-            _bossBanner.timer = Math.max(0, _bossBanner.timer - _drawSteps);
-            const bt = _bossBanner.timer, bMax = _bossBanner.maxTimer || 90, rm = !!(window.GameSettings && GameSettings.reducedMotion);
-            const inT = Math.min(1, (bMax - bt) / 16), outT = Math.min(1, bt / 28);
-            const ba = Math.min(inT, outT);
-            const slideX = rm ? 0 : (bt > bMax - 16 ? (1 - inT) * 44 : (bt < 28 ? -(1 - outT) * 36 : 0));
-            const bLine = _bossBanner.line;
-            const hasPortraitSlot = !!(_bossBanner.key && BOSS_PORTRAIT_FILES[_bossBanner.key]);
-            const bImg = hasPortraitSlot ? _getBossPortrait(_bossBanner.key) : null;
-            const bH = bLine ? 106 : 84, by = Math.round(height * 0.44 - bH / 2);
-            ctx.save();
-            ctx.globalAlpha = ba;
-            const bg = ctx.createLinearGradient(0, by, width, by);
-            bg.addColorStop(0, 'rgba(18,4,10,0.08)');
-            bg.addColorStop(0.14, 'rgba(18,5,14,0.92)');
-            bg.addColorStop(0.86, 'rgba(28,6,18,0.92)');
-            bg.addColorStop(1, 'rgba(18,4,10,0.08)');
-            ctx.fillStyle = bg;
-            ctx.fillRect(0, by, width, bH);
-            const eg = ctx.createLinearGradient(0, 0, width, 0);
-            eg.addColorStop(0, 'rgba(255,68,68,0)'); eg.addColorStop(0.2, '#ff3344'); eg.addColorStop(0.5, '#ffd86b'); eg.addColorStop(0.8, '#ff3344'); eg.addColorStop(1, 'rgba(255,68,68,0)');
-            ctx.fillStyle = eg;
-            ctx.fillRect(0, by, width, 2);
-            ctx.fillRect(0, by + bH - 2, width, 2);
-            if (!rm) {
-                ctx.fillStyle = '#ffd86b';
-                for (let ei = 0; ei < 6; ei++) {
-                    const ex = ((ei * 73 + (90 - bt) * (2.2 + ei * 0.35)) % width) | 0;
-                    const ey = (by + 8 + ((ei * 29) % (bH - 16))) | 0;
-                    ctx.globalAlpha = ba * (0.35 + (ei % 3) * 0.18);
-                    ctx.fillRect(ex, ey, 3, 3);
-                }
-                ctx.globalAlpha = ba;
-            }
-            const bw = Math.min(hasPortraitSlot ? 344 : 310, width - 16);
-            const bx = Math.round(width / 2 - bw / 2 + slideX);
-            let textCX = width / 2 + slideX, textMaxW = bw - 20;
-            if (hasPortraitSlot) {
-                const ps = 54, px = bx + 6, py = by + Math.round((bH - ps) / 2);
-                ctx.save();
-                ctx.fillStyle = '#0a0612';
-                ctx.fillRect(px, py, ps, ps);
-                if (bImg) { ctx.imageSmoothingEnabled = true; _drawCoverImg(ctx, bImg, px, py, ps, ps, 0.2); }
-                ctx.restore();
-                ctx.strokeStyle = '#ffd86b'; ctx.lineWidth = 2; ctx.strokeRect(px - 1, py - 1, ps + 2, ps + 2);
-                ctx.strokeStyle = '#ff3344'; ctx.lineWidth = 1; ctx.strokeRect(px - 3, py - 3, ps + 6, ps + 6);
-                const textLeft = px + ps + 10;
-                textMaxW = Math.max(80, Math.min(bx + bw, width - 8) - textLeft - 6);
-                textCX = textLeft + textMaxW / 2;
-            }
-            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            ctx.fillStyle = '#ff6666';
-            ctx.font = `800 11px ${COLORS.CANVAS_FONT}`;
-            ctx.fillText(I18n.t('boss.banner'), textCX, by + 18, textMaxW);
-            ctx.fillStyle = '#fff8ee';
-            ctx.font = `900 18px ${COLORS.CANVAS_FONT}`;
-            const bName = (_bossBanner.nameKey && window._L) ? _L(_bossBanner.nameKey, _bossBanner.name) : _bossBanner.name;
-            if (ctx.measureText(bName).width > textMaxW) ctx.font = `900 14px ${COLORS.CANVAS_FONT}`;
-            if (ctx.measureText(bName).width > textMaxW) ctx.font = `900 12px ${COLORS.CANVAS_FONT}`;
-            ctx.fillText(bName, textCX, by + (bLine ? 44 : 52), textMaxW);
-            if (bLine) {
-                ctx.fillStyle = '#e8d8ff';
-                ctx.font = `italic 10px ${COLORS.CANVAS_FONT}`;
-                if (ctx.measureText(bLine).width <= textMaxW) {
-                    ctx.fillText(bLine, textCX, by + 76, textMaxW);
-                } else {
-                    const ws = bLine.split(/\s+/);
-                    let l1 = '', l2 = '';
-                    for (let wi = 0; wi < ws.length; wi++) {
-                        const cand = l1 ? l1 + ' ' + ws[wi] : ws[wi];
-                        if (!l2 && ctx.measureText(cand).width <= textMaxW) l1 = cand;
-                        else l2 = l2 ? l2 + ' ' + ws[wi] : ws[wi];
-                    }
-                    if (!l1) { l1 = bLine; l2 = ''; }
-                    ctx.fillText(l1, textCX, by + (l2 ? 70 : 76), textMaxW);
-                    if (l2) ctx.fillText(l2, textCX, by + 84, textMaxW);
-                }
-            }
-            ctx.restore();
-            if (_bossBanner.timer <= 0) _bossBanner = null;
+        // O retrato, o nome e a fase já estão na barra do chefe. Preserve a fala ali também.
+        if (_bossBanner && !_anyPanelOpen()) {
+            _bossBanner.timer -= _drawSteps;
+            if (_bossBanner.timer <= 0 || !bossActive) _bossBanner = null;
         }
 
         // Fade overlay (a entrada da descida tem desenho próprio: bordas + redemoinho)
@@ -20552,44 +20494,6 @@ function drawDebugOverlay(ctx) {
 // PREMIUM FEATURES — Combo, Boss HP, Pause, Loot, Sound, Achievements
 // ============================================================
 
-// --- COMBO DISPLAY ---
-const ComboDisplay = {
-    el: null,
-    labelEl: null,
-    lastCombo: 0,
-    init() {
-        this.el = document.getElementById('combo-count');
-        this.labelEl = document.getElementById('combo-label');
-        this.container = document.getElementById('combo-display');
-        this.fillEl = document.getElementById('combo-timer-fill');
-    },
-    update() {
-        if (!player) return;
-        var combo = player.comboCount || 0;
-        if (combo >= CONFIG.COMBO_DISPLAY_MIN) {
-            this.container.classList.remove('hidden');
-            this.el.textContent = combo + 'x';
-            if (combo !== this.lastCombo) {
-                const popScale = 1.15 + Math.min(0.5, combo * 0.03);
-                this.el.style.transform = 'scale(' + popScale + ')';
-                this.el.style.opacity = '1';
-                setTimeout(() => { if (this.el) this.el.style.transform = 'scale(1)'; }, 150);
-            }
-            const col = combo >= 15 ? '#ff3333' : (combo >= 10 ? '#ff6600' : '#ffcc00');
-            this.el.style.color = col;
-            this.el.style.textShadow = combo >= 15 ? '0 0 20px rgba(255,50,50,0.8),0 0 40px rgba(255,0,0,0.4)' : (combo >= 10 ? '0 0 20px rgba(255,100,0,0.7)' : '0 0 15px rgba(255,204,0,0.5)');
-            if (this.fillEl) {
-                const tp = Math.max(0, Math.min(100, ((player.comboTimer || 0) / (CONFIG.COMBO_DECAY_TIME || 180)) * 100));
-                this.fillEl.style.width = tp.toFixed(1) + '%';
-                this.fillEl.style.background = col;
-            }
-        } else {
-            this.container.classList.add('hidden');
-        }
-        this.lastCombo = combo;
-    }
-};
-
 // --- BOSS HP BAR ---
 const BossHPBar = {
     el: null,
@@ -20689,7 +20593,7 @@ const BossHPBar = {
             if (this._lastStagW !== stW) { this._lastStagW = stW; this.stagEl.style.transform = 'scaleX(' + stPct / 100 + ')'; }
             if (this._lastStagA !== stActive) { this._lastStagA = stActive; this.stagEl.classList.toggle('is-staggered', stActive); }
         }
-        var txt = Math.ceil(boss.hp) + ' / ' + boss.maxHp;
+        var txt = _bossBanner?.line || Math.ceil(boss.hp) + ' / ' + boss.maxHp;
         const cue = boss._seal ? (boss._seal.left <= GateSeal.goldTicks ? 'dash' : 'wait')
             : boss._sealRecovery > 0 ? (boss._sealAssisted ? 'saved' : 'strike') : null;
         if (cue) txt = _L('gate.' + cue);
@@ -20952,7 +20856,10 @@ const PauseSystem = {
         GameVoices.stop('combat');
         GameVoices.stop('whisper');
         this.active = true;
+        ToastSystem.syncPlay();
         if (window.I18n) I18n.apply();
+        document.getElementById('pause-xp').textContent = player ? `N${player.lvl} · XP ${Math.floor(player.xp || 0)}/${player.xpNeeded}` : '';
+        document.getElementById('pause-time').textContent = document.getElementById('dp-time').textContent;
         this.overlay.classList.remove('hidden');
         this.overlay.classList.add('fade-in');
         document.body.classList.add('pause-open'); // esconde cartão de piso e sussurros por cima da pausa (CSS)
@@ -20996,6 +20903,7 @@ const ToastSystem = {
         const el = document.createElement('div');
         const colors = { success: 'rgba(0,136,54,0.92)', error: 'rgba(180,0,15,0.92)', info: 'rgba(60,40,110,0.94)' };
         el.style.cssText = 'background:' + (colors[type] || colors.info) + ';color:#fff;padding:10px 16px;border-radius:14px;font-size:calc(12px * var(--font-scale, 1));font-weight:600;line-height:1.35;text-align:center;max-width:100%;box-shadow:0 4px 18px rgba(0,0,0,0.45);border:1px solid rgba(255,255,255,0.15);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;transform:translateY(-8px);transition:opacity 0.25s ease, transform 0.25s ease;';
+        if (type === 'error') el.className = 'toast-error';
         el.textContent = message;
         this.container.appendChild(el);
         this._textEl = el;
@@ -21020,8 +20928,8 @@ const ToastSystem = {
         else if (e.kind === 'equip') EquipmentCard._fade();
         else this._fadeText();
     },
-    // Tira o visível na hora (erro que fura a fila).
-    _clearNow() {
+    // Interrupções preservam a mensagem adiada. Dispensa explícita ou fim de partida a descartam.
+    _clearNow(resume = true) {
         this._tok++;
         clearTimeout(this._timer); clearTimeout(this._gap);
         this._timer = null; this._gap = null;
@@ -21031,10 +20939,15 @@ const ToastSystem = {
         if (c.kind === 'achievement') AchievementToast._reset();
         else if (c.kind === 'equip') EquipmentCard._reset();
         else { this._textEl = null; if (this.container) this.container.innerHTML = ''; }
-        // Conquista ou cartão cortados antes de sumir voltam para a frente da fila
-        // (cartão só se não houver um mais novo esperando)
-        if (c.kind !== 'text' && !c._faded &&
-            !(c.kind === 'equip' && this._queue.some(function(x) { return x.kind === 'equip'; }))) this._queue.unshift(c);
+        if (!resume || c._faded || !c.low) return;
+        const q = this._queue;
+        if (c.kind === 'equip' && q.some(e => e.kind === 'equip')) return;
+        if (q.length >= 4) {
+            const i = q.findIndex(e => e.low && !e.story);
+            if (i < 0 && !c.story) return;
+            q.splice(i < 0 ? q.length - 1 : i, 1);
+        }
+        q.unshift(c);
     },
     _play(e) {
         const tok = ++this._tok;
@@ -21055,10 +20968,26 @@ const ToastSystem = {
             }, 300);
         }, ms);
     },
-    // "low" (lore etc.) espera painel fechado, fora de combate e sem chefe vivo.
     _blocked(e) {
-        // Chefe só conta em jogo: morrer na luta deixa bossActive ligado no game over e no menu
-        return !!e.low && (_anyPanelOpen() || _logInCombat() || (gameState === 'PLAYING' && _bossAlive()));
+        if (!e.low) return false;
+        if (gameState === 'CONTINUE' || _anyPanelOpen()) return true;
+        if (gameState !== 'PLAYING') return false;
+        const w = dungeonPortal?.waltz;
+        return _transitioning || bossActive || !!_bossBanner || !!BossEchoRibbon._timer || !!FloorIntro._timer || !!WhisperSystem._timer ||
+            !!(w && (w.left || w.result)) || !!ScreenEffects._stamps.length ||
+            (player && player.combatTimer < 90) ||
+            (_storyRules() && _storyRoom && !_storyRoom.cleared && !_secretRoom) ||
+            (_cachedAliveEnemies > 0 && _hudFighting());
+    },
+    // Uma dica de ataque vale só no instante do ataque. Falas e recompensas podem esperar.
+    syncPlay() {
+        if (FloorIntro._timer && _hudFighting()) FloorIntro.hide();
+        const c = this._current;
+        if (!c || c._faded) return;
+        if (c.hint && (dungeonPortal || bossActive || _transitioning || _anyPanelOpen() || gameState !== 'PLAYING')) this._clearNow();
+        else if (c.low && this._blocked(c)) this._clearNow();
+        else return;
+        this._pump();
     },
     _pump() {
         if (this._current || this._gap) return;
@@ -21074,6 +21003,7 @@ const ToastSystem = {
     },
     _enqueue(e) {
         const q = this._queue;
+        if (e.kind === 'achievement' && (this._current?.name === e.name || q.some(x => x.name === e.name))) return;
         if (e.kind === 'equip') {
             // Só o cartão mais recente importa: troca o que estava esperando
             for (let j = q.length - 1; j >= 0; j--) if (q[j].kind === 'equip') q.splice(j, 1);
@@ -21084,11 +21014,15 @@ const ToastSystem = {
         }
         if (q.length >= 4) {
             // Fila cheia: sai o mais antigo não urgente (low); se todos forem urgentes, o mais antigo
-            const j = q.findIndex(function(x) { return x.low; });
+            const j = q.findIndex(function(x) { return x.low && !x.story; });
             if (j < 0 && e.low) return; // um "low" não tira lugar de aviso urgente
             q.splice(j >= 0 ? j : 0, 1);
         }
-        q.push(e);
+        // Não inverta as falas se o jogador atravessar mais de uma câmara rapidamente.
+        if (e.story) {
+            const i = q.findIndex(x => x.low && !x.story);
+            q.splice(i < 0 ? q.length : i, 0, e);
+        } else q.push(e);
         this._pump();
     },
     _drainPending() {
@@ -21103,11 +21037,22 @@ const ToastSystem = {
     show(message, type, duration, opts) {
         if (!message) return;
         const low = !!(opts && opts.low);
+        if (opts?.hint) {
+            if (this._current || this._gap || bossActive || dungeonPortal || _transitioning || WhisperSystem._timer) return false;
+            FloorIntro.hide();
+            this._play({ kind: 'text', message, type, duration, hint: true });
+            return true;
+        }
+        if (low) {
+            this._enqueue({ kind: 'text', message, type, duration, low });
+            return;
+        }
         // Erro fura a fila: aparece na hora e substitui o visível. Com painel aberto (loja,
         // MetaLoja), o retorno de uma ação também troca o texto visível na hora: comprar
         // várias vezes seguidas não pode deixar o retorno segundos atrasado na fila.
         const c = this._current;
         const panelReply = !low && c && c.kind === 'text' && c.message !== message && _anyPanelOpen();
+        if (gameState === 'PLAYING' && FloorIntro._timer) FloorIntro.hide();
         if (type === 'error' || panelReply) {
             this._clearNow();
             this._play({ kind: 'text', message: message, type: type, duration: duration, low: false });
@@ -21134,15 +21079,22 @@ const ToastSystem = {
         this._queue = this._queue.filter(e => e.message !== message);
         this.pending = this.pending.filter(e => e.message !== message);
         if (this._current?.message === message) {
-            this._clearNow();
+            this._clearNow(false);
             this._pump();
         }
+    },
+    endRun() {
+        if (this._current?.low || this._current?.hint) this._clearNow(false);
+        this.pending.length = 0;
+        if (this._bossTimer) { clearTimeout(this._bossTimer); this._bossTimer = null; }
+        this._queue = this._queue.filter(e => !e.low && !e.hint);
+        if (this._poll) { clearTimeout(this._poll); this._poll = null; }
+        this._pump();
     },
     // Zera tudo (fila, adiados do chefe, timers) e tira o aviso visível na hora, sem reenfileirar.
     // Chamado ao começar run nova e ao voltar ao menu inicial; não na troca de andar.
     reset() {
-        // _clearNow devolve à fila a conquista/cartão cortado, por isso a fila só é zerada depois
-        this._clearNow();
+        this._clearNow(false);
         this._queue.length = 0;
         this.pending.length = 0;
         if (this._bossTimer) { clearTimeout(this._bossTimer); this._bossTimer = null; }
@@ -21164,7 +21116,7 @@ const AchievementToast = {
         this.textEl = document.getElementById('achievement-toast-text');
     },
     show(name) {
-        ToastSystem._enqueue({ kind: 'achievement', name: name, low: false });
+        ToastSystem._enqueue({ kind: 'achievement', name: name, low: true });
     },
     _show(name) {
         if (!this.el) this.init();
@@ -21218,11 +21170,11 @@ const EquipmentCard = {
         // (nome igual ao do cartão) para o jogador não perder atributos sem saber.
         if (verdict === 'down') {
             const label = window._L ? _L('toast.equipWorse', 'pior que o anterior') : 'pior que o anterior';
-            ToastSystem._enqueue({ kind: 'text', message: '▼ ' + (equip.name || '') + ' — ' + label, type: 'info', duration: 2200, low: false });
+            ToastSystem._enqueue({ kind: 'text', message: '▼ ' + (equip.name || '') + ' — ' + label, type: 'info', duration: 2200, low: true });
             return;
         }
         if (verdict !== 'new' && verdict !== 'up' && verdict !== 'mixed') return;
-        ToastSystem._enqueue({ kind: 'equip', equip: equip, previous: previous, verdict: verdict, low: false });
+        ToastSystem._enqueue({ kind: 'equip', equip: equip, previous: previous, verdict: verdict, low: true });
     },
 
     _show(equip, previous, verdict) {
@@ -21509,7 +21461,6 @@ function _initEngine() {
         return;
     }
     // Initialize premium features
-    ComboDisplay.init();
     BossHPBar.init();
     CurrencyHUD.init();
     PauseSystem.init();
@@ -24189,7 +24140,6 @@ function checkAchievements() {
                 const _after = _achPermTotals(unlocked);
                 Statistics.data.achievementsUnlocked = unlocked.length;
                 SND.playAchievement();
-                addLog('🏆 ' + (window._L ? _L(ach.nameKey, ach.name) : ach.name) + '!', true);
                 spawnParticles(player.x, player.y, '#ffdd00', CONFIG.PARTICLE_SPAWN_ACHIEVEMENT, 6);
                 // Show toast
                 if (typeof AchievementToast !== 'undefined' && AchievementToast.show) AchievementToast.show(window._L ? _L(ach.nameKey, ach.name) : ach.name);
@@ -25479,7 +25429,7 @@ const RunObjectiveSystem = {
         if (o && typeof player !== 'undefined' && player) player.currency += reward;
         // Single feedback channel: the toast already announces the objective;
         // a simultaneous center log would duplicate it (visual duplication).
-        if (typeof showToast === 'function') showToast((window.I18n ? I18n.t('toast.objectiveComplete') : 'Objetivo concluído: ') + (o ? (window._L ? _L(o.nameKey, o.name) : o.name) : '') + ' +' + reward, 'success');
+        if (typeof showToast === 'function') showToast((window.I18n ? I18n.t('toast.objectiveComplete') : 'Objetivo concluído: ') + (o ? (window._L ? _L(o.nameKey, o.name) : o.name) : '') + ' +' + reward, 'success', 2500, { low: true });
         if (typeof SND !== 'undefined' && SND.playAchievement) SND.playAchievement();
         if (typeof spawnParticles !== 'undefined' && player) spawnParticles(player.x, player.y, '#ffd86b', 24, 5);
         this.syncHUD();
@@ -25509,6 +25459,7 @@ const RunObjectiveSystem = {
         this._busy = busy;
         if (!this._el.style.transition) this._el.style.transition = 'opacity 0.25s ease';
         this._el.style.opacity = busy ? '0' : '';
+        this._el.style.pointerEvents = busy ? 'none' : '';
     },
 
     syncHUD() {
@@ -25526,8 +25477,8 @@ const RunObjectiveSystem = {
             return;
         }
         // Em combate (ou com chefe vivo) o rastreador some, para não ficar acima da barra de baixo.
-        // A checagem roda a cada 30 ticks e o estilo só muda quando o estado muda.
-        if (typeof gameTime !== 'undefined' && gameTime % 30 === 0) this._setBusy(_logInCombat() || _bossAlive());
+        // Só altera o estilo na mudança de estado.
+        this._setBusy(_hudFighting());
         this._check();
         const o = this.current;
         const cur = Math.min(this.progress(), this.target);
@@ -27181,7 +27132,7 @@ const NarrativeSystem = {
     // ============================================================
     // Introduções cinematográficas dos Chefes dos Andares (11 chefes)
     // 1ª vez na vida: cena curta (2 telas, pulável) no CinemaEngine.
-    // Runs seguintes: splash animado rápido (_bossBanner).
+    // Runs seguintes: fala breve na HUD do chefe.
     // ============================================================
     _floorBossTimer: null,
     FLOOR_BOSS_INTROS: {
@@ -28661,7 +28612,6 @@ const QuestSystem = {
     _complete(q) {
         this.granted[q.id] = true;
         this._doneIds[q.id] = true;
-        if (typeof addLog === 'function') addLog((window.I18n ? I18n.t('log.missionComplete') : 'Missão concluída: ') + (window._L ? _L(q.titleKey, q.title) : q.title) + '!', true);
         if (typeof player !== 'undefined' && player) {
             if (q.xp > 0 && typeof player.gainXP === 'function') player.gainXP(q.xp);
             if (q.gold > 0) player.currency += q.gold;
@@ -29496,7 +29446,7 @@ const ScreenEffects = {
     },
     showStamp(text, col) {
         if (!text) return;
-        if (this._stamps.length >= 2) this._stamps.shift();
+        this._stamps.length = 0;
         this._stamps.push({ text: String(text), col: col || '#ffd86b', life: 54, max: 54 });
     },
     onOverdriveStart(cls) {
@@ -30151,16 +30101,13 @@ const ScreenEffects = {
                 ctx.restore();
             }
         }
-        // Floating combat stamps (Multi-Kill, Chamber Rank, Overdrive, Stagger, Synergy)
-        if (this._stamps.length && !_anyPanelOpen()) {
+        // Um destaque curto, na mesma faixa reservada aos avisos.
+        if (this._stamps.length && !_anyPanelOpen() && !ToastSystem._current && !FloorIntro._timer && !WhisperSystem._timer && !_bossBanner) {
             ctx.save();
             ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
             const rm = !!(window.GameSettings && GameSettings.reducedMotion);
             const _k = (_hudLayout && _hudLayout.k) || 1;
-            const _fi = document.getElementById('floor-intro');
-            const _fiB = (_fi && _fi.classList.contains('show')) ? _fi.getBoundingClientRect().bottom * _k : 0;
-            const _bhB = _hudLayout.bossBottom * _k;
-            const baseY = Math.max(106, height * 0.17, _fiB ? _fiB + 18 : 0, _bhB ? _bhB + 20 : 0);
+            const baseY = Math.max(_hudClearTopLogical(), _hudLayout.bossBottom * _k) + (_hudLayout.routeHeight || 0) + 24 * _k;
             for (let si = 0; si < this._stamps.length; si++) {
                 const st = this._stamps[si], p = st.life / st.max;
                 const a = p < 0.25 ? p / 0.25 : Math.min(1, (1 - p) * 7);
@@ -30231,21 +30178,19 @@ window.UITransitions = UITransitions;
 class DamageNumber {
     constructor() { this.init(0, 0, 0, 'normal'); }
     init(x, y, value, type='normal') {
-        this.x = x + (Math.random()-0.5)*15;
-        this.y = y - 10;
+        this.x = x;
+        this.y = y - 24;
         this.value = (typeof value === 'number') ? (type === 'crit' ? Math.floor(value) + '!' : Math.floor(value)) : value;
         this.type = type;
-        this.life = 1.2;
-        this.vy = -3 - Math.random() * 2; 
-        this.vx = (Math.random()-0.5)*2;
-        this.gravity = 0.15;
-        this.baseSize = type === 'crit' ? 22 : (type === 'frozen' || type === 'hurt' ? 16 : (type === 'heal' ? 15 : (type === 'stun' || type === 'bleed' || type === 'frost' || type === 'execute' ? 15 : 13)));
-        this.scale = type === 'crit' ? 2.05 : 1.4;
+        this.numeric = typeof value === 'number' || type === 'hurt';
+        this.life = this.numeric ? 0.65 : 0.95;
+        this.baseSize = this.numeric ? 15 : 13;
+        this.scale = this.numeric ? 1.15 : 1;
         this.alive = true;
         return this;
     }
     update() {
-        this.vy += this.gravity; this.y += this.vy; this.x += this.vx;
+        this.y -= 0.75;
         this.life -= 0.02;
         this.scale += (1.0 - this.scale) * 0.2;
         if (this.life <= 0) this.alive = false;
@@ -30389,7 +30334,6 @@ class Trail {
 const DamageNumbers = {
     numbers: [],
     slashes: [],
-    MAX_NUMBERS: 14,
     addSlash(x, y, angle, radius, color, arcHalf, dir, thick, duration) {
         if (this.slashes.length > 5) return;
         let s;
@@ -30408,17 +30352,20 @@ const DamageNumbers = {
         }
     },
     add(x, y, value, type='normal') {
-        // Multidão NUNCA apaga o número (normal ou crit): no máximo ele fica menor e dura
-        // menos (piso 0.6, aplicado depois de criar). Antes, com muitos inimigos o 'normal'
-        // era descartado e o acerto do jogador ficava sem retorno visual.
-        const _crowd = (typeof _fxCrowdScale === 'function') ? _fxCrowdScale() : 1;
-        if (this.numbers.length >= this.MAX_NUMBERS) {
-            // Cheio: o normal/hurt mais antigo abre vaga para qualquer tipo (o golpe mais novo
-            // é o que o jogador quer ver). Sem normal/hurt na lista, só crit/cura/textos passam
-            const _old = this.numbers.findIndex(d => d.type === 'normal' || d.type === 'hurt');
-            if (_old < 0) return;
-            if (window.PoolManager) PoolManager.release('DamageNumber', this.numbers[_old]);
-            this.numbers.splice(_old, 1);
+        // Fora do treino, impacto e partículas bastam para acertos comuns e efeitos passivos.
+        if (!window.TutorialSystem?.active) {
+            if (typeof value === 'number' && type !== 'hurt' && type !== 'crit') return;
+            if (type === 'bleed' || type === 'frost' || type === 'execute') return;
+        }
+        // Só um número e um aviso. Dano recebido e mecânicas do piso têm prioridade.
+        const numeric = typeof value === 'number' || type === 'hurt';
+        const slot = this.numbers.findIndex(n => n.numeric === numeric);
+        if (slot >= 0) {
+            const prev = this.numbers[slot];
+            if (numeric && type !== 'hurt') return;
+            if (!numeric && (type !== 'stun' || prev.value === value)) return;
+            if (window.PoolManager) PoolManager.release('DamageNumber', prev);
+            this.numbers.splice(slot, 1);
         }
         let n;
         if (window.PoolManager) {
@@ -30427,10 +30374,11 @@ const DamageNumbers = {
             n = new DamageNumber().init(x, y, value, type);
         }
         if (n) {
-            if (_crowd < 1) {
-                const f = Math.max(0.6, _crowd);
-                n.baseSize = Math.max(8, Math.round(n.baseSize * f));
-                n.life *= f;
+            // Mantêm a distância porque os dois sobem na mesma velocidade.
+            const other = this.numbers[0];
+            if (other && Math.abs(n.x - other.x) < 144 && Math.abs(n.y - other.y) < 26) {
+                const label = numeric ? other : n;
+                label.y = (numeric ? n : other).y - 26;
             }
             this.numbers.push(n);
         }
@@ -35684,10 +35632,10 @@ class Entity {
         if (this !== player && !this.isB && window._dailyMods && window._dailyMods.enemyOneHit) {
             a = this.hp + (this.shield || 0); finalDmg = a;
         }
-        if(source && source.mutations) { if(source.mutations.vampiric) { const heal = finalDmg * CONFIG.VAMPIRIC_LIFESTEAL; source.hp = Math.min(source.maxHp, source.hp + heal); DamageNumbers.add(source.x, source.y, heal, 'heal'); } if(source.mutations.lightning && !_chainLightningActive && SeedSystem.random() < CONFIG.LIGHTNING_CHAIN_CHANCE) { dmgType = 'lightning'; finalDmg *= CONFIG.LIGHTNING_DAMAGE_MULT; const chainHeal = finalDmg * 0.03; if(source.hp != null) source.hp = Math.min(source.maxHp, source.hp + chainHeal); const chainRangeSq = CONFIG.LIGHTNING_CHAIN_RANGE * CONFIG.LIGHTNING_CHAIN_RANGE; _chainLightningActive = true; try { for(let i = 0; i < entities.length; i++) { const e = entities[i]; if(e !== this && e !== player && e.alive && (e.isEnemy || e instanceof Enemy || e.isB)) { const dx = e.x-this.x, dy = e.y-this.y; if(dx*dx + dy*dy < chainRangeSq && hasLineOfSight(m, this.x, this.y, e.x, e.y)) { e.takeDamage(finalDmg * 0.5, m, source, true); spawnParticles(e.x, e.y, '#ffff33', 3, 2); } } } } finally { _chainLightningActive = false; } } if(source.mutations.freeze && SeedSystem.random() < CONFIG.FREEZE_CHANCE && !dot && typeof ElementalSystem !== 'undefined' && ElementalSystem.applyFreeze(this, CONFIG.FREEZE_DURATION, source)) { spawnParticles(this.x, this.y, '#33ccff', 10, 4); } }
+        if(source && source.mutations) { if(source.mutations.vampiric) { const heal = finalDmg * CONFIG.VAMPIRIC_LIFESTEAL; source.hp = Math.min(source.maxHp, source.hp + heal); } if(source.mutations.lightning && !_chainLightningActive && SeedSystem.random() < CONFIG.LIGHTNING_CHAIN_CHANCE) { dmgType = 'lightning'; finalDmg *= CONFIG.LIGHTNING_DAMAGE_MULT; const chainHeal = finalDmg * 0.03; if(source.hp != null) source.hp = Math.min(source.maxHp, source.hp + chainHeal); const chainRangeSq = CONFIG.LIGHTNING_CHAIN_RANGE * CONFIG.LIGHTNING_CHAIN_RANGE; _chainLightningActive = true; try { for(let i = 0; i < entities.length; i++) { const e = entities[i]; if(e !== this && e !== player && e.alive && (e.isEnemy || e instanceof Enemy || e.isB)) { const dx = e.x-this.x, dy = e.y-this.y; if(dx*dx + dy*dy < chainRangeSq && hasLineOfSight(m, this.x, this.y, e.x, e.y)) { e.takeDamage(finalDmg * 0.5, m, source, true); spawnParticles(e.x, e.y, '#ffff33', 3, 2); } } } } finally { _chainLightningActive = false; } } if(source.mutations.freeze && SeedSystem.random() < CONFIG.FREEZE_CHANCE && !dot && typeof ElementalSystem !== 'undefined' && ElementalSystem.applyFreeze(this, CONFIG.FREEZE_DURATION, source)) { spawnParticles(this.x, this.y, '#33ccff', 10, 4); } }
         if(source && source.skills && source.skills.execute && this.hp < this.maxHp * CONFIG.ROGUE_ASSASSINATE_THRESHOLD) { finalDmg = this.isB ? Math.min(this.maxHp * 0.10, Math.max(10, this.maxHp * CONFIG.ROGUE_ASSASSINATE_DAMAGE_PCT)) : Math.max(10, this.maxHp * CONFIG.ROGUE_ASSASSINATE_DAMAGE_PCT); dmgType = 'crit'; if(typeof DamageNumbers !== 'undefined') DamageNumbers.add(this.x, this.y, 'EXEC!', 'execute'); }
         if(source && source.skills && source.skills.deathmark && this._deathMarkT > 0) { finalDmg = Math.floor(finalDmg * 1.5); dmgType = 'crit'; }
-        if(source && source.skills && source.skills.stun && SeedSystem.random() < 0.10) { this.frozen = Math.max(this.frozen || 0, Math.floor(40 * (this.elite ? 0.5 : this.isB ? 0.25 : 1))); spawnParticles(this.x, this.y, '#ffcc00', 6, 3); if(typeof DamageNumbers !== 'undefined') DamageNumbers.add(this.x, this.y, 'STUN!', 'stun'); if(typeof Statistics !== 'undefined' && source === player) { Statistics.data.stunsApplied = (Statistics.data.stunsApplied || 0) + 1; const _sb = Statistics._stunWin || (Statistics._stunWin = { t: -9999, n: 0 }); if (gameTime - _sb.t > GAME_TICKS_PER_SECOND) { _sb.t = gameTime; _sb.n = 0; } _sb.n++; if (_sb.n > (Statistics.data.maxStunBurst || 0)) Statistics.data.maxStunBurst = _sb.n; } }
+        if(source && source.skills && source.skills.stun && SeedSystem.random() < 0.10) { this.frozen = Math.max(this.frozen || 0, Math.floor(40 * (this.elite ? 0.5 : this.isB ? 0.25 : 1))); spawnParticles(this.x, this.y, '#ffcc00', 6, 3); if(typeof Statistics !== 'undefined' && source === player) { Statistics.data.stunsApplied = (Statistics.data.stunsApplied || 0) + 1; const _sb = Statistics._stunWin || (Statistics._stunWin = { t: -9999, n: 0 }); if (gameTime - _sb.t > GAME_TICKS_PER_SECOND) { _sb.t = gameTime; _sb.n = 0; } _sb.n++; if (_sb.n > (Statistics.data.maxStunBurst || 0)) Statistics.data.maxStunBurst = _sb.n; } }
         if(source && source.skills && source.skills.bleed && SeedSystem.random() < 0.12) { this.poisonStacks = (this.poisonStacks || 0) + 2; this.poisonTimer = Math.max(this.poisonTimer || 0, CONFIG.ROGUE_POISON_DURATION); spawnParticles(this.x, this.y, '#ff2222', 6, 3); if(typeof DamageNumbers !== 'undefined') DamageNumbers.add(this.x, this.y, window.I18n ? I18n.t('hud.bleed') : 'SANGRIA!', 'bleed'); if(typeof Statistics !== 'undefined' && source === player) Statistics.data.bleedsApplied = (Statistics.data.bleedsApplied || 0) + 1; }
         if(source && source.skills && source.skills.frostTouch && SeedSystem.random() < 0.15 && typeof ElementalSystem !== 'undefined' && ElementalSystem.applyFreeze(this, 60, source)) { spawnParticles(this.x, this.y, '#66ccff', 8, 4); if(typeof DamageNumbers !== 'undefined') DamageNumbers.add(this.x, this.y, window.I18n ? I18n.t('hud.frost') : 'GEADA!', 'frost'); if(typeof Statistics !== 'undefined' && source === player) Statistics.data.frostsApplied = (Statistics.data.frostsApplied || 0) + 1; }
         // Elfa: raízes da natureza enraízam inimigos no golpe (mesma mecânica do gelo, visual verde)
@@ -35697,7 +35645,6 @@ class Entity {
             dmgType = 'frozen'; // tipo próprio (ciano, sem tratar como crítico); a rolagem de crítico abaixo ainda pode trocar
             if (source && source.type === 'warrior') {
                 finalDmg *= 1.5;
-                DamageNumbers.add(this.x, this.y, window.I18n ? I18n.t('hud.shatter') : 'SHATTER!', 'crit');
                 SND.play(400, 'square', 0.1, 0.2);
             }
         }
@@ -35732,7 +35679,6 @@ class Entity {
             if(source === player && source.mutations && source.mutations.vampiric) {
                 const critHeal = finalDmg * 0.05;
                 source.hp = Math.min(source.maxHp, source.hp + critHeal);
-                if (typeof DamageNumbers !== 'undefined') DamageNumbers.add(source.x, source.y, critHeal, 'heal');
             }
 if(source===player&&this!==player&&!dot&&!_chainLightningActive){
 const ca=RunBoons.count(player,'crit_arc');
@@ -35876,7 +35822,6 @@ if(this.shield>0){this.shield-=finalDmg;if(this.shield<=0){if(this.shield<0){thi
                 // Furto (ladino, v56): chance de ouro extra ao acertar um inimigo
         if(source === player && this !== player && !this.isP && player.skills && player.skills.pilfer && SeedSystem.random() < CONFIG.PILFER_CHANCE) {
             player.currency = (player.currency || 0) + CONFIG.PILFER_GOLD;
-            DamageNumbers.add(this.x, this.y, '+' + CONFIG.PILFER_GOLD + '$', 'heal');
         }
         // Relic: Espinhos de Escudo
         if(window.RelicSystem && this === player) RelicSystem.espinhosReflect(this, source, finalDmg);
@@ -36465,7 +36410,7 @@ const VeilPatrol = {
                 const bit = e.enemyType === 'melee' ? 1 : 2;
                 if (!(hero._patrolVoices & bit)) {
                     hero._patrolVoices |= bit;
-                    ToastSystem.show(_L('patrol.' + e.enemyType), 'info', 2900);
+                    ToastSystem.show(_L('patrol.' + e.enemyType), 'info', 2900, { low: true });
                 }
             }
         }
@@ -36600,8 +36545,7 @@ class Enemy extends Entity {
         }
         if (this._patrol && dungeonLevel !== 3 && !p._patrolHint && !p._patrolVoices && !TutorialSystem.active && _storyRules() && !bossActive &&
             (p.x - this.x)**2 + (p.y - this.y)**2 < 260**2 && hasLineOfSight(m, this.x, this.y, p.x, p.y)) {
-            p._patrolHint = true;
-            ToastSystem.show(_L('patrol.hint'), 'info', 3200);
+            p._patrolHint = ToastSystem.show(_L('patrol.hint'), 'info', 2400, { hint: true });
         }
         if (!this._sweeping) this._separateFromOthers(m);
         // --- Phase 4: Berserker rage on low HP ---
@@ -37154,8 +37098,7 @@ class HouseEnemy extends Enemy {
         }
         if (!p._houseHints) p._houseHints = new Set();
         if (!p._houseHints.has(kind) && !TutorialSystem.active) {
-            ToastSystem.show(_L('hunt.' + kind), 'info', 3400);
-            p._houseHints.add(kind);
+            if (ToastSystem.show(_L('hunt.' + kind), 'info', 2400, { hint: true })) p._houseHints.add(kind);
         }
         _fxWarnSfx(this.x, this.y);
     }
@@ -38312,16 +38255,17 @@ const RoyalOrders = {
         if (_storyRoom.orders & bit) return;
         _storyRoom.orders |= bit;
         _storyRoom.letterAt = gameTime;
+        EchoBells.reveal('orders', _storyRoom.i + 1);
     },
     prompt(c, eventH) {
         if (!this.active() || !player || gameState !== 'PLAYING' || _transitioning) return 0;
         const age = gameTime - _storyRoom.letterAt;
-        const letter = age >= 0 && age < 330;
+        const letter = age >= 0 && age < 90;
         if (!letter && (_storyRoom.orders || !(_storyRoom.courierHint > gameTime))) return 0;
         if (_anyPanelOpen()) return 0;
         const mask = _storyRoom.orders;
         const count = (mask & 1) + (mask >> 1 & 1) + (mask >> 2 & 1) + (mask >> 3 & 1);
-        return EchoBells.drawCard(c, eventH, 'orders', letter, count, _storyRoom.i + 1, age);
+        return EchoBells.drawCard(c, eventH, 'orders', letter, count);
     },
     // Faixa recortada no último passo livre. Três texturas pequenas, uma por fase.
     strip(state) {
@@ -40628,10 +40572,6 @@ class Boss extends Enemy {
             }
             // v143: a música cresce em todas as fases (2 a 5), não só na 2.
             if (window.SND && SND.startBossPhase) SND.startBossPhase(_np);
-            if (!_bossBanner && !this._gateDuel && !this._maestro && !this._herald && !this._founder && !this._archivist) {
-                const _pl = window.I18n ? I18n.t(_np === 2 ? 'log.bossPhase2' : (_np === 3 ? 'log.bossPhase3' : (_np === 4 ? 'log.bossPhase4' : 'log.bossPhase5'))) : ' - FASE ' + _np + '!';
-                _bossBanner = { name: this.name, nameKey: this.nameKey || null, key: this._blueprint ? this._blueprint.key : null, timer: 90, line: String(_pl).replace(/^\s*-\s*/, '').trim() };
-            }
             this.hp = Math.min(this.maxHp, this.hp + Math.floor(this.maxHp * CONFIG.BOSS_PHASE_HEAL * (this._abyssalPhaseHeal || 1)));
             this._phaseGuardFrames = 45;
             if(_np===2||_np===3){for(let i=0;i<bullets.length;i++){const b=bullets[i];if(b&&b.alive&&!b.isP&&(b.x-this.x)**2+(b.y-this.y)**2<28900)b.alive=false;}if(p&&p.alive){const pdx=p.x-this.x,pdy=p.y-this.y,pd=Math.hypot(pdx,pdy)||1;if(pd<85){const px=p.x+(pdx/pd)*(85-pd),py=p.y+(pdy/pd)*(85-pd);if(_entityClear(m,px,py,p.radius)){p.x=px;p.y=py;}}}ScreenEffects._addRing(this.x,this.y,'#e066ff',170,18,4,0);this._spawnVeilCrystal(m);}
@@ -41857,7 +41797,7 @@ const PetBondSystem = {
             const nm = _L(pt.nameKey, pt.name);
             const rank = _L('pet.bond.lv' + newLv, 'Companheiro');
             if (typeof showToast === 'function') {
-                showToast(_L('pet.bond.up', 'Vínculo com {name}: {rank}!').replace('{name}', nm).replace('{rank}', rank), 'success', 4200);
+                showToast(_L('pet.bond.up', 'Vínculo com {name}: {rank}!').replace('{name}', nm).replace('{rank}', rank), 'success', 4200, { low: true });
             }
             if (window.SND && SND.playPetVoice) SND.playPetVoice(petId, 'bond');
             const live = Array.isArray(pets) ? pets.find(p => p && p.alive && p.type === petId) : null;
@@ -43096,7 +43036,7 @@ class Pet {
             const healAmt = Math.max(4, Math.round(player.maxHp * pct * M));
             if (needsHeal) {
                 player.hp = Math.min(player.maxHp, player.hp + healAmt);
-                if (typeof DamageNumbers !== 'undefined') DamageNumbers.add(player.x, player.y - 14, '+' + healAmt, 'heal');
+                if (M > 1 && typeof DamageNumbers !== 'undefined') DamageNumbers.add(player.x, player.y - 14, '+' + healAmt, 'heal');
             }
             if (hasDebuff) {
                 player.poisonStacks = Math.max(0, (player.poisonStacks || 0) - 1);
@@ -43134,7 +43074,6 @@ class Pet {
                 if (t.elite || t.isB || M > 1) {
                     const bonusGold = (t.elite || t.isB ? 3 : 2) + Math.floor((dungeonLevel || 1) * 0.4) + (this._stage() - 1);
                     player.currency = (player.currency || 0) + bonusGold;
-                    if (typeof DamageNumbers !== 'undefined') DamageNumbers.add(t.x, t.y - 12, '+' + bonusGold + 'g', 'normal');
                 }
                 if (M > 1 && window.SND && SND.playPetVoice) SND.playPetVoice('mimic', 'attack');
                 return true;
@@ -43212,7 +43151,6 @@ class Pet {
         const gold = Math.max(1, Math.round((this.data.furtoBase + stgBonus + (dungeonLevel || 1) * this.data.furtoPerFloor) * (mult || 1)));
         player.currency = (player.currency || 0) + gold;
         spawnParticles(this.x, this.y, '#ffd24a', 10, 3);
-        if (typeof DamageNumbers !== 'undefined') DamageNumbers.add(this.x, this.y - 12, '+' + gold + 'g', 'normal');
         if (window.SND && SND.playPetVoice) SND.playPetVoice('mimic', 'happy');
         return gold;
     }
@@ -43476,7 +43414,7 @@ class Pet {
             ctx.globalAlpha = 1;
         }
 
-        if (this.timer < 180 && !this.mounted) {
+        if (this.timer < 180 && !this.mounted && !_hudFighting()) {
             ctx.fillStyle = '#fff'; ctx.font = 'bold 8px ' + COLORS.CANVAS_FONT; ctx.textAlign = 'center';
             const rotulo = (window._L && _L('pet.' + this.type + '.short', '')) || this.type.toUpperCase();
             ctx.fillText(rotulo, sx, sy + bob + this.radius + 10);
@@ -43484,7 +43422,7 @@ class Pet {
 
         if (!this.mounted) {
             this._drawEmote(ctx, sx, ptop);
-            if (this._bark && this._barkT > 0) {
+            if (this._bark && this._barkT > 0 && !_hudFighting() && !ToastSystem._current && !WhisperSystem._timer && !FloorIntro._timer) {
                 ctx.save();
                 ctx.globalAlpha = Math.min(1, this._barkT / 20);
                 ctx.font = 'bold 9px ' + COLORS.CANVAS_FONT;
@@ -44014,7 +43952,6 @@ function applyLifesteal(source, dealtDamage) {
     if(rate <= 0) return 0;
     const heal = Math.floor(dealtDamage * rate), over = Math.max(0, source.hp + heal - source.maxHp);
     source.hp = Math.min(source.maxHp, source.hp + heal);
-    if (heal > 0) DamageNumbers.add(source.x, source.y, `+${heal}`, 'heal');
     if (over > 0 && source === player && !(source._bloodBoltCd > 0) && RunBoons.hasSynergy(source, 'furia_sanguinea')) {
         source._bloodBoltCd = 15; let tgt = null, best = 90000;
         _losFoes(source.x, source.y, 300, source, (e,dx,dy,d2) => { if (d2 < best) { best = d2; tgt = e; } });
@@ -44104,7 +44041,6 @@ function awardKillRewards(player, target, source) {
         if (player.skills.bloodlust) {
             player.hp = Math.min(player.maxHp, player.hp + CONFIG.BLOODLUST_HEAL);
             player.speedBoost = Math.max(player.speedBoost || 0, CONFIG.BLOODLUST_SPEED_FRAMES);
-            DamageNumbers.add(player.x, player.y, '+' + CONFIG.BLOODLUST_HEAL, 'heal');
         }
         if (player.skills.manaWell && player.attackHeat > 0) player.attackHeat = Math.max(0, player.attackHeat - CONFIG.MANA_WELL_HEAT_CUT);
     }
@@ -44117,16 +44053,6 @@ function awardKillRewards(player, target, source) {
     }
     SND.playKill();
     if (SND.playComboNote && player.comboCount >= 2) SND.playComboNote(player.comboCount);
-    if (typeof gameTime === 'number') {
-        player._mkCount = (gameTime - (player._mkLastT || -999) <= 72) ? (player._mkCount || 0) + 1 : 1;
-        player._mkLastT = gameTime;
-        if (player._mkCount >= 2 && typeof ScreenEffects !== 'undefined' && ScreenEffects.showStamp) {
-            const mki = Math.min(5, player._mkCount);
-            const mkCols = ['#ffd86b', '#ff9933', '#ff5544', '#ff44aa'];
-            ScreenEffects.showStamp(_L('mk.' + mki), mkCols[mki - 2]);
-        }
-    }
-    if(player.comboCount > CONFIG.COMBO_DISPLAY_MIN) DamageNumbers.add(player.x, player.y, `${player.comboCount}x ${window.I18n ? I18n.t('hud.combo') : 'COMBO!'}`, 'crit');
     if (player.comboCount % 10 === 0) triggerCamZoom(0.05, 18);
     if(SeedSystem.random() < CONFIG.LOOT_DROP_CHANCE) {
         const types = ['health', 'xp', 'shield', 'speed', 'essence'];
@@ -44863,8 +44789,7 @@ const CombatArts = {
             a.practice++;
             if (a.practice === 3 || a.practice === 6) {
                 const msg = _L(a.practice === 3 ? 'art.learn4' : 'art.learnCounter');
-                ToastSystem.show(msg,'info',4100);
-                addLog(msg,true);
+                ToastSystem.show(msg, 'info', 4100, { low: true });
             }
         }
         DamageNumbers.add(p.x,p.y-30,_L(counter ? 'art.counter' : full ? 'art.full' : 'art.'+school),'crit');
@@ -45031,7 +44956,7 @@ const TechniqueBook = {
         if (!names.length) return;
         const message = _L('tech.learned').replace('{name}', names.join(' · ')) + ' ' + _L('ui.util.skills') + ' → ' + _L('skills.tabCombos');
         p._newTechnique = message;
-        ToastSystem.show(message, 'success', 4800);
+        ToastSystem.show(message, 'success', 4800, { low: true });
     },
     hud(p, button) {
         const slot = this.enabled() ? this.clean(p, p.techSlot) : 0;
@@ -45381,9 +45306,7 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
             SND.playLevelUp(); 
             if (typeof ScreenEffects !== "undefined" && ScreenEffects.onLevelUp) ScreenEffects.onLevelUp();
             this.levelUpAnim = 30;
-            addLog((window.I18n ? I18n.t('log.levelUp') : ' Nível UP! ') + this.lvl + (levelsGained > 1 ? ' (+' + (levelsGained - 1) + ')' : ''), true);
             spawnParticles(this.x, this.y, '#ffdd00', Math.min(CONFIG.PARTICLE_SPAWN_LEVELUP * levelsGained, CONFIG.PARTICLE_CAP - 10), 5);
-            DamageNumbers.add(this.x, this.y, window.I18n ? I18n.t('hud.levelUp') : 'LEVEL UP!', 'heal');
             ScreenEffects._addRing(this.x,this.y,'#ffdd00',100,16,4,0);
             _losFoes(this.x,this.y,100,this,(e,dx,dy,d2)=>{if(!e.isB&&d2>1){const d=Math.sqrt(d2);e.knockback(dx/d,dy/d,6);}});
             for(let i=0;i<bullets.length;i++){const b=bullets[i];if(b&&b.alive&&!b.isP&&(b.x-this.x)**2+(b.y-this.y)**2<10000)b.alive=false;}
@@ -45395,7 +45318,7 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
             const _firstLevelUp = (Statistics.data.maxLevel || 0) < 2;
             if(this.lvl > Statistics.data.maxLevel) Statistics.data.maxLevel = this.lvl;
             TechniqueBook.learn(this, this.lvl - levelsGained);
-            if(_firstLevelUp && !this._newTechnique && typeof showToast === 'function') showToast((window.I18n ? I18n.t('toast.firstLevelUp') : 'Nível 2: vida restaurada. Veja Habilidades e a Loja.').replace('{n}', String(this.lvl)), 'info', 3500);
+            if(_firstLevelUp && !this._newTechnique && typeof showToast === 'function') showToast((window.I18n ? I18n.t('toast.firstLevelUp') : 'Nível 2: vida restaurada. Veja Habilidades e a Loja.').replace('{n}', String(this.lvl)), 'info', 3500, { low: true });
         }
     }
 
@@ -45538,7 +45461,6 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
             if (typeof PetSystem !== 'undefined' && PetSystem.onPlayerDodge) PetSystem.onPlayerDodge(this, _origX, _origY);
             Vibrate.trigger('dodge');
             this.stealth = 20;
-            if (!TutorialSystem.active) DamageNumbers.add(this.x, this.y, window.I18n ? I18n.t('hud.dash') : 'DASH!', 'heal');
             if (typeof triggerCamZoom === 'function') triggerCamZoom(0.04, 12);
             if (typeof spawnParticles !== 'undefined') {
                 spawnParticles(this.x, this.y, '#55ffaa', 8, 4);
@@ -46124,7 +46046,7 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
         if(_nT>(this._comboTier||0)&&SND.playComboTier)SND.playComboTier(_nT);
         this._comboTier=_nT;
         if(_nT>=3&&this.skillCooldown>0&&gameTime%5===0)this.skillCooldown--;
-        if(RunBoons.hasSynergy(this,'fortaleza')&&++this._fortressT>=300){this._fortressT=0;if(!_noRegen&&this.hp<this.maxHp){this.hp=Math.min(this.maxHp,this.hp+6);DamageNumbers.add(this.x,this.y,'+6','heal');}const fd=10+this.lvl*2;_losFoes(this.x,this.y,110,this,e=>e.takeDamage(fd,m,this,true,true),m);ScreenEffects._addRing(this.x,this.y,'#55ee99',110,14,3,0);}
+        if(RunBoons.hasSynergy(this,'fortaleza')&&++this._fortressT>=300){this._fortressT=0;if(!_noRegen&&this.hp<this.maxHp){this.hp=Math.min(this.maxHp,this.hp+6);}const fd=10+this.lvl*2;_losFoes(this.x,this.y,110,this,e=>e.takeDamage(fd,m,this,true,true),m);ScreenEffects._addRing(this.x,this.y,'#55ee99',110,14,3,0);}
         // Combo de golpes: contadores andam só no update (com o jogo pausado a cadeia congela)
         if(this.chainTimer < CONFIG.COMBO_CHAIN_WINDOW) this.chainTimer++;
         if(this._pulses && this._pulses.length) this._tickPulses(); // ondas extras v56 (Eco do Trovão / Terremoto)
@@ -46174,7 +46096,6 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
             } else if(this.attackHeat >= effectiveHeatMax && !this.overheated) {
                 this.overheated = true;
                 if (SND.playOverheat) SND.playOverheat(); else SND.play(180, 'sawtooth', 0.2, 0.15);
-                DamageNumbers.add(this.x, this.y, window.I18n ? I18n.t('hud.overheated') : 'SUPERAQUECIDO!', 'normal');
                 // Aviso uma vez por run: explica a trava enquanto o calor cai. Vai como importante
                 // porque em combate (justo quando acontece) o log comum é descartado.
                 if(!this._overheatHintShown) {
@@ -46304,7 +46225,6 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
                     ScreenEffects._hitstop(4);
                     this._staggerNearbyBoss(16);
                     this._schedulePulse(this.x, this.y, Math.max(1, Math.floor(dmg * 0.6)), '#ff4422', Math.round(reach * 1.35), 9);
-                    DamageNumbers.add(this.x, this.y - 18, _L('combo.finisher4.warrior', 'MARTELO DO ABISMO!'), 'crit');
                 }
                 if(this.overdriveTimer>0)_mkShot(this.x,this.y,Math.cos(attackAngle)*11,Math.sin(attackAngle)*11,'#ffd86b',Math.max(1,Math.floor(dmg*0.55)),220,'magic',b=>{b.chainPierce=true;});
                 if (hitAny) CombatArts.hit(this);
@@ -46336,7 +46256,6 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
                                 }
                             }
                         }
-                        DamageNumbers.add(this.x, this.y, window.I18n ? I18n.t('hud.spellCombo') : 'SPELL COMBO!', 'crit');
                         SND.playArt(this.type);
                     }
                 }
@@ -46347,7 +46266,7 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
                 // Sobrecarga Cíclica (v56, mago): a cada N ataques, o disparo sai com dano dobrado
                 if(this.type === 'mage' && this.skills.cyclicOverload) {
                     this._castN = (this._castN || 0) + 1;
-                    if(this._castN >= CONFIG.CYCLIC_OVERLOAD_EVERY) { this._castN = 0; chainDmg = Math.floor(chainDmg * CONFIG.CYCLIC_OVERLOAD_MULT); DamageNumbers.add(this.x, this.y, window.I18n ? I18n.t('combat.overload') : 'SOBRECARGA!', 'crit'); }
+                    if(this._castN >= CONFIG.CYCLIC_OVERLOAD_EVERY) { this._castN = 0; chainDmg = Math.floor(chainDmg * CONFIG.CYCLIC_OVERLOAD_MULT); }
                 }
                 // Lâminas Gêmeas (v56, ladino): o passo 2 dispara um projétil extra, no centro do leque
                 const _twin = (chainStep === 2 && this.type === 'rogue' && this.skills.twinBlades) ? 1 : 0;
@@ -46355,7 +46274,7 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
                 let _gale = false;
                 if(this.type === 'elf' && this.skills.galeBurst) {
                     this._galeN = (this._galeN || 0) + 1;
-                    if(this._galeN >= CONFIG.GALE_BURST_EVERY) { this._galeN = 0; _gale = true; chainDmg = Math.floor(chainDmg * CONFIG.GALE_BURST_MULT); DamageNumbers.add(this.x, this.y, window.I18n ? I18n.t('combat.gale') : 'RAJADA!', 'crit'); }
+                    if(this._galeN >= CONFIG.GALE_BURST_EVERY) { this._galeN = 0; _gale = true; chainDmg = Math.floor(chainDmg * CONFIG.GALE_BURST_MULT); }
                 }
                 let mainBullet = null;
                 const _od = this.overdriveTimer > 0;
@@ -46433,7 +46352,6 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
                         }
                         this._perfectCritT = Math.max(this._perfectCritT || 0, 45);
                         this.invincibleTimer = Math.max(this.invincibleTimer || 0, 12);
-                        DamageNumbers.add(this.x, this.y - 18, _L('combo.finisher4.rogue', 'LÂMINA FANTASMA!'), 'crit');
                     } else if (this.type === 'mage') {
                         // Singularidade Prismática: dissipa 22% do calor + estrela arcana à frente em LoS
                         this.attackHeat = Math.max(0, (this.attackHeat || 0) - effectiveHeatMax * 0.22);
@@ -46441,12 +46359,10 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
                         if (hasLineOfSight(m, this.x, this.y, sx4, sy4)) {
                             this._schedulePulse(sx4, sy4, Math.max(1, Math.floor(chainDmg * 0.95)), '#7ee8ff', 92, 7);
                         }
-                        DamageNumbers.add(this.x, this.y - 18, _L('combo.finisher4.mage', 'SINGULARIDADE!'), 'crit');
                     } else if (this.type === 'elf') {
                         // Flecha Estelar: disparo teleguiado astral + marca de caça em LoS
                         _mkShot(this.x, this.y, Math.cos(ba4) * bulletSpeed * 1.3, Math.sin(ba4) * bulletSpeed * 1.3, '#fde68a', Math.max(1, Math.floor(chainDmg * 0.85)), range * 1.25, 'arrow', b => { b.homing = true; b.chainPierce = true; });
                         _losFoes(this.x, this.y, 150, this, e => { e.huntMarkT = Math.max(e.huntMarkT || 0, CONFIG.HUNT_MARK_FRAMES || 240); }, m);
-                        DamageNumbers.add(this.x, this.y - 18, _L('combo.finisher4.elf', 'FLECHA ESTELAR!'), 'crit');
                     }
                 }
                 if(this.spellEcho) {
@@ -46717,24 +46633,7 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
             ctx.restore();
         }
 
-        // Indicadores sobre a cabeça (coordenadas separadas para não colidir)
-        if (wc && (window.GFX === undefined || window.GFX.glows)) {
-            ctx.save();
-            ctx.globalAlpha = 0.9;
-            ctx.fillStyle = wc;
-            ctx.font = 'bold 8px ' + COLORS.CANVAS_FONT;
-            ctx.textAlign = 'center';
-            ctx.fillText('+' + this.weaponLevel, sx - 13, sy - this.radius - 10);
-            ctx.restore();
-        }
-        if (this.shield > 0) {
-            ctx.save();
-            ctx.font = 'bold 9px ' + COLORS.CANVAS_FONT;
-            ctx.textAlign = 'center';
-            ctx.fillStyle = '#33ccff';
-            ctx.fillText(Math.ceil(this.shield) + '', sx, sy - this.radius - 20);
-            ctx.restore();
-        }
+        // Nível da arma pela cor do brilho, escudo numérico junto da barra de vida.
         if (this.mutations) {
             let mi = 0;
             const rMut = this.radius + 7;
@@ -46913,15 +46812,6 @@ const NPC_CLASS_TIPS = {
     mage: ['npc.classtip.mage1', 'npc.classtip.mage2', 'npc.classtip.mage3'],
     elf: ['npc.classtip.elf1', 'npc.classtip.elf2', 'npc.classtip.elf3']
 };
-
-// Boss pre-combat dialogue pool (keys into the i18n dictionary)
-const BOSS_PRE_COMBAT_LINES = [
-    'log.bossPre1',
-    'log.bossPre2',
-    'log.bossPre3',
-    'log.bossPre4',
-    'log.bossPre5',
-];
 
 // ============================================================
 // Tips array (i18n keys - fallback text in dictionary)
@@ -49375,7 +49265,6 @@ const RelicSystem = {
             if (!Statistics.data.relicLoreSeen) Statistics.data.relicLoreSeen = {};
             Statistics.data.relicLoreSeen[relicId] = true;
         }
-        if (r.lore) addLog('📜 ' + _L('relic.' + r.id + '.lore', r.lore));
 
         switch (relicId) {
             case 'vampiro':
@@ -49410,10 +49299,7 @@ const RelicSystem = {
 
         const relicName = window._L ? _L(r.nameKey, r.name) : r.name;
         const relicDesc = window._L ? _L(r.descKey, r.desc) : r.desc;
-        addLog((r.icon ? r.icon + ' ' : '') + relicName + '!');
-        addLog(relicName + ': ' + relicDesc + (window.I18n ? I18n.t('log.relicActive') : ' (ativa nesta run)'));
-        if (typeof showToast === 'function') showToast(relicName + ' — ' + relicDesc, 'success');
-        DamageNumbers.add(player.x, player.y, relicName, 'crit');
+        showToast(relicName + ' — ' + relicDesc, 'success', 3000, { low: true });
         spawnParticles(player.x, player.y, r.color, 30, 6);
         SND.playAchievement();
         Statistics.data.skillsUnlocked = (Statistics.data.skillsUnlocked || 0) + 1;
@@ -51790,7 +51676,10 @@ window.SkillTreeUI = SkillTreeUI;
     // Badge n/12 atualiza por evento da bolsa (Inventory.onChange), nunca por frame
     BagPanel.refreshHud = function () {
         const badge = document.getElementById('bag-badge');
-        if (badge) badge.textContent = Inventory.count() + '/' + Inventory.CAP;
+        if (badge) {
+            badge.textContent = Inventory.count() + '/' + Inventory.CAP;
+            badge.hidden = !Inventory.count();
+        }
         const btn = document.getElementById('bag-btn-bar');
         if (btn) btn.setAttribute('aria-label', _L('inv.badgeLabel', 'Bolsa {n}/{max}').replace('{n}', String(Inventory.count())).replace('{max}', String(Inventory.CAP)));
         const chip = document.getElementById('potion-chip');
@@ -54204,6 +54093,12 @@ renderAchievementsContent() {
         updateHUD() {
             if (!player) return;
             const cache = this._hudCache;
+            const fighting = _hudFighting();
+            if (cache.fighting !== fighting) {
+                cache.fighting = fighting;
+                document.body.classList.toggle('hud-fighting', fighting);
+                _markHudLayoutDirty();
+            }
             const hpBar = this._hpBarEl || (this._hpBarEl = document.getElementById('health-bar'));
             const hpText = this._hpTextEl || (this._hpTextEl = document.getElementById('hp-text'));
             const xpBar = this._xpBarEl || (this._xpBarEl = document.getElementById('xp-bar-strip'));
@@ -54288,12 +54183,8 @@ renderAchievementsContent() {
                 if (xpStrip && xpStrip.classList.contains('hidden')) xpStrip.classList.remove('hidden');
             }
             if (lvlInfo) {
-                // The level badge used to carry the floor kill count, which is
-                // what the floor pill below now shows. It carries XP instead:
-                // the player could not see progress toward the next level.
-                const xpReq = player.xpNeeded > 0 ? player.xpNeeded : (player.lvl * CONFIG.XP_LEVEL_MULTIPLIER);
-                const xpLeft = Math.max(0, Math.ceil(xpReq - (player.xp || 0)));
-                const lvlText = `N${player.lvl} · XP ${Math.floor(player.xp || 0)}/${xpReq}`;
+                const xpLeft = Math.max(0, Math.ceil(player.xpNeeded - (player.xp || 0)));
+                const lvlText = 'N' + player.lvl;
                 if (cache.lvl !== lvlText) {
                     const lvUp = cache.lvlNum !== undefined && player.lvl > cache.lvlNum;
                     cache.lvlNum = player.lvl;
@@ -54306,13 +54197,19 @@ renderAchievementsContent() {
                     : _L('hud.levelReady', 'Próximo nível pronto');
                 if (cache.lvlTitle !== lvlTitle) { cache.lvlTitle = lvlTitle; lvlInfo.title = lvlTitle; }
             }
-            // Floor pill: which floor, how far through it, and how long the run
-            // has been going. It existed in the markup and was never filled.
+            // Na História o relógio fica na pausa para dar espaço ao progresso da câmara.
             const dpEl = this._dpEl || (this._dpEl = document.getElementById('dungeon-progress'));
             if (dpEl) {
                 if (dpEl.classList.contains('hidden')) dpEl.classList.remove('hidden');
                 const dpFloor = this._dpFloor || (this._dpFloor = document.getElementById('dp-floor'));
                 const dpKills = this._dpKills || (this._dpKills = document.getElementById('dp-kills'));
+                const combo = player.comboCount >= CONFIG.COMBO_DISPLAY_MIN ? player.comboCount : 0;
+                if (cache.combo !== combo) {
+                    cache.combo = combo;
+                    const count = document.getElementById('combo-display');
+                    count.classList.toggle('hidden', !combo);
+                    count.textContent = combo ? combo + '×' : '';
+                }
                 const dpTime = this._dpTime || (this._dpTime = document.getElementById('dp-time'));
                 const secs = Math.floor(gameTime / GAME_TICKS_PER_SECOND);
                 const mm = Math.floor(secs / 60), ss = secs % 60;
@@ -54323,14 +54220,16 @@ renderAchievementsContent() {
                 // falta nela; Abismo e diário seguem com os abates do andar (_storyRules() é falso).
                 let killTxt = window.dungeonPortal ? _L('hud.portalOpen', 'PORTAL ABERTO') : ((window.dungeonKills || 0) + '/' + (window.dungeonKillTarget || 0));
                 const _storyHud = (typeof _storyRules === 'function' && _storyRules() && typeof _storyRoom !== 'undefined' && _storyRoom && !_secretRoom);
-                if (_storyHud) {
+                if (cache.storyHud !== !!_storyHud) {
+                    cache.storyHud = !!_storyHud;
+                    dpEl.classList.toggle('story', cache.storyHud);
+                }
+                if (_storyHud && !window.dungeonPortal) {
                     killTxt = _L('chamber.label', 'Câmara') + ' ' + (_storyRoom.i + 1) + '/' + _storyRoom.total;
-                    if (!window.dungeonPortal) {
-                        if (_storyRoom.boss) killTxt += ' · ' + _L('hud.chamberBoss', 'Chefe');
-                        else {
-                            const _left = Math.max(0, _storyRoom.budget - _storyRoom.spawned) + _storyRoomBlockingEnemies();
-                            if (_left > 0) killTxt += ' · ' + _L('hud.chamberLeft', 'faltam {n}').replace('{n}', _left);
-                        }
+                    if (_storyRoom.boss) killTxt += ' · ' + _L('hud.chamberBoss', 'Chefe');
+                    else {
+                        const _left = Math.max(0, _storyRoom.budget - _storyRoom.spawned) + _storyRoomBlockingEnemies();
+                        if (_left > 0) killTxt += ' · ' + _L('hud.chamberLeft', 'faltam {n}').replace('{n}', _left);
                     }
                 }
                 const _killDone = window.dungeonPortal || (_storyHud && _storyRoom.cleared);
@@ -54384,8 +54283,12 @@ renderAchievementsContent() {
                         row.appendChild(icSvg);
                         const labelSpan = document.createElement('span');
                         labelSpan.style.cssText = 'min-width:0;overflow-wrap:anywhere;';
-                        labelSpan.textContent = chip.label;
-                        row.appendChild(labelSpan);
+                        // Ícone e duração na barra fina. Só o escudo precisa de um valor exato.
+                        row.title = chip.label;
+                        row.setAttribute('role', 'img');
+                        row.setAttribute('aria-label', chip.label);
+                        labelSpan.textContent = chip.icon === 'ic-shield-sword' ? Math.ceil(player.shield) : '';
+                        if (labelSpan.textContent) row.appendChild(labelSpan);
                         row.appendChild(pctWrap);
                         this._statusEl.appendChild(row);
                     }
@@ -55053,7 +54956,7 @@ const FloorIntro = {
                 (typeof CinemaEngine !== 'undefined' && CinemaEngine.active) ||
                 (window.UIManager && UIManager.currentPanel !== null);
             if (busy && tries++ < 80) { setTimeout(wait, 300); return; }
-            self.show(self._pendingFloor);
+            if (!busy && gameState === 'PLAYING' && !ToastSystem._current && !_hudFighting()) self.show(self._pendingFloor);
         };
         setTimeout(wait, 350);
     },
@@ -55087,7 +54990,7 @@ const FloorIntro = {
         if (typeof PetSystem !== 'undefined' && PetSystem.onNarrativeBeat) PetSystem.onNarrativeBeat('floor_enter', { floor: f });
         const self = this;
         this._clearTimer();
-        this._timer = setTimeout(function() { self.hide(); }, 3200);
+        this._timer = setTimeout(function() { self.hide(); }, 2100);
     },
 
     hide() {
@@ -55155,6 +55058,7 @@ const WhisperSystem = {
             if (seq !== self._waitSeq) return;
             if (['START', 'MENU', 'GAME_OVER', 'WIN'].includes(gameState)) return;
             const busy = gameState !== 'PLAYING' || (typeof _transitioning !== 'undefined' && _transitioning)
+                || _hudFighting() || ToastSystem._current || FloorIntro._timer || dungeonPortal?.waltz?.left || dungeonPortal?.waltz?.result
                 || (isStory && self._hasCombat())
                 || (typeof isAnyPanelOpen === 'function' && isAnyPanelOpen());
             if (busy && tries++ < 600) { setTimeout(wait, 300); return; }
