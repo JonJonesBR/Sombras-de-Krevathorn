@@ -2488,6 +2488,134 @@ return {falhas};
     verificar(r) { return r.falhas || [r.erro || 'sem resultado']; }
   },
   {
+    nome: 'cacadores_e_plantas_dos_dez_pisos',
+    codigo: `(async () => {
+${PREPARO}
+TutorialSystem.active = false;
+const old = { gameMode, dungeonLevel, room:_storyRoom, daily:window._currentDailyChallenge,
+  preset:DifficultySystem.preset, level:DifficultySystem.dungeonLevel, entities, bullets, count:_cachedAliveEnemies };
+const falhas = [], seen = new Set();
+try {
+  gameMode = 'dungeon';
+  DifficultySystem.preset = 'normal';
+  if (_waveBreatherSecs() > 4 || DifficultySystem.getPlayerDamageTakenMult() <= 1)
+    falhas.push('sem pressão no normal');
+  const ctx = document.createElement('canvas').getContext('2d');
+  for (let f=1; f<=10; f++) {
+    dungeonLevel = DifficultySystem.dungeonLevel = f;
+    const shapes = new Set();
+    for (let i=0; i<=4; i++) {
+      const opts = _mapGenOpts(i);
+      if (opts.floor!==f || opts.chamber!==i || (i===4 && opts.shape!=='plateau')) falhas.push('tema '+f+'/'+i);
+      if (i===4) continue;
+      shapes.add(opts.shape);
+      entities=[player]; _cachedAliveEnemies=0;
+      _storyRoom = {i, boss:false, budget:Math.ceil((18+f*2)/4), spawned:0};
+      _spawnStoryRoomEnemies();
+      const foe = entities.find(e=>e instanceof HouseEnemy);
+      if (!foe || _storyRoom.spawned!==entities.length-1 || _storyRoom.spawned>_storyRoom.budget)
+        return {erro:'lote inválido '+f+'/'+i};
+      seen.add(foe.enemyType);
+      foe.draw(ctx,foe.x-60,foe.y-60);
+    }
+    if (shapes.size !== 4) falhas.push('planta repetida no piso '+f);
+  }
+  if (seen.size!==11) falhas.push('elenco incompleto');
+  const open={isWall:()=>false}, wall={isWall:x=>x>=50 && x<=58};
+  let hits=0;
+  const hero={x:100,y:0,alive:true,skills:{},takeDamage:()=>{hits++;return true;}};
+  for (const kind of seen) {
+    const foe = new HouseEnemy(0,0,kind);
+    entities=[player,foe]; bullets=[]; hits=0;
+    foe.prepare(hero,open);
+    const t=foe.plan.t;
+    foe.drawPlan(ctx,0,0);
+    for(let i=1;i<t;i++) foe.update(hero,open);
+    if(hits || bullets.length) falhas.push('ataque sem aviso '+kind);
+    foe.update(hero,open);
+    if(!hits && !bullets.length) falhas.push('ataque sem efeito '+kind);
+    hits=0;
+    foe.prepare(hero,open);
+    foe.release(hero,wall);
+    if(hits) falhas.push('golpe atravessou parede '+kind);
+  }
+  const bird = new HouseEnemy(100,100,'phoenix');
+  entities=[player,bird];
+  bird.casts=1; bird.rest=0; hero.x=285; hero.y=100;
+  for (let i=0; i<60 && !bird.plan; i++) bird.update(hero,open);
+  if (!bird.plan || Math.hypot(hero.x-bird.x,hero.y-bird.y)>112) falhas.push('explosão fora de alcance');
+  hero.x=100; hero.y=0;
+  const spear = new HouseEnemy(0,0,'pike');
+  entities=[player,spear];
+  spear.prepare(hero,open); spear.plan.t=1; spear.frozen=1;
+  spear.update(hero,open); spear.frozen=0; spear.rest=0; hits=0;
+  spear.update(hero,open);
+  if (hits || spear.plan?.t!==spear.spec.cast) falhas.push('descongelou sem aviso completo');
+  hits=0; spear.prepare(hero,open); hero.y=60; spear.release(hero,open);
+  if(hits) falhas.push('lança perseguiu depois de mirar');
+  for (const daily of [true,false]) {
+    gameMode=daily?'dungeon':'abyss'; window._currentDailyChallenge=daily?{}:null;
+    if (DifficultySystem.getPlayerDamageTakenMult()!==1 || _mapGenOpts(2).chamber!=null ||
+        TechniqueBook.enabled() || _houseEncounter(_storyRoom,true)) falhas.push('vazou em '+gameMode);
+  }
+} finally {
+  gameMode=old.gameMode; dungeonLevel=old.dungeonLevel; _storyRoom=old.room;
+  window._currentDailyChallenge=old.daily; DifficultySystem.preset=old.preset;
+  DifficultySystem.dungeonLevel=old.level; entities=old.entities; bullets=old.bullets; _cachedAliveEnemies=old.count;
+}
+return {falhas, tipos:seen.size};
+})()`,
+    verificar: r => r.falhas || ['sem resultado']
+  },
+  {
+    nome: 'tecnicas_aprendidas_e_equipadas',
+    codigo: `(async () => {
+${PREPARO}
+TutorialSystem.active=false;
+const old={player, entities, map, panel:window.isAnyPanelOpen, gameMode, preset:DifficultySystem.preset, transition:_transitioning};
+const falhas=[];
+let casts=0;
+try {
+  _transitioning=false; gameMode='dungeon'; DifficultySystem.preset='normal'; window.isAnyPanelOpen=()=>false;
+  map={isWall:()=>false};
+  for (const type of ['warrior','mage','rogue','elf']) {
+    const p=player=new Player(100,100,type);
+    entities=[p]; p.gainXP(100);
+    if (!p._newTechnique) falhas.push('sem aviso '+type);
+    p.hp=1; p.xp=p.xpNeeded; p.gainXP(0);
+    if (p.hp<=1 || p.hp>=p.maxHp) falhas.push('cura de nível fora da curva '+type);
+    for (const [slot,lvl] of [[1,2],[2,8],[3,15]]) {
+      p.lvl=lvl-1;
+      if (TechniqueBook.clean(p,slot)!==0) falhas.push('aprendeu cedo '+type+slot);
+      p.lvl=lvl;
+      const foe=new Enemy(170,100,false,'melee');
+      foe.hp=foe.maxHp=100000;
+      entities=[p,foe];
+      p.techCooldown=0; p.techSlot=slot;
+      const save=SaveSystem.prepare(JSON.parse(JSON.stringify(SaveSystem._serialize())));
+      p.techSlot=0;
+      SaveSystem.applyTo(p,save);
+      if(p.techSlot!==slot) falhas.push('save '+type+slot);
+      p.useTechnique();
+      if(!(p.techCooldown>0 && foe.hp<foe.maxHp)) falhas.push('técnica sem efeito '+type+slot);
+      else casts++;
+      const hp=foe.hp;
+      p.useTechnique();
+      if(hp!==foe.hp) falhas.push('ignorou recarga '+type+slot);
+      delete save.techSlot;
+      SaveSystem.applyTo(p,save);
+      if(p.techSlot!==0) falhas.push('save antigo '+type+slot);
+    }
+  }
+} finally {
+  player=old.player; entities=old.entities; map=old.map; window.isAnyPanelOpen=old.panel;
+  gameMode=old.gameMode; DifficultySystem.preset=old.preset; _transitioning=old.transition;
+}
+return {falhas, casts};
+})()`,
+    verificar: r => r.falhas || ['sem resultado']
+  },
+  {
     // Nenhum CONFIG morto: toda constante declarada em CONFIG tem leitor.
     nome: 'config_sem_mortas',
     codigo: `(async () => {

@@ -356,6 +356,17 @@ body.font-large .abyss-records-table thead th { font-size: 0.8em; }
 .custom-scrollbar::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); border-radius: 2px; }
 .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(224,182,255,0.3); border-radius: 2px; }
 .skills-scroll { min-height: 240px; }
+.tech-list { display:grid; gap:7px; color:#7ee8ff; font-size:calc(12px * var(--font-scale,1)); }
+.tech-option { display:block; min-height:48px; padding:10px; border-radius:11px; text-align:left; color:#e2e1ef;
+  font-size:calc(12px * var(--font-scale,1)); line-height:1.4; border:1px solid #524568; background:#191629; touch-action:manipulation; }
+.tech-option:enabled { cursor:pointer; }
+.tech-option[aria-pressed=true] { border-color:var(--tech-tint); background:#1b2940; }
+.tech-name { display:flex; align-items:baseline; flex-wrap:wrap; justify-content:space-between; gap:3px; margin-bottom:4px;
+  color:var(--tech-tint); font-weight:bold; font-size:calc(14px * var(--font-scale,1)); }
+.tech-name b { font-size:calc(12px * var(--font-scale,1)); background:#ffffff16; padding:3px 8px; border-radius:7px; }
+.tech-option:disabled { opacity:1; }
+.tech-option[aria-pressed=false]:disabled, .tech-option:disabled[aria-pressed=false] .tech-name { color:#b9afca; }
+#skills-btn-bar.tech-new { box-shadow:inset 0 0 0 2px #ffda80; }
 .skills-scroll::-webkit-scrollbar { width: 8px; }
 .skills-scroll::-webkit-scrollbar-track { background: rgba(0,0,0,0.25); border-radius: 4px; }
 .skills-scroll::-webkit-scrollbar-thumb { background: rgba(224,182,255,0.35); border-radius: 4px; }
@@ -3196,6 +3207,7 @@ const SaveSystem = {
             greedBonus: !!player.greedBonus,
             heatMaxBonus: player.heatMaxBonus || 0,
             techCooldown: player.techCooldown || 0,
+            techSlot: TechniqueBook.clean(player, player.techSlot),
             veilSurge: player.veilSurge ?? 0,
             overdriveTimer: player.overdriveTimer ?? 0,
             perfectChambers:player.perfectChambers||0,overdrivesTriggered:player.overdrivesTriggered||0,_surgeMult:player._surgeMult||1,_staggerMult:player._staggerMult||1,_dashCdMult:player._dashCdMult||1,
@@ -3633,6 +3645,7 @@ const SaveSystem = {
         p.regenerating = !!data.regenerating;
         p.greedBonus = !!data.greedBonus;
         p.heatMaxBonus = data.heatMaxBonus || 0;
+        p.techSlot = TechniqueBook.clean(p, data.techSlot);
         p.techCooldown = (typeof data.techCooldown === 'number' && data.techCooldown > 0) ? Math.floor(data.techCooldown) : 0;
         // Retomar diretamente não repete a ativação, efeitos dos pets ou contagem.
         p.veilSurge = data.veilSurge;
@@ -4834,6 +4847,11 @@ const I18n = {
         'art.range': 'Aproxime-se',
         'art.full': 'Ruptura',
         'art.counter': 'Revide',
+        'update.entry.v145.title': 'v145 — Os caçadores da torre',
+        'update.entry.v145.l1': 'Onze novos inimigos rondam os dez pisos da História. Observe a mira e mude de rumo antes do golpe.',
+        'update.entry.v145.l2': 'Pontes, pátios e passagens dão novos caminhos às câmaras. Cada piso tem seu próprio brasão.',
+        'update.entry.v145.l3': 'Cada classe aprende técnicas nos níveis 2, 8 e 15. Escolha a sua em Skills → Combos & Técnicas.',
+        'update.entry.v145.l4': 'Do Normal em diante os reforços chegam mais cedo e os chefes atacam com mais frequência. A partir do nível 3, subir de nível recupera até 40% da vida máxima.',
         'update.entry.v144.title': 'v144 — O índice falso',
         'update.entry.v144.l1': 'No mercado do Andar 5, siga o vidro verdadeiro quando eles trocam de lugar e recupere as lembranças do Espectro.',
         'update.entry.v144.l2': 'O Espectro agora é um arquivista que se multiplica em cópias: acerte a que abre o livro.',
@@ -4957,6 +4975,17 @@ const I18n = {
         'update.entry.v130.l3': 'Interrompa dois ataques com uma só esquiva para receber o dobro de carga. No primeiro piso, ouça as vozes da patrulha.',
         'patrol.break': 'Guarda aberta!',
         'patrol.double': 'Ruptura dupla!',
+        'hunt.bat': 'Morcego do Véu · passe entre os três tiros.',
+        'hunt.doll': 'Bailarina de louça · entre no círculo azul.',
+        'hunt.pike': 'Piqueiro real · saia da faixa da lança.',
+        'hunt.owl': 'Coruja de tinta · mude de rumo quando ela mirar.',
+        'hunt.crab': 'Caranguejo do cofre · espere a segunda salva.',
+        'hunt.censer': 'Turíbulo vivo · a fumaça acelera a patrulha.',
+        'hunt.bloom': 'Rosa de ossos · cruze a fileira de espinhos.',
+        'hunt.phoenix': 'Fênix carmesim · após os tiros, afaste-se.',
+        'hunt.mirror': 'Espelho partido · saia do X.',
+        'hunt.maw': 'Boca do vazio · o segundo golpe atinge o centro.',
+        'hunt.spider': 'Tecelã de ferro · a teia reduz sua velocidade.',
         'patrol.hint': 'Esquive no dourado para atordoar!',
         'patrol.melee': 'Sentinela  “Capitão, a menina está lá fora. Abra a porta!”',
         'patrol.ranged': 'Arqueira  “Apaguei as tochas da muralha. Ela contou os sinos no escuro.”',
@@ -6620,6 +6649,34 @@ const I18n = {
             'tech.rogue.float': 'FIO DAS SOMBRAS!',
             'tech.mage.float': 'GLIFO TEMPORAL!',
             'tech.elf.float': 'VÓRTICE SILVESTRE!',
+            'tech.learned': 'Você aprendeu {name}! Equipe em',
+            'tech.level': 'Nível {n}',
+            'tech.active': 'Em uso',
+            'tech.equip': 'Equipar',
+            'tech.hook.name': 'Gancho do Carrasco',
+            'tech.hook.desc': 'Puxa um inimigo, interrompe a patrulha e gera 2 de Fúria. Chefes resistem ao puxão.',
+            'tech.mill.name': 'Moinho de Aço',
+            'tech.mill.desc': 'Gire para quebrar projéteis próximos. Quanto mais inimigos ao redor, maior o dano.',
+            'tech.cleave.name': 'Machado do Rei',
+            'tech.cleave.desc': 'Consome até 5 de Fúria num corte em leque. Cada ponto aumenta o dano. Abala chefes.',
+            'tech.verdict.name': 'Sentença',
+            'tech.verdict.desc': 'Dano dobrado contra alvos com menos da metade da vida. Abater o alvo reduz a recarga pela metade.',
+            'tech.mirrors.name': 'Lâminas do Espelho',
+            'tech.mirrors.desc': 'Sombras atacam até três inimigos de uma vez e recarregam sua esquiva.',
+            'tech.distill.name': 'Última Gota',
+            'tech.distill.desc': 'Consome o veneno do alvo numa explosão. Cada dose aumenta o dano em área.',
+            'tech.fork.name': 'Raio Saltador',
+            'tech.fork.desc': 'Um raio salta entre até quatro inimigos próximos e perde força a cada salto.',
+            'tech.winter.name': 'Sopro do Inverno',
+            'tech.winter.desc': 'Um leque de gelo fere e congela por até 1,2 s. Elites e chefes descongelam antes.',
+            'tech.sun.name': 'Sol Cativo',
+            'tech.sun.desc': 'Converte todo o calor em uma explosão no alvo. Use perto do limite para causar mais dano.',
+            'tech.snare.name': 'Laço de Hera',
+            'tech.snare.desc': 'Hera fere e desacelera dois alvos. A Marca da Caçada aumenta o dano que recebem por 3 s.',
+            'tech.gale.name': 'Vendaval',
+            'tech.gale.desc': 'O vento fere e afasta inimigos ao redor. Seu próximo acerto em até 1,5 s será crítico.',
+            'tech.moon.name': 'Lança da Lua',
+            'tech.moon.desc': 'Perfure um alvo e abale chefes. Quanto maior a distância, maior o dano.',
             'tech.warrior.name': 'Égide de Ferro',
             'tech.warrior.desc': 'Ergue barreira refletora por 1.25s que devolve projéteis inimigos, concede escudo e dispara impacto frontal escalado por Fúria.',
             'tech.rogue.name': 'Fio das Sombras',
@@ -7518,6 +7575,11 @@ const I18n = {
         'art.range': 'Move closer',
         'art.full': 'Rupture',
         'art.counter': 'Riposte',
+        'update.entry.v145.title': 'v145 — Hunters of the tower',
+        'update.entry.v145.l1': 'Eleven new foes roam all ten Story floors. Watch their aim and change direction before they strike.',
+        'update.entry.v145.l2': 'Bridges, courtyards and passages open new routes through the chambers. Each floor has its own crest.',
+        'update.entry.v145.l3': 'Each class learns techniques at levels 2, 8 and 15. Pick yours under Skills → Combos & Techniques.',
+        'update.entry.v145.l4': 'On Normal and above, reinforcements arrive sooner and bosses attack more often. From level 3 on, leveling up restores up to 40% of maximum health.',
         'update.entry.v144.title': 'v144 — The false index',
         'update.entry.v144.l1': 'In the Floor 5 market, follow the true glass when they swap places and win back the memories of the Specter.',
         'update.entry.v144.l2': 'The Specter is now an archivist who splits into copies: strike the one that opens the book.',
@@ -7641,6 +7703,17 @@ const I18n = {
         'update.entry.v130.l3': 'Interrupt two attacks in one dash for double charge. Listen for the voices of the patrol on the first floor.',
         'patrol.break': 'Guard broken!',
         'patrol.double': 'Double break!',
+        'hunt.bat': 'Veil bat · slip between its three shots.',
+        'hunt.doll': 'Porcelain dancer · step inside the blue circle.',
+        'hunt.pike': 'Royal pikeman · sidestep the spear.',
+        'hunt.owl': 'Ink owl · change direction as it aims.',
+        'hunt.crab': 'Vault crab · watch for a second volley.',
+        'hunt.censer': 'Living censer · its smoke speeds up the patrol.',
+        'hunt.bloom': 'Bone rose · cross the row of thorns.',
+        'hunt.phoenix': 'Crimson phoenix · back away after the volley.',
+        'hunt.mirror': 'Broken mirror · step off the X.',
+        'hunt.maw': 'Void maw · the second strike hits the center.',
+        'hunt.spider': 'Iron weaver · its web slows you down.',
         'patrol.hint': 'Dash on gold to stun!',
         'patrol.melee': 'Sentry  “Captain, the girl is still outside. Open the gate!”',
         'patrol.ranged': 'Archer  “I put out the torches on the wall. She counted the bells in the dark.”',
@@ -9304,6 +9377,34 @@ const I18n = {
             'tech.rogue.float': 'SHADOW WIRE!',
             'tech.mage.float': 'TEMPORAL GLYPH!',
             'tech.elf.float': 'BRIAR VORTEX!',
+            'tech.learned': 'You learned {name}! Equip under',
+            'tech.level': 'Level {n}',
+            'tech.active': 'In use',
+            'tech.equip': 'Equip',
+            'tech.hook.name': 'Headsman’s Hook',
+            'tech.hook.desc': 'Pull one foe, interrupt a patrol and gain 2 Fury. Bosses resist the pull.',
+            'tech.mill.name': 'Steel Whirl',
+            'tech.mill.desc': 'Spin to break nearby projectiles. Deal more damage when surrounded.',
+            'tech.cleave.name': 'King’s Axe',
+            'tech.cleave.desc': 'Spend up to 5 Fury on a sweeping cut. Each point adds damage. Staggers bosses.',
+            'tech.verdict.name': 'Sentence',
+            'tech.verdict.desc': 'Deal double damage to foes below half health. A killing blow halves the cooldown.',
+            'tech.mirrors.name': 'Mirror Blades',
+            'tech.mirrors.desc': 'Shadows strike up to three foes at once and refresh your dodge.',
+            'tech.distill.name': 'Last Drop',
+            'tech.distill.desc': 'Detonate the target’s poison. Each stack increases the blast damage.',
+            'tech.fork.name': 'Leaping Bolt',
+            'tech.fork.desc': 'A bolt leaps between up to four nearby foes, losing power with each jump.',
+            'tech.winter.name': 'Winter’s Breath',
+            'tech.winter.desc': 'A cone of ice deals damage and freezes for up to 1.2s. Elites and bosses thaw sooner.',
+            'tech.sun.name': 'Captive Sun',
+            'tech.sun.desc': 'Turn all heat into a blast on your target. Cast near the cap for more damage.',
+            'tech.snare.name': 'Ivy Snare',
+            'tech.snare.desc': 'Ivy strikes and slows two foes. Hunt Mark increases damage taken for 3s.',
+            'tech.gale.name': 'Gale',
+            'tech.gale.desc': 'Wind strikes and pushes back nearby foes. Your next hit within 1.5s is critical.',
+            'tech.moon.name': 'Moon Spear',
+            'tech.moon.desc': 'Pierce one target and stagger bosses. Damage increases with distance.',
             'tech.warrior.name': 'Iron Aegis',
             'tech.warrior.desc': 'Raises a reflective barrier for 1.25s that deflects enemy projectiles, grants shield and unleashes a Fury-scaled frontal bash.',
             'tech.rogue.name': 'Shadow Wire',
@@ -10202,6 +10303,11 @@ const I18n = {
         'art.range': 'Acércate',
         'art.full': 'Ruptura',
         'art.counter': 'Réplica',
+        'update.entry.v145.title': 'v145 — Los cazadores de la torre',
+        'update.entry.v145.l1': 'Once enemigos nuevos recorren los diez pisos de la Historia. Observa su puntería y cambia de rumbo antes del golpe.',
+        'update.entry.v145.l2': 'Puentes, patios y pasajes abren nuevas rutas por las cámaras. Cada piso tiene su propio blasón.',
+        'update.entry.v145.l3': 'Cada clase aprende técnicas en los niveles 2, 8 y 15. Elige la tuya en Habil. → Combos y Técnicas.',
+        'update.entry.v145.l4': 'Desde Normal, los refuerzos llegan antes y los jefes atacan con más frecuencia. A partir del nivel 3, subir de nivel recupera hasta el 40% de la vida máxima.',
         'update.entry.v144.title': 'v144 — El índice falso',
         'update.entry.v144.l1': 'En el mercado del Piso 5, sigue el vidrio verdadero cuando cambian de lugar y recupera los recuerdos del Espectro.',
         'update.entry.v144.l2': 'El Espectro ahora es un archivista que se multiplica en copias: golpea al que abre el libro.',
@@ -10325,6 +10431,17 @@ const I18n = {
         'update.entry.v130.l3': 'Interrumpe dos ataques en una sola esquiva para recibir el doble de carga. Escucha las voces de la patrulla en el primer piso.',
         'patrol.break': '¡Guardia rota!',
         'patrol.double': '¡Ruptura doble!',
+        'hunt.bat': 'Murciélago del Velo · pasa entre sus tres disparos.',
+        'hunt.doll': 'Bailarina de porcelana · entra en el círculo azul.',
+        'hunt.pike': 'Piquero real · sal de la franja de la lanza.',
+        'hunt.owl': 'Búho de tinta · cambia de rumbo cuando apunte.',
+        'hunt.crab': 'Cangrejo del tesoro · cuidado con la segunda descarga.',
+        'hunt.censer': 'Incensario vivo · su humo acelera a la patrulla.',
+        'hunt.bloom': 'Rosa de huesos · cruza la fila de espinas.',
+        'hunt.phoenix': 'Fénix carmesí · aléjate tras los disparos.',
+        'hunt.mirror': 'Espejo roto · sal de la X.',
+        'hunt.maw': 'Boca del vacío · el segundo golpe alcanza el centro.',
+        'hunt.spider': 'Tejedora de hierro · su telaraña te ralentiza.',
         'patrol.hint': '¡Esquiva en dorado para aturdir!',
         'patrol.melee': 'Centinela  “Capitán, la niña sigue fuera. ¡Abra la puerta!”',
         'patrol.ranged': 'Arquera  “Apagué las antorchas de la muralla. Contó las campanadas en la oscuridad.”',
@@ -11985,6 +12102,34 @@ const I18n = {
             'tech.rogue.float': '¡HILO DE SOMBRAS!',
             'tech.mage.float': '¡GLIFO TEMPORAL!',
             'tech.elf.float': '¡VÓRTICE DE ESPINAS!',
+            'tech.learned': '¡Aprendiste {name}! Equipa en',
+            'tech.level': 'Nivel {n}',
+            'tech.active': 'En uso',
+            'tech.equip': 'Equipar',
+            'tech.hook.name': 'Garfio del Verdugo',
+            'tech.hook.desc': 'Atrae a un enemigo, interrumpe la patrulla y gana 2 de Furia. Los jefes resisten el tirón.',
+            'tech.mill.name': 'Molino de Acero',
+            'tech.mill.desc': 'Gira para romper proyectiles cercanos. Cuantos más enemigos te rodeen, mayor será el daño.',
+            'tech.cleave.name': 'Hacha del Rey',
+            'tech.cleave.desc': 'Gasta hasta 5 de Furia en un corte en abanico. Cada punto suma daño. Tambalea a los jefes.',
+            'tech.verdict.name': 'Sentencia',
+            'tech.verdict.desc': 'Daño doble contra enemigos con menos de la mitad de vida. Un golpe mortal reduce la recarga a la mitad.',
+            'tech.mirrors.name': 'Hojas del Espejo',
+            'tech.mirrors.desc': 'Las sombras atacan hasta a tres enemigos a la vez y recargan tu esquiva.',
+            'tech.distill.name': 'Última Gota',
+            'tech.distill.desc': 'Detona el veneno del objetivo. Cada dosis aumenta el daño de la explosión.',
+            'tech.fork.name': 'Rayo Saltarín',
+            'tech.fork.desc': 'Un rayo salta entre hasta cuatro enemigos cercanos y pierde fuerza con cada salto.',
+            'tech.winter.name': 'Aliento Invernal',
+            'tech.winter.desc': 'Un cono de hielo daña y congela hasta 1,2 s. Las élites y los jefes se descongelan antes.',
+            'tech.sun.name': 'Sol Cautivo',
+            'tech.sun.desc': 'Convierte todo el calor en una explosión sobre el objetivo. Úsala cerca del límite para infligir más daño.',
+            'tech.snare.name': 'Lazo de Hiedra',
+            'tech.snare.desc': 'La hiedra hiere y frena a dos enemigos. La Marca de Caza aumenta el daño que reciben durante 3 s.',
+            'tech.gale.name': 'Vendaval',
+            'tech.gale.desc': 'El viento hiere y aleja a los enemigos cercanos. Tu próximo golpe en 1,5 s será crítico.',
+            'tech.moon.name': 'Lanza Lunar',
+            'tech.moon.desc': 'Perfora a un objetivo y tambalea a los jefes. El daño aumenta con la distancia.',
             'tech.warrior.name': 'Égida de Hierro',
             'tech.warrior.desc': 'Alza una barrera reflectora por 1.25s que devuelve proyectiles enemigos, otorga escudo y lanza un impacto frontal escalado por Furia.',
             'tech.rogue.name': 'Hilo de Sombras',
@@ -16780,7 +16925,17 @@ function _mapGenOpts(index, cls) {
     const th = BiomeSystem.getFloorTheme();
     if (!th) return {};
     const boss = _storyRules() && (index || 0) >= Math.max(2, CONFIG.MAP_STORY_ROOMS) - 1;
-    return { floor: th.piso, seed: dungeonLevel * 100 + (index || 0), shape: boss ? 'plateau' : _floorShapeFor(th.piso, cls) };
+    let shape = boss ? 'plateau' : _floorShapeFor(th.piso, cls);
+    // A entrada apresenta o piso. Depois, alterne terrenos de combate antes da arena.
+    // Cada trio de plantas é próprio do piso, independente da classe e da semente.
+    if (_storyRules() && !boss && index > 0) {
+        const layouts = ['bridges', 'cloister', 'stairs', 'trident', 'wells'];
+        const offset = (th.piso - 1) % layouts.length;
+        const step = th.piso > 5 ? 2 : 1;
+        shape = layouts[(offset + step * (index - 1)) % layouts.length];
+    }
+    return { floor: th.piso, seed: dungeonLevel * 100 + (index || 0), shape,
+        chamber: _storyRules() ? (boss ? 4 : (index || 0) % 4) : null };
 }
 
 // Forma do andar para a classe: as 9 formas comuns rotacionam pelo deslocamento da classe; 'default'
@@ -17606,7 +17761,8 @@ let _waveSpawnedAt = 0;
 // Respiro antes do próximo grupo: cai com o andar, com piso no mínimo; no chefe, 1,5x.
 function _waveBreatherSecs() {
     const base = Math.max(CONFIG.WAVE_BREATHER_MIN, CONFIG.WAVE_BREATHER_START - 0.25 * (dungeonLevel - 1));
-    return bossActive ? base * 1.5 : base;
+    const cut = DifficultySystem.pressure().rest;
+    return bossActive ? base * 1.5 : Math.max(2, base - cut);
 }
 
 // Tamanho do grupo: base + 1 a cada 3 pisos (teto próprio), vezes o +Inimigos do desafio diário.
@@ -17614,7 +17770,11 @@ function _waveBreatherSecs() {
 function _waveSize() {
     let n = Math.min(CONFIG.WAVE_SIZE_MAX, CONFIG.WAVE_SIZE_BASE + Math.floor(dungeonLevel / 3));
     n = Math.round(n * ((window._dailyMods && window._dailyMods.enemyCountMult) || 1));
+    // O mesmo orçamento, com menos esperas. A primeira câmara mantém a apresentação em trio.
     if (bossActive) n -= 1;
+    else if (DifficultySystem.pressure() !== STORY_PRESSURE.facil && (dungeonLevel > 1 || _storyRoom?.i > 0)) {
+        n = Math.min(CONFIG.WAVE_SIZE_MAX + 1, n + 1);
+    }
     return Math.max(1, n);
 }
 
@@ -18357,6 +18517,7 @@ function _populateStoryRoom() {
     if (!_storyRoom || _storyRoom.boss) return;
     _storyRoom.cleared = false;
     _storyRoom.spawned = 0;
+    _storyRoom.reinforced = false;
     _storyRoom.budget = _storyRoomBudget();
     _storyRoom.t0 = gameTime;
     _storyRoom.hits = 0;
@@ -18379,9 +18540,25 @@ function _populateStoryRoom() {
     _spawnStoryRoomEnemies();
 }
 
+// Uma vaga garantida no primeiro grupo, a partir da terceira câmara outra no
+// reforço. O mensageiro das Casernas continua saindo primeiro. Não consome XP
+// nem vagas extras, e o enxame só pode ocupar o que sobrar do lote.
+function _houseEncounter(room, firstGroup) {
+    const local = HOUSE_ORDER[dungeonLevel - 1];
+    if (!local || !_storyRules() || room.boss) return null;
+    if (!firstGroup && (room.i < 2 || DifficultySystem.preset === 'facil' || room.reinforced)) return null;
+    if (!firstGroup) room.reinforced = true;
+    const nativeFirst = room.i === 0 || room.i === 2;
+    if (firstGroup === nativeFirst) return local;
+    // A segunda câmara traz um visitante de um piso já vencido. Na última,
+    // a criatura local volta acompanhada por outro padrão conhecido.
+    const back = room.i === 1 ? 1 : room.i === 2 ? 2 : 3;
+    return HOUSE_ORDER[dungeonLevel - 1 - back] || 'spider';
+}
+
 // Solta o próximo lote do orçamento da câmara: até _waveSize() inimigos, sem passar do que falta do
 // orçamento nem do teto de vivos. Depois do lote, o respiro (_waveBreatherSecs) começa a contar.
-// Cada inimigo é um sorteio da tabela normal, longe do jogador e do lado da SAÍDA (map.getFarSpawn),
+// O restante do lote vem da tabela normal, longe do jogador e do lado da SAÍDA (map.getFarSpawn),
 // então a câmara nunca "nasce em cima" dele nem deixa a caminhada morta até o portal no fim.
 function _spawnStoryRoomEnemies() {
     if (!_storyRoom || _storyRoom.boss || !map) return;
@@ -18390,12 +18567,17 @@ function _spawnStoryRoomEnemies() {
     if (slots <= 0) return;
     // Conta o que de fato nasceu: um anel de besouros são vários inimigos, não um
     let born = 0;
+    let visitor = _houseEncounter(_storyRoom, _storyRoom.spawned === 0);
     while (born < slots) {
         const pos = map.getFarSpawn(CONFIG.ENEMY_SPAWN_MIN_DIST);
         // O mensageiro ocupa uma vaga do lote inicial das Casernas.
         let n;
         if (_storyRoom.spawned === 0 && RoyalOrders.active()) {
             entities.push(new ChargerEnemy(pos.x, pos.y));
+            n = 1;
+        } else if (visitor) {
+            entities.push(new HouseEnemy(pos.x, pos.y, visitor));
+            visitor = null;
             n = 1;
         } else n = _spawnSingleLegacy(pos, slots - born);
         born += n;
@@ -19333,6 +19515,7 @@ function _drawWorldLayer() {
     // Poças/pilares de arena dos chefes na camada de chão (nunca por cima das entidades)
     for (let _bi = 0; _bi < entities.length; _bi++) {
         const _be = entities[_bi];
+        if (_be instanceof HouseEnemy && _be.plan && _be.alive && !(_be.frozen > 0)) _be.drawPlan(wctx, camX, camY);
         if (_be._patrol && _be._telegraph && _be.alive && !(_be.frozen > 0)) VeilPatrol.drawAim(wctx, _be, camX, camY);
         if (_be._chargeState === 'windup' && _be.alive && !(_be.frozen > 0))
             _be._drawChargeWindup(wctx, _be.x - camX, _be.y - camY);
@@ -19820,6 +20003,7 @@ function _drawScreenSpaceHUD() {
         const techBtn = document.getElementById('tech-btn');
         const techCdEl = document.getElementById('tech-cd');
         if (techBtn) {
+            TechniqueBook.hud(player, techBtn);
             const tMax = (CONFIG.TECH_COOLDOWN && CONFIG.TECH_COOLDOWN[player.type]) || 300;
             const tCur = player.techCooldown || 0;
             if (techCdEl) {
@@ -20945,6 +21129,14 @@ const ToastSystem = {
         }
         if (this.pending.length && !bossOn) this._drainPending();
         this._enqueue({ kind: 'text', message: message, type: type, duration: duration, low: low });
+    },
+    dismissText(message) {
+        this._queue = this._queue.filter(e => e.message !== message);
+        this.pending = this.pending.filter(e => e.message !== message);
+        if (this._current?.message === message) {
+            this._clearNow();
+            this._pump();
+        }
     },
     // Zera tudo (fila, adiados do chefe, timers) e tira o aviso visível na hora, sem reenfileirar.
     // Chamado ao começar run nova e ao voltar ao menu inicial; não na troca de andar.
@@ -27460,7 +27652,19 @@ const DIFFICULTY_PRESETS = {
     pesadelo: { name: 'Pesadelo', nameKey: 'difficulty.pesadelo.name', descKey: 'difficulty.pesadelo.desc', icon: 'ic-flame-alt', hpMult: 1.90, bossHpMult: 3.00, dmgMult: 1.70, xpMult: 1.60, color: '#e05246', desc: 'Só para veteranos. +60% de XP.' }
 };
 
+// Pressão da campanha. Não muda a régua dos recordes do Abismo nem do diário.
+// O Fácil mantém a curva de aprendizado, inclusive a recuperação por coleta.
+const STORY_PRESSURE = {
+    facil:    { hp: 1,    damage: 1,    pace: 1,    rest: 0, heal: CONFIG.PICKUP_HEALTH_VALUE, levelHp: CONFIG.XP_LEVEL_HP_GAIN },
+    normal:   { hp: 1.16, damage: 1.20, pace: 0.90, rest: 2, heal: 22, levelHp: 14 },
+    dificil:  { hp: 1.20, damage: 1.20, pace: 0.84, rest: 3, heal: 20, levelHp: 12 },
+    pesadelo: { hp: 1.24, damage: 1.20, pace: 0.78, rest: 4, heal: 18, levelHp: 10 }
+};
 const DifficultySystem = {
+    pressure() {
+        return _storyRules() ? (STORY_PRESSURE[this.preset] || STORY_PRESSURE.normal) : STORY_PRESSURE.facil;
+    },
+
     // Current dungeon level (tracks difficulty progression)
     dungeonLevel: 1,
 
@@ -27548,7 +27752,7 @@ const DifficultySystem = {
             hp *= Math.min(CONFIG.BOSS_HP_GROWTH_CAP, Math.pow(CONFIG.BOSS_HP_GROWTH, _bossLvl - 1));
         } else {
             hp *= this.getEnemyHpMult();
-            hp *= this._storyLateMult('hp');
+            hp *= this._storyLateMult('hp') * this.pressure().hp;
         }
 
         // Apply DDA
@@ -27723,7 +27927,7 @@ const DifficultySystem = {
 
     // Multiplier for damage taken by the player
     getPlayerDamageTakenMult() {
-        return this.getPreset().dmgMult;
+        return this.getPreset().dmgMult * this.pressure().damage;
     },
 
     // ============================================================
@@ -31436,7 +31640,7 @@ const PICKUP_ART = {
 class Pickup {
     constructor(x,y,type) {
         this.x=x; this.y=y; this.type=type; this.alive=true; this.timer=CONFIG.PICKUP_DESPAWN_TIME; this.bobOffset = Math.random() * Math.PI * 2;
-        if(type === 'health') { this.color=COLORS.PICKUP_HEALTH; this.value=CONFIG.PICKUP_HEALTH_VALUE; }
+        if(type === 'health') { this.color=COLORS.PICKUP_HEALTH; this.value=DifficultySystem.pressure().heal; }
         else if(type === 'xp') { this.color=COLORS.PICKUP_XP; this.value=CONFIG.PICKUP_XP_VALUE; }
         else if(type === 'shield') { this.color=COLORS.PICKUP_SHIELD; this.value=CONFIG.PICKUP_SHIELD_VALUE; }
         else if(type === 'speed') { this.color=COLORS.PICKUP_SPEED; this.value=CONFIG.PICKUP_SPEED_VALUE; }
@@ -33157,6 +33361,12 @@ function _mapShape(name) {
         rh: [CONFIG.MAP_ROOM_MIN_SIZE, CONFIG.MAP_ROOM_MAX_SIZE], corr: CONFIG.MAP_CORRIDOR_COUNT, fixed: null, round: false
     };
     const extra = {
+        // A rede orgânica ainda liga as plantas. Menos atalhos preservam as linhas de tiro.
+        bridges: { rooms: 0, corr: 1, fixed: () => [[2,5,5,15], [18,5,5,15], [7,7,11,2], [7,16,11,2]] },
+        cloister: { rooms: 0, corr: 1, fixed: () => [[4,4,17,3], [4,18,17,3], [4,7,3,11], [18,7,3,11], [10,10,5,5]] },
+        stairs: { rooms: 0, corr: 2, fixed: () => [[2,16,7,7], [6,12,7,7], [11,7,7,7], [16,2,7,7]] },
+        trident: { rooms: 0, corr: 1, fixed: () => [[3,16,19,5], [3,4,4,12], [11,3,3,13], [18,4,4,12]] },
+        wells: { rooms: 0, corr: 2, fixed: () => [[3,3,6,6], [16,3,6,6], [3,16,6,6], [16,16,6,6], [9,9,7,7]] },
         halls: { rooms: 3, rw: [6, 8], rh: [6, 8] },                                  // 2-3 salões grandes
         cells: { rooms: 8, rw: [3, 4], rh: [3, 4] },                                  // celas pequenas ligadas por corredor
         rows: { rooms: 4, rw: [8, 10], rh: [3, 3] },                                  // faixas compridas e finas
@@ -33169,6 +33379,317 @@ function _mapShape(name) {
     };
     return Object.assign({}, base, extra[name] || {});
 }
+
+// Os tecelões repetem o mesmo brasão na tapeçaria da parede e no
+// mosaico da entrada. Cada linha guarda a metade esquerda do desenho.
+// Uma moldura por câmara, do círculo da entrada até o sol do chefe.
+const ChamberArt = (() => {
+    const houses = [
+        // Tecido, fio, esmalte e os 9 × 14 pontos do meio brasão.
+        ['#204260','#7aa6ac','#e3a348',[ // sino da Entrada
+            '........g','.......g.','........g','.....gggg',
+            '....ghaaa','..g.gaaaa','.g..gaagg','.g..gaaga',
+            'g..ghaaaa','g..gggaaa','..ghggggg','..ggggggg',
+            '.......aa','........g'
+        ]],
+        ['#722e35','#d58d40','#ffdd83',[ // taça dos Salões
+            '...ghgggg','...g.aaaa','.ggg.aaaa','g..g.aaaa',
+            'g..ghaaaa','.gg.gagga','.....gaaa','......ggg',
+            '........g','.......ag','........g','.......gg',
+            '.....gghg','....ggggg'
+        ]],
+        ['#374663','#b78060','#d6d9d7',[ // elmo das Casernas
+            '.......gg','.....ggga','....ggaaa','...ggaaaa',
+            '..g.aaaaa','..gaahhhh','..ggggggg','..ga....g',
+            '..gaa...g','..gaaa..g','..ggaa..g','...gaa...',
+            '....ga...','.....g...'
+        ]],
+        ['#4b3243','#b3854d','#e4cc94',[ // livro e pena de luz
+            '........a','.......ah','........a','..aaaa...',
+            '..ahhaaa.','.gaaaahaa','gga.gaaaa','ggaaaahaa',
+            'gga.gaa.a','ggaaaaaaa','ggaaaaaha','gg....aaa',
+            '.ggggg...','......ggg'
+        ]],
+        ['#1c4a4a','#bb693b','#ffd278',[ // balança do Mercado
+            '........a','.......ah','........a','..ggg..gg',
+            '.g...ggga','..g.....g','.a.a....g','.a.a....g',
+            'a...a...g','hhhaa...g','.ggg....g','.......ga',
+            '......gaa','.....ghgg'
+        ]],
+        ['#41356b','#9084bb','#f4d886',[ // asas do Templo
+            'g.......a','hg.....ah','ghg.....a','ggag.....',
+            '.gggag..a','g..ggga.a','hgg..gaa.','.gggg.ga.',
+            '...ggg.a.','..ahgg..a','...gg..ah','......agh',
+            '.......ag','........a'
+        ]],
+        ['#1b503b','#88b65a','#ffbdb0',[ // rosa dos Jardins
+            '.......aa','...a..aha','...aa.aaa','...aha.aa',
+            '....aaa.a','.gg..aaa.','.hgg...gg','..ggggg..',
+            '....ggghg','gg.....gg','.ghgg...g','..gggg..g',
+            '.....gg.g','........g'
+        ]],
+        ['#7b213a','#d28442','#ffe19d',[ // coroa dos Aposentos
+            '........a','.......ah','........a','a..a....g',
+            'hg.g...gg','gg.gg.ghg','.gggaggaa','.ggaggggg',
+            '..ggaagaa','..ghggggg','..g..aaag','..ghggggg',
+            '...aaaaaa','....ggggg'
+        ]],
+        ['#332460','#9160ae','#81d1ef',[ // olho do Pacto
+            '........a','..g....ag','...g...a.','....g....',
+            '......ggg','...gghaaa','.gg.aaa..','g..gaa...',
+            '.gg.aaa..','...gggaaa','......ggg','....g...a',
+            '...g...ag','..g.....a'
+        ]],
+        ['#411d2b','#bd4932','#ffaf4a',[ // caveira do Abismo
+            'g........','g.....ggg','ga..gggah','gahggaaaa',
+            '.gaaaaaaa','..gaaaaaa','...g..aaa','...g...ag',
+            '...ga..gg','..gggaag.','...gaaaaa','.....ggag',
+            '.....ga.a','......g.g'
+        ]]
+    ];
+    const weave = (floor, room, wall) => {
+        const key = 'theme|weave|' + floor + '|' + room + '|' + Number(wall);
+        const cached = PixelFX.get(key);
+        if (cached) return cached;
+        const [cloth, thread, gem, pattern] = houses[floor - 1];
+        const colors = {
+            d:'#120f21', s:BiomeSystem._mixHex(cloth, '#140f24', .48), b:cloth,
+            l:BiomeSystem._mixHex(cloth, thread, .28), g:thread, a:gem, h:'#ffefbf'
+        };
+        const crest = (x,y) => pattern[y]?.[x < 9 ? x : 17 - x];
+        const rows = [], size = wall ? 24 : 48;
+        for (let y=0; y<size; y++) {
+            let row = '';
+            for (let x=0; x<size; x++) {
+                let c = '.';
+                if (wall) {
+                    const edge = Math.min(x, 23-x);
+                    const fold = [0,1,3,2,4][room];
+                    const hem = 23 - Math.floor(fold * Math.abs(x - 11.5) / 10);
+                    if (y < 3) c = edge < 2 ? 'ghd'[y] : 'gld'[y];
+                    else if (edge && y <= hem) {
+                        if (edge === 1 || y === hem) c = 'd';
+                        else if (edge === 2 || y === hem-1) c = 'g';
+                        else c = crest(x-3,y-4) || '.';
+                        if (c === '.') c = x === 4 || x === 13 ? 'l' : x===8 || x>=18 ? 's' : 'b';
+                    }
+                } else {
+                    const dx = Math.abs(x - 23.5), dy = Math.abs(y - 23.5) / .75;
+                    // Círculo, losango de pontas cortadas, tapete, cruz, sol de oito raios.
+                    let r = Math.hypot(dx,dy);
+                    if (room === 1) r = Math.max(dx,dy,(dx+dy)*.74);
+                    if (room === 2) r = Math.max(dx,dy);
+                    if (room === 3) r = Math.max(dx,dy,Math.min(dx,dy)*1.65);
+                    if (room === 4) r -= Math.cos(Math.atan2(dy,dx)*8) * 2;
+                    if (r < 23) {
+                        c = r >= 17 ? 'gdsagd'[Math.floor(r)-17] : 'b';
+                        if (c === 'a' && (x+y)%3) c = 'l';
+                        const p = crest((x-6)>>1, Math.floor((y-13)/1.5));
+                        if (p && p !== '.') c = p;
+                        // Desgaste no rejunte. Sem sorteios da partida.
+                        if ((x*31+y*23+x*y)%29 < 2) c = 's';
+                    }
+                }
+                row += c;
+            }
+            rows.push(row);
+        }
+        return PixelFX.bake(key, rows, colors, wall ? 2 : 3);
+    };
+
+    // Frisos junto às paredes. No salão do chefe o padrão vira uma
+    // linha de pontas viradas para dentro. Tudo fica no buffer do mapa.
+    const trim = (floor, room) => {
+        const key = 'theme|trim|' + floor + '|' + room;
+        const [cloth, thread, gem] = houses[floor-1];
+        return PixelFX.get(key) || PixelFX.bake(key, [
+            ['gggggggggggggggg','..bb..bgab..bb..','.......gg.......'],
+            ['gggggggggggggggg','.bb..bb..bb..bb.','b..ag..bb..ag..b'],
+            ['gggggggggggggggg','g...b..ga..b...g','ggggb..gg..bgggg'],
+            ['..gg..gg..gg..gg','.gbagb..bg.bgb..','g....gggg...g.gg'],
+            ['gggggggggggggggg','bgabbgabbgabbgab','.g...g...g...g..']
+        ][room], {b:cloth,g:thread,a:gem}, 3);
+    };
+    // Elementos sólidos. A base cabe na célula de colisão e a sombra
+    // de contato é desenhada pelo mapa antes do sprite de 48 × 48.
+    const relics = {
+        shelf: [
+            '........................',
+            '....oooooooooooooooo....',
+            '...oLLLLLLLLLLLLLLLLoo..',
+            '..oLllllllblllbbbbbbqso.',
+            '..ohggggggggggggggggsso.',
+            '..ogbbbbbbbbbbbbbbbbsxo.',
+            '..osooxxxxxxxxoxxxossxo.',
+            '..ogobbaoohhxbbooggssxo.',
+            '..obobbalogglbbgogassxo.',
+            '..obolblaogglbbgoaassxo.',
+            '..ogobbaaoaallbaogassxo.',
+            '..ohggggggggggggggggsxo.',
+            '..osooxxxxoxxxxxxoxssxo.',
+            '..ogoaahoxxogbbloaossxo.',
+            '..oboaagbbbbgbbloqbssxo.',
+            '..obogghLLLLgaagoqqssxo.',
+            '..oboaalgggggbbloqqssxo.',
+            '..ogogglbbbbgbbloqqssxo.',
+            '..ohggggggggggggggggsxo.',
+            '..osbsssbsssbsssbssbsxo.',
+            '..oxxxxxxxxxxxxxxxxxxxo.',
+            '...ooooo.........ooooo..',
+            '........................',
+            '........................'
+        ],
+        altar: [
+            '........................',
+            '...........a............',
+            '....g......Aa......g....',
+            '...gH.....aHA......hg...',
+            '....L.....AHHa.....l....',
+            '....g...saaaaaas...g....',
+            '...ggg...gbbbbg...ggg...',
+            '..oLLLllllggggllllbbbo..',
+            '.oLllbbbbbsaasbbbbbbqso.',
+            'oLllllllllggggbbbbbbbqso',
+            'ohgggggggggghgggggggggso',
+            'osbbbbbbbsbaabbbbbbbqsxo',
+            '.oossssssoAHHaosssssxoo.',
+            '...olbbqsooaaoobbqqso...',
+            '...olgbssoxggxobgqqso...',
+            '...olbbssoxxxxobbqqso...',
+            '...olbbqsoxxxxobbqqso...',
+            '..oLlbbqsslbbbsbbqqsso..',
+            '.oLllbbbbbbbbbbbbbbqqso.',
+            '.ohggggggggggggggggggso.',
+            '.osbbbbbbbqqqqqqssssxxo.',
+            '..oooooooooooooooooooo..',
+            '........................',
+            '........................'
+        ],
+        tree: [
+            '..........ooooo.........',
+            '......oooohLLlloo.......',
+            '....ooLLllllbbbbooo.....',
+            '...ohllllbbbballLllo....',
+            '..oLllAabbbbaAllbbbbo...',
+            '.ollbaaabbbqlbbbaAbqso..',
+            '.obbbqbbbooqbbbbaabqso..',
+            '..ossooooqbolllbbqssxo..',
+            '....ogqssoqboqqqsoooo...',
+            '.....oggssgoossooogo....',
+            '......obsgqbssxogso.....',
+            '.......oggbssggsso......',
+            '........osgsgssoo.......',
+            '.........oggqso.........',
+            '.........ohgqso.........',
+            '........ohgqssxo........',
+            '.......ohgqsxsgso.......',
+            '....ooogggssxssgqsoo....',
+            '...olllqgsxsqbxqgqllo...',
+            '..oLlbqsxaaobllbsbbqso..',
+            '...ossobbaobbssooosso...',
+            '.......oooooo...........',
+            '........................',
+            '........................'
+        ],
+        throne: [
+            '...........h............',
+            '.....h....hgg.....g.....',
+            '....hgg..hgaag...ggg....',
+            '....oghgggaHAaggggso....',
+            '....ogggllgaagllggso....',
+            '....ogbllbbggbbblgso....',
+            '....ogblbbbbbbbbqgso....',
+            '....ohbgqbbgbbqgqgso....',
+            '....ogbbbbbqbbqqqgso....',
+            '....ogbbbbgqqgqqqgso....',
+            '....ogbqbbqqqqqqsgso....',
+            '...ohghbbqqqqqqsggggo...',
+            '..ohggbblllllbbqsgggso..',
+            '.ohggoLllbbbbbqqqsoggso.',
+            '.oggoLllbbbbbbbbqqsogso.',
+            '.ogsoggggggggggggggogso.',
+            '.ossoqbbbbbqqqqqsssosxo.',
+            '..ooggghgggaagggggggoo..',
+            '...oggsxxxxggxxxxsggo...',
+            '...ogsoooooooooooogso...',
+            '...ooo............ooo...',
+            '........................',
+            '........................',
+            '........................'
+        ],
+        pillar: [
+            '...........h............',
+            '..........hAa...........',
+            '.........hAabg..........',
+            '........hAAabqo.........',
+            '.......hAAaabqso........',
+            '......hAAAaabqsso.......',
+            '.....hAAAaaabqssxo......',
+            '.....Aaaaaabbbbqso......',
+            '......olbbaabqqso.......',
+            '.......olbabsqso........',
+            '...g....olbbqso....g....',
+            '...hg....olbso....gg....',
+            '...ogg....oao....ggo....',
+            '...olbggoooooooggqso....',
+            '....olbbggggggbbqso.....',
+            '....ogglbbaAabbqggo.....',
+            '....ogbggooaaoogbgo.....',
+            '...olbbqbgggggbbqqso....',
+            '..oLllbbbbbbbbbbbqqso...',
+            '..oggggggggggggggggso...',
+            '..osbbbbqqqqqqqssssxo...',
+            '...ooooooooooooooooo....',
+            '........................',
+            '........................'
+        ],
+        basalt: [
+            '.........ooo............',
+            '........oLLloo..........',
+            '.......oLllbbbbo........',
+            '.......olbbqqsxo........',
+            '......olbbqqasxo........',
+            '......olbbqasxo...oo....',
+            '......olbbqAHxoo.olbo...',
+            '......obbgAAassooLbqso..',
+            '...oo.olbbaqqsxoolbqso..',
+            '..oLloolbaqqssxolbqqso..',
+            '.oLllbolaAqqssxolbqsxo..',
+            '.olbbqaAHbaqqsxolbqsxo..',
+            '.olbbqgaabbqsxoolbqsxo..',
+            '.olbbqosbbaqqxolgqssxo..',
+            '.olbqqaosbAaqxoaAqssxo..',
+            '.olbaaaoosbAaogggsxxo...',
+            '.obbbqgHaosbAaaqqsxo....',
+            '.obbqqsagoogHgaqssxo....',
+            '.osbqsssxlbqagsxxoo.....',
+            '..oxsssxlbbqsgaoxo......',
+            '...ooooxssxxsaggo.......',
+            '.......oooooogg.........',
+            '........................',
+            '........................'
+        ]
+    };
+    const relic = (ob, wall) => {
+        const rows = relics[ob];
+        if (!rows) return null;
+        const key = 'theme|relic|' + ob + '|' + wall;
+        const cached = PixelFX.get(key);
+        if (cached) return cached;
+        const [mat, enamel, light] = {
+            shelf: ['#8f5335','#275b62','#e3ceb0'], altar: ['#79689c','#754cc9','#bc83ff'],
+            tree: ['#338668','#bd4c61','#ff9687'], throne: ['#9c2846','#3a8b96','#66bbaa'],
+            pillar: ['#56458b','#6347c4','#6dbbee'], basalt: ['#494457','#d63a25','#ffa146']
+        }[ob];
+        const mix = BiomeSystem._mixHex;
+        return PixelFX.bake(key, rows, {
+            o:'#130e20', x:'#1c1429', s:mix(wall,'#151125',.56), q:mix(mat,'#281d34',.48),
+            b:mat, l:mix(mat,'#ffcc84',.32), L:mix(mat,'#ffedc3',.65),
+            g:ob==='tree'?'#985039':'#bd7d41', h:'#ffe296', a:enamel, A:light, H:'#fffadb'
+        }, 2);
+    };
+    return {weave, trim, relic};
+})();
 
 const MapTileArt = (() => {
     const N = 16, P = 3;
@@ -34065,6 +34586,7 @@ class Map {
         this.rooms = []; this.startTile = null; this.exitTile = null; this.startRoom = -1; this.exitRoom = -1; this.distFromStart = null;
         this.exitPx = null; // centro em pixels da saída, calculado uma vez (sem alocar a cada quadro)
         this._themed = !pocket && !!opts.floor;
+        this._chamber = this._themed ? opts.chamber : null;
         if (pocket) this._buildPocket(pocket); else this.generate(opts.shape); // generate() runs _ensureConnectivity() last
         if (!pocket) {
             this._computeStartExit();
@@ -34853,6 +35375,41 @@ class Map {
         }
     }
 
+    // Reserva a área do mosaico apenas na pintura. Procura o quadrado
+    // de chão livre mais próximo da entrada, sem cobrir luzes ou a saída.
+    _chamberDecor(floor) {
+        const room = this._chamber;
+        if (room == null || !this.startTile) return null;
+        const start = this.startTile, exit = this.exitTile;
+        let anchor = null, best = Infinity;
+        for (let x=1; x<this.width-1; x++) for (let y=1; y<this.height-1; y++) {
+            const d = (x-start.x)**2 + (y-start.y)**2;
+            if (d >= best || (exit && Math.abs(x-exit.x)<=1 && Math.abs(y-exit.y)<=1)) continue;
+            let clear = true;
+            for (let i=x-1; i<=x+1; i++) for (let j=y-1; j<=y+1; j++) {
+                const tile = this.tiles[i][j];
+                if (tile.t !== 0 || tile.lit) clear = false;
+            }
+            if (clear) { anchor = {x,y}; best = d; }
+        }
+        return {
+            anchor, trim: ChamberArt.trim(floor, room),
+            tapestry: ChamberArt.weave(floor, room, true),
+            mosaic: anchor && ChamberArt.weave(floor, room, false)
+        };
+    }
+
+    _drawChamberTrim(c, fringe, px, py, ts, mask) {
+        c.save();
+        c.globalAlpha = .32;
+        c.translate(px+ts/2,py+ts/2);
+        for (const bit of [1,8,2,4]) {
+            if (mask & bit) c.drawImage(fringe,-ts/2,3-ts/2);
+            c.rotate(Math.PI/2);
+        }
+        c.restore();
+    }
+
     // Props decorativos do tema do piso (E4a-3): só em chão livre sem luz, com os 8 vizinhos sem parede
     // (mesmo critério de largura do decor de bioma). Escolha por hash próprio do tile, sem SeedSystem nem
     // Math.random; ~4% dos tiles na masmorra e metade disso nos demais biomas. Não colide. Baked no buffer.
@@ -34864,7 +35421,8 @@ class Map {
             if (nx < 0 || ny < 0 || nx >= this.width || ny >= this.height || this.tiles[nx][ny].t === 1) return;
         }
         // Hash multiplicativo (murmur-like) das coordenadas: determinístico por tile
-        let hh = Math.imul((x * 73856093) ^ (y * 19349663), 0x9E3779B1) >>> 0;
+        const offset = this._chamber == null ? 0 : (5 * th.piso + this._chamber) * 83492791;
+        let hh = Math.imul((x * 73856093) ^ (y * 19349663) ^ offset, 0x9E3779B1) >>> 0;
         hh ^= hh >>> 15; hh = Math.imul(hh, 0x85EBCA6B) >>> 0; hh = (hh ^ (hh >>> 13)) >>> 0; // manter sem sinal: resto negativo passava sempre pelo filtro
         const dens = BiomeSystem.currentBiome === 'dungeon' ? 40 : 20; // por mil dos tiles livres
         if ((hh % 1000) >= dens) return;
@@ -34895,6 +35453,7 @@ class Map {
             const litTiles = [], windows = [], roses = [];
             const themeFloor = this._themed && BiomeSystem.getFloorTheme()?.piso;
             const stone = biomeKind === 'stone'; // Masmorra e Cripta
+            const decor = themeFloor && this._chamberDecor(themeFloor);
             for(let x=0; x<this.width; x++) for(let y=0; y<this.height; y++) {
                 let px=x*ts, py=y*ts;
                 const h1 = (x * 374761393 + y * 668265263) & 0xFFFF;
@@ -34923,7 +35482,10 @@ class Map {
                         }
                     }
                     PixelFX.draw(bctx, MapTileArt.wall(wallColor, wmask, relief, biomeKind), px + ts/2, py + ts/2);
-                    if (stone && fS && relief === 0) {
+                    // As tapeçarias cobrem só a alvenaria, entre as ogivas e rosáceas.
+                    if (decor && fS && (!stone || relief >= 2) && (x+y)%4 === 1) {
+                        bctx.drawImage(decor.tapestry, px, py);
+                    } else if (stone && fS && relief === 0) {
                         windows.push([x, y]);
                     } else if (!stone || !fS) {
                         MapTileArt.wallCrack(bctx, wallColor, px, py, h1);
@@ -34964,7 +35526,14 @@ class Map {
                     try { BiomeSystem.drawFloorDetail(bctx, px, py, ts, x, y, this); } catch(e) {}
 
                     // A marca fica sob os objetos e a luz, só sobre chão livre.
-                    if (stone && this.startTile && this.tiles[x][y].t === 0) {
+                    if (decor && fmask && this.tiles[x][y].t === 0) this._drawChamberTrim(bctx, decor.trim, px, py, ts, fmask);
+                    const center = decor && decor.anchor;
+                    const mosaicTile = center && Math.abs(x-center.x)<=1 && Math.abs(y-center.y)<=1;
+                    if (mosaicTile) {
+                        bctx.globalAlpha = .42;
+                        bctx.drawImage(decor.mosaic, (x-center.x+1)*ts, (y-center.y+1)*ts, ts, ts, px, py, ts, ts);
+                        bctx.globalAlpha = 1;
+                    } else if (!center && stone && this.startTile && this.tiles[x][y].t === 0) {
                         const i = x - this.startTile.x, j = y - this.startTile.y;
                         if (Math.abs(i) <= 1 && Math.abs(j) <= 1) {
                             const seal = MapTileArt.entrySeal();
@@ -34981,7 +35550,9 @@ class Map {
                             PixelFX.drawEllipse(bctx, px + ts / 2, py + ts - 6, 17, 6, 'rgba(0,0,0,0.32)');
                             // Mercado: as tendas são barracas de verdade, em três cores de toldo.
                             const booth = ob.ob === 'tent' && typeof MarketArt !== 'undefined';
-                            PixelFX.draw(bctx, booth ? MarketArt.booth((x * 7 + y * 3) % 3) : MapTileArt.obstacle(ob, thOb), px + ts/2, py + ts/2);
+                            const relic = decor && ChamberArt.relic(ob.ob, thOb.wall);
+                            PixelFX.draw(bctx, booth ? MarketArt.booth((x * 7 + y * 3) % 3) :
+                                relic || MapTileArt.obstacle(ob, thOb), px + ts/2, py + ts/2);
                         } else {
                             const prop = themeFloor === 2 ? MapTileArt.feastTable() :
                                 themeFloor === 3 ? MapTileArt.barracks('supplies') :
@@ -34992,7 +35563,7 @@ class Map {
 
                     if (this.tiles[x][y].lit) {
                         litTiles.push([px, py, x, y]);
-                    } else if (this.tiles[x][y].t === 0) {
+                    } else if (!mosaicTile && this.tiles[x][y].t === 0) {
                         this._drawFloorDecor(bctx, px, py, ts, x, y, h1);
                         this._drawThemeDecor(bctx, px, py, ts, x, y);
                     }
@@ -35956,7 +36527,10 @@ class Enemy extends Entity {
         this._strafeTimer = 45 + SeedSystem.random() * 75;
         this._flankAngle = SeedSystem.random() * Math.PI * 2; // ângulo pessoal de flanqueio
         // Apply scaled damage to melee attacks
-        this.scaledDamage = isB ? CONFIG.ENEMY_MELEE_DAMAGE * DifficultySystem.getBossDamageMult(1) : CONFIG.ENEMY_MELEE_DAMAGE * DifficultySystem.getEnemyDamageMult();
+        const base = CONFIG.ENEMY_MELEE_DAMAGE;
+        if (isB) this.scaledDamage = base * DifficultySystem.getBossDamageMult(1);
+        else if (DifficultySystem.pressure() === STORY_PRESSURE.facil) this.scaledDamage = base * DifficultySystem.getEnemyDamageMult();
+        else this.scaledDamage = DifficultySystem.getScaledDamage(base * 1.35);
     }
     move(dx, dy, m) {
         // Lentidão temporária (barreira de gelo / aura da arma): escala o passo enquanto _slowT > 0
@@ -36387,6 +36961,278 @@ class Enemy extends Entity {
             ctx.fillStyle = '#ff8800';
             ctx.fillRect(barX, barY, barW * Math.max(0, Math.min(1, this.hp / this.maxHp)), barH);
         }
+    }
+}
+
+// Uma criatura nativa por piso. A tecelã divide a Masmorra com o morcego.
+// Desenhos em meio perfil (dez colunas incluindo o centro). A outra metade
+// recebe sombra fria. Os quadros de preparo e queda usam o mesmo contorno.
+const HOUSE_FOES = {
+    bat: { color:'#9778ed', range:235, cast:34, reload:85, speed:2.45, hp:1.40, art:[
+        '..oo......', '.olo......', '.obbo.o...', 'olllbooobo', 'obsslbobbo',
+        'obsosbooss', 'oso.osowyb', 'oo..ossooo', 'o....obswg', '.....osbog',
+        '......osss', '.......oyy', '.......oYy', '........ou', '.........o'
+    ]},
+    doll: { color:'#ef7392', range:115, cast:43, reload:64, speed:2.65, hp:1.85, art:[
+        '......o..y', '.....oboYY', '.....oyuyo', '......ogwg', '.....oosog',
+        '.....oboog', '..o...oooY', '.ogo.olbbb', '.omooobuyu', '..oyyoosby',
+        '......oyyu', '.....olllb', '....olbbss', '...olyyuuu', '..oobbbssb',
+        '....oossoo', '.......ogo', '......ooos'
+    ]},
+    pike: { color:'#5498cb', range:162, cast:34, reload:53, speed:2.35, hp:1.95, art:[
+        '...o....oo', '..ogo..olb', '..ogo..obb', '.ogwmo.oyy', '..omo.ogwg',
+        '..ono.ogmd', '..onooosoy', '..onolbood', '..onobbsom', '.oggooyyuu',
+        '..on.oodgm', '..on..obbs', '..on..oyyy', '..on.omdbs', '..on.oooss',
+        '..on..ogmo', '..on.ogmdo', '..oo.ooooo'
+    ]},
+    owl: { color:'#ce9059', range:230, cast:42, reload:69, speed:2.1, hp:1.58, art:[
+        '...oo.....', '...olooooo', '...obllbbb', '...obyYYYY', '...oywwwyo',
+        '...oywoyoy', '....obyyom', '...obsoogo', '..olbsoogg', '.olbsoogmo',
+        'olbso.oggo', 'obso.oyyyy', 'oso...ooso', 'oo.....omo', '.......oo.'
+    ]},
+    crab: { color:'#ec9146', range:215, cast:31, reload:74, speed:2, hp:1.88, art:[
+        '..oo......', '.olo.o....', 'olboobo...', 'obbbssooyo', 'obbsso.ooo',
+        '.ossooyYYy', '..oboYYwYy', '...oyuyYyu', '.oobsoouuu', 'obsoobbbss',
+        'oo.obsooos', '..oso.obso', '..oo..oso.', '......oo..'
+    ]},
+    censer: { color:'#9976ff', range:180, cast:40, reload:85, speed:2.2, hp:1.82, art:[
+        '.........y', '.......oyY', '......oyo.', '.....oy...', '....oyo..w',
+        '....uo..ol', '....u..olb', '....uoobbs', '...oyyYYyy', '..oyYYYYYY',
+        '...oouuuuu', '....oubblb', '....oubblb', '.....oyyuu', '......oooy',
+        '.........u', '.........y'
+    ]},
+    bloom: { color:'#ef688f', range:246, cast:44, reload:73, speed:2, hp:1.74, art:[
+        '........oo', '....oo.olb', '...olboobl', '...obbboll', '....ossoyy',
+        '..olllboyY', '..obbbboyo', '...ossoooo', '......obbv', '..oo..osov',
+        '..ovvo.oov', '...oVVo.ov', '....oooooo', '...ovVoovV', '..oVo.ovVo',
+        '..oo..oo..'
+    ]},
+    phoenix: { color:'#ff683d', range:210, cast:32, reload:63, speed:2.75, hp:1.72, art:[
+        '.o.......l', '.ol.....ly', '.olo...olY', '.oylo..obb', 'ooyybo.owo',
+        'oblyyboowy', '.oblyyooyY', '..oblyyboo', '...oobllbb', '.....obbll',
+        '....olbool', '....obo.oy', '....oo.oby', '......obso', '......oo.o',
+        '.........l'
+    ]},
+    mirror: { color:'#aa8dfa', range:228, cast:40, reload:58, speed:2.4, hp:1.90, art:[
+        '.........o', '...o....ow', '..olo..owl', '..obo.ogll', '...o.oglbb',
+        '....oglbos', '..o.ollbow', '.olo.obsoY', '.obo.obbow', '..o..osboo',
+        '......oslb', '....o..osb', '...olo..os', '...obo...o', '....o.....'
+    ]},
+    maw: { color:'#ed4440', range:138, cast:38, reload:64, speed:2.65, hp:2.1, art:[
+        '..oo......', '..ogo..oo.', '..ogmoobbo', '...ogmoyyl', '.o.oosbYyb',
+        'ogo.olbbso', 'ommobsoooo', '.oddogogoo', '..oooo.ooo', '.omso.ooyY',
+        'omdso.ogyy', 'ooosoogooo', '..omdobbob', '.ogmossbss', '.omo.oossb',
+        '.oo.ogdooo', '....oo..om'
+    ]},
+    spider: { color:'#4abdb0', range:165, cast:38, reload:76, speed:2.4, hp:1.52, art:[
+        '........oo', '...oo..olb', '..obboobll', '.obo.ossbb', '.oo.obbbss',
+        '...oboosoo', '.ooo.osYYY', 'obboobbooy', 'oo.obssboo', '..obooosog',
+        '..oo..osoo', '.....obo..', '.....oo...'
+    ]}
+};
+const HOUSE_ORDER = ['bat','doll','pike','owl','crab','censer','bloom','phoenix','mirror','maw'];
+
+function houseSprite(kind, pose) {
+    const key = 'house|' + kind + '|' + pose;
+    const old = PixelFX.get(key);
+    if (old) return old;
+    const spec = HOUSE_FOES[kind], pal = PixelFX.tones(spec.color);
+    pal.o = '#160f25';
+    pal.v = '#89dc86'; pal.V = '#367064';
+    if (pose === 'cast') { pal.y = '#ff7029'; pal.Y = '#fff7b0'; pal.b = pal.l; }
+    if (pose === 'hurt') for (const k in pal) if (k !== 'o') pal[k] = '#ffe9dd';
+    const shade = { l:'b', b:'s', w:'g', g:'m', m:'d', Y:'y', v:'V' };
+    const rows = spec.art.map(half => {
+        let row = half;
+        for (let i = 8; i >= 0; --i) row += shade[half[i]] || half[i];
+        return row;
+    });
+    if (pose === 'fall') {
+        for (let y = 0; y < rows.length; y += 2) rows[y] = '.'.repeat(19);
+    }
+    return PixelFX.bake(key, rows, pal, 2);
+}
+
+// O golpe é local à criatura. Morrer ou sair da câmara descarta a preparação.
+// As marcas no chão ficam fixas mesmo se o jogador correr ou repelir o inimigo.
+class HouseEnemy extends Enemy {
+    constructor(x, y, kind) {
+        super(x, y, false, kind);
+        const spec = this.spec = HOUSE_FOES[kind];
+        this.color = spec.color;
+        this.hp = this.maxHp = Math.round(this.hp * spec.hp);
+        this._deathArt = t => houseSprite(kind, t < 6 ? 'hurt' : 'fall');
+        this.rest = 12;
+        this.casts = 0;
+        this.plan = null;
+    }
+    update(p, m) {
+        if (!this.alive || !p.alive) return;
+        if (this.frozen > 0) {
+            // O gelo apaga o aviso. Exija uma nova mira completa ao descongelar.
+            this.plan = null;
+            return;
+        }
+        if (this.plan) {
+            if (--this.plan.t <= 0) this.release(p, m);
+            return;
+        }
+        if (this.rest > 0) this.rest--;
+        if (p.stealth > 0) return;
+        this._separateFromOthers(m);
+        let dx = p.x - this.x, dy = p.y - this.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const visible = dist < 360 && hasLineOfSight(m, this.x, this.y, p.x, p.y);
+        // Depois da salva a fênix se aproxima para a explosão, em vez de
+        // tentar dispará-la da distância de tiro.
+        const range = this.enemyType === 'phoenix' && this.casts % 2 ? 100 : this.spec.range;
+        if (visible && dist <= range && !this.rest) {
+            this.prepare(p, m);
+            return;
+        }
+        let speed = this.spec.speed * (1 - (p.skills.slow || 0)) * RunBoons.enemySpeedMult(p);
+        if (this._hasteT > 0) { this._hasteT--; speed *= 1.25; }
+        if (!visible) {
+            // Caça pelo campo compartilhado mesmo nas salas mais distantes da saída.
+            FlowField.ensure(m, Math.floor(p.x / CONFIG.TILE_SIZE), Math.floor(p.y / CONFIG.TILE_SIZE));
+            if (FlowField.direction(m, this.x, this.y)) {
+                this.move(FlowField.outX * speed, FlowField.outY * speed, m);
+                return;
+            }
+        }
+        dx /= dist; dy /= dist;
+        if (visible && dist < range * .92 && this.rest) {
+            // As criaturas de tiro recuam em arco. As de contato cercam sem sobrepor.
+            const side = this._strafeDir * .76;
+            const back = dist < range * .54 ? -.55 : 0;
+            if (!this.move((dx*back - dy*side)*speed, (dy*back + dx*side)*speed, m)) this._strafeDir *= -1;
+        } else this.move(dx * speed, dy * speed, m);
+    }
+    prepare(p, m, echo = false) {
+        const kind = this.enemyType, a = Math.atan2(p.y - this.y, p.x - this.x);
+        const ticks = (echo ? 26 : this.spec.cast) + (DifficultySystem.preset === 'facil' ? 10 : 0);
+        const plan = this.plan = { t:ticks, total:ticks, echo, a, areas:[], shots:[] };
+        const disk = (x, y, r, inner = 0) => {
+            if (!m.isWall(x,y) && hasLineOfSight(m, this.x, this.y, x, y)) plan.areas.push({x,y,r,inner});
+        };
+        const strip = (x, y, angle, length, half) => {
+            const ux = Math.cos(angle), uy = Math.sin(angle);
+            let len = 0;
+            while (len + 4 <= length && !m.isWall(x + ux*(len+4), y + uy*(len+4))) len += 4;
+            plan.areas.push({x,y,ux,uy,len,half});
+        };
+        const fan = (count, step, speed) => {
+            for (let i = 0; i < count; i++) {
+                const ang = a + (i - (count - 1)/2)*step;
+                plan.shots.push({vx: Math.cos(ang)*speed, vy: Math.sin(ang)*speed});
+            }
+        };
+        switch (kind) {
+            case 'bat': fan(3, .35, 5.2); break;
+            case 'doll': disk(this.x, this.y, 138, 55); break;
+            case 'pike': strip(this.x, this.y, a, 192, 23); break;
+            case 'owl': {
+                const x = p.x + (p._pvx || 0)*14, y = p.y + (p._pvy || 0)*14;
+                disk(x, y, 58);
+                if (!plan.areas.length) disk(p.x, p.y, 58);
+                break;
+            }
+            case 'crab': fan(echo ? 3 : 2, .45, echo ? 6 : 4); break;
+            case 'censer': fan(8, Math.PI/4, 4.6); break;
+            case 'bloom':
+                for (let i = -1; i <= 1; i++) disk(p.x - Math.sin(a)*i*68, p.y + Math.cos(a)*i*68, 38);
+                break;
+            case 'phoenix':
+                if (this.casts % 2) disk(this.x, this.y, 112);
+                else fan(5, .28, 5.8);
+                break;
+            case 'mirror':
+                for (let i = 0; i < 4; i++) strip(p.x, p.y, a + Math.PI/4 + i*Math.PI/2, 136, 17);
+                break;
+            case 'maw': disk(this.x, this.y, echo ? 82 : 174, echo ? 0 : 84); break;
+            case 'spider': disk(p.x, p.y, 41); break;
+        }
+        if (!p._houseHints) p._houseHints = new Set();
+        if (!p._houseHints.has(kind) && !TutorialSystem.active) {
+            ToastSystem.show(_L('hunt.' + kind), 'info', 3400);
+            p._houseHints.add(kind);
+        }
+        _fxWarnSfx(this.x, this.y);
+    }
+    release(p, m) {
+        const kind = this.enemyType, plan = this.plan;
+        this.plan = null;
+        this._strikePose(plan.a);
+        const dmg = DifficultySystem.getScaledDamage(plan.shots.length ? 6 : 8);
+        if (kind === 'censer') {
+            _losFoes(this.x, this.y, 165, this, e => { e._hasteT = 95; }, m);
+            ScreenEffects._addRing(this.x, this.y, this.color, 165, 16, 3, 0);
+        }
+        for (const s of plan.shots) {
+            const b = window.PoolManager
+                ? PoolManager.acquire('Bullet', this.x, this.y, s.vx, s.vy, this.color, dmg, false, null, 340)
+                : new Bullet(this.x, this.y, s.vx, s.vy, this.color, dmg, false, null, 340);
+            bullets.push(b);
+        }
+        let hit = false;
+        for (const z of plan.areas) {
+            const dx = p.x-z.x, dy = p.y-z.y;
+            if (!hasLineOfSight(m, this.x, this.y, z.x, z.y)) continue;
+            let inside;
+            if (z.r) {
+                const d = Math.hypot(dx,dy);
+                inside = d <= z.r && d >= z.inner;
+                ScreenEffects._addRing(z.x, z.y, this.color, z.r, 10, 4, 0);
+            } else {
+                const along = dx*z.ux + dy*z.uy;
+                inside = along >= 0 && along <= z.len && Math.abs(dx*z.uy - dy*z.ux) <= z.half;
+                spawnParticles(z.x + z.ux*z.len, z.y + z.uy*z.len, this.color, 6, 3);
+            }
+            if (inside && hasLineOfSight(m,z.x,z.y,p.x,p.y) && hasLineOfSight(m,this.x,this.y,p.x,p.y)) hit = true;
+        }
+        if (hit && p.takeDamage(dmg, m, this) && kind === 'spider') p._hazardSlowTimer = Math.max(p._hazardSlowTimer || 0, 42);
+        _fxShotSfx(this.x, this.y);
+        this._strafeDir *= -1;
+        if (!plan.echo && (kind === 'crab' || kind === 'maw') && this.alive && p.alive) {
+            this.prepare(p, m, true);
+        } else {
+            this.casts++;
+            this.rest = Math.round(this.spec.reload * DifficultySystem.pressure().pace);
+        }
+    }
+    drawPlan(ctx,cx,cy) {
+        const plan = this.plan;
+        const k = 1 - plan.t / plan.total;
+        const col = plan.t <= 10 ? '#ffdc80' : '#ff795c';
+        ctx.save();
+        for (const z of plan.areas) {
+            const x = z.x-cx, y = z.y-cy;
+            if (z.r) {
+                ctx.globalAlpha = .88;
+                PixelFX.ring(ctx,x,y,z.r,col,2);
+                if (z.inner) PixelFX.ring(ctx,x,y,z.inner,'#82ebef',2);
+                ctx.globalAlpha = .38 + k*.37;
+                PixelFX.ring(ctx,x,y,z.r*(1-k)+z.inner*k,col,3,{dash:3});
+            } else {
+                for (let sign = -1; sign <= 1; sign += 2) {
+                    const u = x - sign*z.uy*z.half, v = y + sign*z.ux*z.half;
+                    PixelFX.line(ctx,u,v,u+z.ux*z.len,v+z.uy*z.len,col,.85);
+                }
+                PixelFX.line(ctx,x,y,x+z.ux*z.len*k,y+z.uy*z.len*k,col,.6);
+            }
+        }
+        for (const s of plan.shots) {
+            const x = this.x-cx, y = this.y-cy;
+            PixelFX.line(ctx,x+s.vx*3,y+s.vy*3,x+s.vx*(5+k*6),y+s.vy*(5+k*6),col,.92);
+        }
+        ctx.restore();
+    }
+    _drawCombatBody(ctx,x,y) {
+        const still = GameSettings.reducedMotion || this.frozen > 0;
+        const bob = still ? 0 : this.plan ? 3 : Math.round(2*Math.sin(this.walkTimer*.32));
+        const reach = still ? 0 : Math.max(0, 7 - (gameTime - this._poseAt));
+        const pose = this.ft > 0 ? 'hurt' : this.plan ? 'cast' : 'idle';
+        PixelFX.draw(ctx, houseSprite(this.enemyType,pose), x + reach*Math.cos(this._poseAngle || 0), y-7+bob + reach*Math.sin(this._poseAngle || 0));
     }
 }
 
@@ -39805,7 +40651,7 @@ class Boss extends Enemy {
                 this.abilityCooldown = 12;
             } else {
                 this.useAbility(p, m);
-                this.abilityCooldown = Math.max(70, Math.floor((CONFIG.BOSS_ABILITY_COOLDOWN - (this.phase - 1) * 14) * (1 - (this._abyssalCooldownCut || 0))));
+                this.abilityCooldown = Math.max(70, Math.floor((CONFIG.BOSS_ABILITY_COOLDOWN - (this.phase - 1) * 14) * DifficultySystem.pressure().pace * (1 - (this._abyssalCooldownCut || 0))));
                 if (this._toll) {
                     this.abilityCooldown += this._toll.duration;
                     return;
@@ -44157,6 +45003,241 @@ const HeroStrike = {
     }
 };
 
+// Técnicas da História. O nível determina o repertório, só a escolha precisa ir para o save.
+const TechniqueBook = {
+    levels: [1, 2, 8, 15],
+    // A ordem é a mesma dos botões no painel de Habilidades (0 = técnica inicial).
+    lessons: {
+        warrior: [null, ['hook', 246, '#ffd784'], ['mill', 145, '#ff9961'], ['cleave', 198, '#ff6158']],
+        rogue:   [null, ['verdict', 200, '#ff749d'], ['mirrors', 260, '#bb94ff'], ['distill', 292, '#a6ee57']],
+        mage:    [null, ['fork', 340, '#fff67a'], ['winter', 242, '#68ebff'], ['sun', 320, '#ff9951']],
+        elf:     [null, ['snare', 310, '#9dff8e'], ['gale', 220, '#70ffe9'], ['moon', 396, '#b7c5ff']]
+    },
+    enabled() {
+        return _storyRules() && !TutorialSystem.active && !window.CoopP2P?.isActive();
+    },
+    clean(p, slot) {
+        return Number.isInteger(slot) && slot > 0 && this.levels[slot] <= p.lvl ? slot : 0;
+    },
+    key(p, slot) {
+        return 'tech.' + (slot ? this.lessons[p.type][slot][0] : p.type);
+    },
+    learn(p, previousLevel) {
+        if (!this.enabled()) return;
+        const names = [];
+        this.levels.forEach((lv, i) => {
+            if (i && previousLevel < lv && lv <= p.lvl) names.push(_L(this.key(p, i) + '.name'));
+        });
+        if (!names.length) return;
+        const message = _L('tech.learned').replace('{name}', names.join(' · ')) + ' ' + _L('ui.util.skills') + ' → ' + _L('skills.tabCombos');
+        p._newTechnique = message;
+        ToastSystem.show(message, 'success', 4800);
+    },
+    hud(p, button) {
+        const slot = this.enabled() ? this.clean(p, p.techSlot) : 0;
+        if (button._techSlot === slot && button._techType === p.type && button._techLang === document.documentElement.lang &&
+            button._techNew === !!p._newTechnique) return;
+        button._techSlot = slot;
+        button._techType = p.type;
+        button._techLang = document.documentElement.lang;
+        button._techNew = !!p._newTechnique;
+        document.getElementById('skills-btn-bar')?.classList.toggle('tech-new', button._techNew);
+        button.title = _L('a11y.tech') + ' · ' + _L(this.key(p, slot) + '.name');
+        button.setAttribute('aria-label', button.title);
+        const icon = button.querySelector('svg');
+        if (icon) {
+            icon.style.color = slot ? this.lessons[p.type][slot][2] : '';
+            icon.innerHTML = this.glyph(p, slot);
+        }
+    },
+    // O mesmo símbolo acompanha a técnica do painel até o botão de combate.
+    icons: {
+        hook: 'M14 6V15A5 5 0 0 1 4 15V10L8 14M14 6A2 2 0 1 0 14 2A2 2 0 1 0 14 6',
+        mill: 'M10 12L4 8L9 2L12 10L16 4L22 9L14 12L20 16L15 22L12 14L8 20L2 15Z',
+        cleave: 'M4 21L17 3M11 4L20 10L21 17L14 19L15 13L7 7Z',
+        verdict: 'M4 15L15 4H20V9L9 20M4 10L14 20M8 16L3 21',
+        mirrors: 'M3 4L10 10L6 14ZM21 4L14 10L18 14ZM6 17L12 11L18 17M12 11V22',
+        distill: 'M8 3H16M10 3V10L4 19Q3 21 6 21H18Q21 21 20 19L14 10V3M8 14L16 16',
+        fork: 'M14 2L4 14H11L9 22L20 9H13Z',
+        winter: 'M12 2V22M3 7L21 17M3 17L21 7M8 4L12 7L16 4M8 20L12 17L16 20',
+        sun: 'M12 2V5M12 19V22M2 12H5M19 12H22M5 5L7 7M17 17L19 19M5 19L7 17M17 7L19 5M8 12A4 4 0 1 0 16 12A4 4 0 1 0 8 12',
+        snare: 'M3 21L16 8M8 16Q5 3 21 3Q20 19 8 16ZM12 12V8M12 12H16',
+        gale: 'M3 8H13C20 8 18 1 13 4M2 12H18C23 12 23 6 20 6M5 16H13C19 16 18 23 12 20',
+        moon: 'M3 21L18 6M13 6L22 2L18 11M6 11Q7 17 14 18Q4 23 6 11'
+    },
+    glyph(p, slot) {
+        if (!slot) return '<polygon points="12 2 19 9 12 22 5 9 12 2"/><circle cx="12" cy="10" r="2.5"/>';
+        return '<path d="' + this.icons[this.lessons[p.type][slot][0]] + '"/>';
+    },
+    panel(p, cd) {
+        const story = this.enabled();
+        const rows = (story ? this.levels : [1]).map((lv, i) => {
+            const key = this.key(p, i);
+            const active = i === (story ? this.clean(p, p.techSlot) : 0);
+            const locked = lv > p.lvl;
+            const label = locked ? _L('tech.level').replace('{n}', lv) : _L(active ? 'tech.active' : 'tech.equip');
+            return `<button type="button" class="tech-option" data-tech-slot="${i}" aria-pressed="${active}"
+                ${locked || active ? 'disabled' : 'onclick="UIManager.equipTechnique('+i+')"'}
+                style="--tech-tint:${i ? this.lessons[p.type][i][2] : '#7ee8ff'}">
+                <span class="tech-name"><span><svg class="icon-inline" viewBox="0 0 24 24" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${this.glyph(p,i)}</svg> ${_L(key+'.name')}</span><b>${label}</b></span>
+                ${_L(key+'.desc')}</button>`;
+        }).join('');
+        return `<div class="tech-list"><strong>${_L('skills.techHeader')} · E · ${cd}s</strong>${rows}</div>`;
+    },
+    // Um único levantamento por ativação. A mira favorece quem está à frente,
+    // sem deixar de funcionar com o ataque automático e um único alvo às costas.
+    cast(p, slot, cd) {
+        if (!map || _transitioning || p.frozen > 0) return;
+        const [id, range, color] = this.lessons[p.type][slot];
+        const ax = Math.cos(p.angle), ay = Math.sin(p.angle);
+        const foes = [];
+        _losFoes(p.x, p.y, range, p, (e, x, y, d2) => {
+            if (_isHiddenEnemy(e) || FalseIndex.veiled(e)) return;
+            const d = Math.sqrt(d2);
+            foes.push({ e, x, y, d, score: d - 0.7*(x*ax + y*ay) });
+        }, map);
+        if (!foes.length) {
+            if (!(p._techMiss > gameTime)) {
+                p._techMiss = gameTime + 60;
+                DamageNumbers.add(p.x, p.y-24, _L('art.range'), 'normal');
+            }
+            return;
+        }
+        foes.sort((a,b) => a.score - b.score);
+        const first = foes[0], target = first.e;
+        const angle = Math.atan2(first.y, first.x), ux = Math.cos(angle), uy = Math.sin(angle);
+        const power = (32 + 7*p.lvl) * p.weaponLevel * p.weaponDamageMult;
+        const hit = (e, factor, stagger = 14) => {
+            if (!e.alive || FalseIndex.veiled(e)) return;
+            e.takeDamage(Math.max(1, Math.round(power * factor)), map, p, true);
+            if (e.alive && e.isB && e.addStagger) e.addStagger(stagger);
+            spawnParticles(e.x, e.y, color, 5, 3);
+        };
+        const ring = (e, r) => ScreenEffects._addRing(e.x, e.y, color, r, 16, 3, 0);
+        const link = (a,b) => ScreenEffects.addArc(a.x, a.y, b.x, b.y, color);
+        const swing = (e, radius, arc) => DamageNumbers.addSlash(e.x, e.y, angle, radius, color, arc, 1, 1.3);
+        const inCone = f => f.x*ux + f.y*uy >= 0.5*f.d;
+        p.techCooldown = cd;
+        p.addSurge(10);
+        HeroStrike.start(p, angle, 12, p.type);
+        switch (id) {
+            case 'hook':
+                link(p, target);
+                hit(target, 1.35);
+                if (target.alive && !target.isB) {
+                    if (first.d > 68) target.knockback(-ux, -uy, 15);
+                    if (target._patrol) VeilPatrol.interrupt(target);
+                }
+                p.furyStacks = Math.min(CONFIG.WARRIOR_FURY_MAX_STACKS, p.furyStacks+2);
+                p.furyDecayTimer = CONFIG.WARRIOR_FURY_DECAY_FRAMES;
+                break;
+            case 'mill':
+                swing(p, range, Math.PI);
+                ring(p, range);
+                for (const b of bullets) {
+                    if (b.alive && !b.isP && (b.x-p.x)**2 + (b.y-p.y)**2 < range*range &&
+                        hasLineOfSight(map, p.x, p.y, b.x, b.y)) b.alive = false;
+                }
+                for (const f of foes) hit(f.e, 1 + 0.2*Math.min(3, foes.length-1));
+                break;
+            case 'cleave': {
+                const spent = Math.min(5, p.furyStacks);
+                p.furyStacks -= spent;
+                swing(p, range, Math.PI/3);
+                for (const f of foes) if (inCone(f)) hit(f.e, 1.25 + 0.22*spent, 30);
+                break;
+            }
+            case 'verdict':
+                swing(target, 68, Math.PI*0.7);
+                hit(target, target.hp < target.maxHp/2 ? 2.7 : 1.35);
+                if (!target.alive) p.techCooldown = Math.floor(cd/2);
+                break;
+            case 'mirrors':
+                for (const f of foes.slice(0,3)) {
+                    swing(f.e, 46, Math.PI);
+                    hit(f.e, 1.2);
+                }
+                p.dodgeCooldown = 0;
+                break;
+            case 'distill': {
+                const stacks = Math.min(CONFIG.ROGUE_POISON_MAX_STACKS, target.poisonStacks || 0);
+                target.poisonStacks = target.poisonTimer = 0;
+                ring(target, 118);
+                for (const f of foes) {
+                    const e = f.e;
+                    if (e !== target && ((e.x-target.x)**2 + (e.y-target.y)**2 > 118**2 ||
+                        !hasLineOfSight(map, target.x, target.y, e.x, e.y))) continue;
+                    hit(e, 1.1 + 0.32*stacks);
+                }
+                break;
+            }
+            case 'fork': {
+                let source = p;
+                // A descarga salta só entre vizinhos com visão mútua, sem acertar duas vezes.
+                for (let n = 0; n < 4; n++) {
+                    let next = null, best = 165**2;
+                    if (!n) next = first;
+                    else for (const f of foes) {
+                        if (f.struck || !f.e.alive) continue;
+                        const d2 = (source.x-f.e.x)**2 + (source.y-f.e.y)**2;
+                        if (d2 < best && hasLineOfSight(map, source.x, source.y, f.e.x, f.e.y)) {
+                            best = d2; next = f;
+                        }
+                    }
+                    if (!next) break;
+                    next.struck = true;
+                    link(source, next.e);
+                    hit(next.e, 1.45 - 0.2*n);
+                    source = next.e;
+                }
+                break;
+            }
+            case 'winter':
+                swing(p, range, Math.PI/3);
+                for (const f of foes) if (inCone(f)) {
+                    hit(f.e, 1.1);
+                    ElementalSystem.applyFreeze(f.e, 72, p);
+                }
+                break;
+            case 'sun': {
+                const heat = Math.min(1, p.attackHeat / (CONFIG.HEAT_MAX + p.heatMaxBonus));
+                p.attackHeat = 0;
+                p.overheated = false;
+                link(p, target);
+                ring(target, 88);
+                for (const {e} of foes) if ((e.x-target.x)**2 + (e.y-target.y)**2 <= 88**2 &&
+                    hasLineOfSight(map, target.x, target.y, e.x, e.y)) hit(e, 1 + 1.7*heat);
+                break;
+            }
+            case 'snare':
+                for (const {e} of foes.slice(0,2)) {
+                    link(p,e);
+                    hit(e, 1.1);
+                    e._huntMarkT = Math.max(e._huntMarkT || 0, 180);
+                    if (!(e._slowT > 0) || e._slowF > 0.35) e._slowF = 0.35;
+                    e._slowT = Math.max(e._slowT || 0, 120);
+                }
+                break;
+            case 'gale':
+                ring(p, range);
+                for (const {e, x, y, d} of foes) {
+                    hit(e, 1.25);
+                    if (e.alive && !e.isB && d > 0) e.knockback(x/d, y/d, 16);
+                }
+                p._perfectCritT = Math.max(p._perfectCritT || 0, 90);
+                break;
+            case 'moon':
+                link(p, target);
+                ring(target, 38);
+                hit(target, 1.3 + 1.6*first.d/range, 24);
+                break;
+        }
+        SND.playArt(p.type);
+        DamageNumbers.add(p.x,p.y-18,_L(this.key(p,slot)+'.name'),'crit');
+    }
+};
+
 class Player extends Entity {
     constructor(x,y,t) {
         let stats = CONFIG.PLAYER[t];
@@ -44216,6 +45297,7 @@ class Player extends Entity {
         this._dodgeBuffer = 0;
         this._skillBuffer = 0;
         this.techCooldown = 0;
+        this.techSlot = 0;
         this._techBuffer = 0;
         this._ironAegisT = 0;
         this._arcaneSigil = null;
@@ -44286,8 +45368,12 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
         while (levelsGained < 100 && this.xp >= this.lvl * CONFIG.XP_LEVEL_MULTIPLIER) {
             this.xp -= this.lvl * CONFIG.XP_LEVEL_MULTIPLIER;
             this.lvl++;
-            this.maxHp += CONFIG.XP_LEVEL_HP_GAIN;
-            this.hp = this.maxHp;
+            // No nível 2 a cura ainda é completa. Depois, na campanha do
+            // Normal em diante, subir de nível recupera até 40% da vida máxima.
+            const pressure = DifficultySystem.pressure();
+            this.maxHp += pressure.levelHp;
+            this.hp = this.lvl === 2 || pressure === STORY_PRESSURE.facil
+                ? this.maxHp : Math.min(this.maxHp, this.hp + Math.ceil(this.maxHp * .4));
             this.lr += CONFIG.XP_LEVEL_LR_GAIN;
             levelsGained++;
         }
@@ -44306,10 +45392,10 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
                 requestAnimationFrame(() => window.uiLv.classList.add('level-up'));
             }
             // Primeiro nível-up da conta (P2): maxLevel ainda < 2 antes de atualizar.
-            // Vida já é restaurada acima (this.hp = this.maxHp), por isso o aviso cita isso.
             const _firstLevelUp = (Statistics.data.maxLevel || 0) < 2;
             if(this.lvl > Statistics.data.maxLevel) Statistics.data.maxLevel = this.lvl;
-            if(_firstLevelUp && typeof showToast === 'function') showToast((window.I18n ? I18n.t('toast.firstLevelUp') : 'Nível 2: vida restaurada. Veja Habilidades e a Loja.').replace('{n}', String(this.lvl)), 'info', 3500);
+            TechniqueBook.learn(this, this.lvl - levelsGained);
+            if(_firstLevelUp && !this._newTechnique && typeof showToast === 'function') showToast((window.I18n ? I18n.t('toast.firstLevelUp') : 'Nível 2: vida restaurada. Veja Habilidades e a Loja.').replace('{n}', String(this.lvl)), 'info', 3500);
         }
     }
 
@@ -44768,7 +45854,10 @@ _thornNova(m){if(!RunBoons.hasSynergy(this,'carapaca'))return;const d=18+this.lv
         if (window.isAnyPanelOpen && window.isAnyPanelOpen()) return;
         if (this.techCooldown > 0) { this._techBuffer = CONFIG.INPUT_BUFFER_FRAMES; return; }
         const baseCd = (CONFIG.TECH_COOLDOWN && CONFIG.TECH_COOLDOWN[this.type]) || 300;
-        this.techCooldown = Math.floor(baseCd * Math.max(0.5, 1 - (this.cdrMult || 0)));
+        const cd = Math.floor(baseCd * Math.max(0.5, 1 - (this.cdrMult || 0)));
+        const slot = TechniqueBook.clean(this, this.techSlot);
+        if (slot && TechniqueBook.enabled()) return TechniqueBook.cast(this, slot, cd);
+        this.techCooldown = cd;
         HeroStrike.start(this,this.angle,12,this.type);
         this.addSurge(10);
         this._staggerNearbyBoss(14);
@@ -51563,11 +52652,18 @@ window.SkillTreeUI = SkillTreeUI;
         renderSkillsContent() {
             if (!window.SkillTree || !window.player) return `<p style="text-align:center;color:${COLORS.TEXT_DIM}">${_L('skills.unavailable', 'Habilidades indisponíveis')}</p>`;
 
+            const p = player;
+            if (p._newTechnique && TechniqueBook.enabled()) {
+                this._skillDetail = null;
+                this._skillsSubTab = 'combos';
+                // A mensagem que ensinou o caminho não deve cobrir as abas.
+                ToastSystem.dismissText(p._newTechnique);
+                p._newTechnique = false;
+            }
             if (this._skillDetail) {
                 return this.renderSkillDetail(this._skillDetail);
             }
 
-            const p = player;
             const skills = SkillTree.getNodes(p.type);
             const cls = CONFIG.PLAYER[p.type];
 
@@ -51671,7 +52767,9 @@ window.SkillTreeUI = SkillTreeUI;
                     <button type="button" onclick="UIManager.setSkillsSubTab('combos')" style="flex:1;min-height:40px;padding:6px 8px;border-radius:10px;font-size:11px;font-weight:800;border:1.5px solid ${subTab === 'combos' ? '#7ee8ff' : 'rgba(255,255,255,0.14)'};background:${subTab === 'combos' ? 'rgba(126,232,255,0.18)' : 'rgba(255,255,255,0.04)'};color:${subTab === 'combos' ? '#7ee8ff' : COLORS.TEXT_DIM};cursor:pointer;touch-action:manipulation">⚔ ${_L('skills.tabCombos', 'Combos & Técnicas')}</button>
                 </div>`;
 
-            const combosSectionHtml = this._renderClassCombosAndTechHtml(p);
+            const combosSectionHtml = subTab === 'combos' ? this._renderClassCombosAndTechHtml(p) : '';
+            // As escolhas ficam no alto da aba, sem exigir rolagem pelos custos da árvore.
+            if (subTab === 'combos' && TechniqueBook.enabled()) return subTabsHtml + combosSectionHtml;
 
             return `
                 <div style="text-align:center;margin-bottom:10px;color:${COLORS.GOLD};font-weight:bold;letter-spacing:0.1em;font-size:13px;background:rgba(40,30,20,0.6);padding:8px 0;border-radius:12px;border:1.5px solid rgba(250,204,21,0.35);box-shadow:0 0 10px rgba(255,204,0,0.1)">
@@ -51698,10 +52796,19 @@ window.SkillTreeUI = SkillTreeUI;
             `;
         },
 
+        equipTechnique(slot) {
+            if (this.currentPanel !== 'skills' || !player?.alive || !TechniqueBook.enabled() ||
+                _transitioning || slot === player.techSlot || slot !== TechniqueBook.clean(player, slot)) return;
+            player.techSlot = slot;
+            player._techBuffer = 0; // conserva a recarga, descarta só o toque enfileirado
+            this.openPanel('skills');
+            SaveSystem.save();
+        },
+
         setSkillsSubTab(tab) {
             this._skillsSubTab = tab === 'combos' ? 'combos' : 'tree';
-            if (window.SND && SND.playUI) SND.playUI();
             this.openPanel('skills');
+            if (this._contentEl) this._contentEl.scrollTop = 0;
         },
 
         _renderClassCombosAndTechHtml(p) {
@@ -51739,13 +52846,6 @@ window.SkillTreeUI = SkillTreeUI;
                 ]
             };
 
-            const TECH_DATA = {
-                warrior: { name: _L('tech.warrior.name', 'Égide de Ferro'), desc: _L('tech.warrior.desc', 'Ergue barreira refletora por 1.25s que devolve projéteis inimigos, concede escudo e dispara impacto frontal escalado por Fúria.') },
-                rogue:   { name: _L('tech.rogue.name', 'Fio das Sombras'), desc: _L('tech.rogue.desc', 'Dispara leque de kunais perfurantes, deixa névoa venenosa e teleporta em segurança até o alvo na mira com golpe furtivo.') },
-                mage:    { name: _L('tech.mage.name', 'Glifo Temporal'), desc: _L('tech.mage.desc', 'Dissipa 38% do calor e grava um selo rúnico no chão (4s) que desacelera projéteis inimigos, resfria você e pulsa dano arcano.') },
-                elf:     { name: _L('tech.elf.name', 'Vórtice de Espinhos'), desc: _L('tech.elf.desc', 'Dispara 5 flechas de espinhos e planta um vórtice espiritual (3.5s) que puxa inimigos, desacelera e aplica Marca da Caçada.') }
-            };
-
             const SPEC_DATA = {
                 warrior: { name: _L('spec.warrior.name', 'Impacto Sísmico / Grito de Guerra'), awk: _L('spec.warrior.awk', 'Despertar (Overdrive): Cataclismo Titânico — 2 ondas tectônicas extras, +5 Fúria e +30 Escudo.') },
                 rogue:   { name: _L('spec.rogue.name', 'Passo das Sombras / Chuva de Lâminas'), awk: _L('spec.rogue.awk', 'Despertar (Overdrive): Dança das Mil Sombras — anel de 10 lâminas venenosas perfurantes e foco crítico.') },
@@ -51764,18 +52864,11 @@ window.SkillTreeUI = SkillTreeUI;
                 </div>`;
             }).join('');
 
-            const td = TECH_DATA[cls] || TECH_DATA.warrior;
             const sd = SPEC_DATA[cls] || SPEC_DATA.warrior;
 
             return `
                 <div style="display:flex;flex-direction:column;gap:10px">
-                    <div style="padding:11px;border-radius:12px;border:1.5px solid rgba(126,232,255,0.45);background:linear-gradient(135deg,rgba(26,48,88,0.45),rgba(18,14,30,0.85))">
-                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-                            <span style="font-size:12px;font-weight:800;color:#7ee8ff">💠 ${_L('skills.techHeader', 'TÉCNICA DE CLASSE')}: ${td.name}</span>
-                            <span style="font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;background:rgba(126,232,255,0.18);color:#7ee8ff">Tecla E · ${techCdSec}s</span>
-                        </div>
-                        <div style="font-size:11px;color:#dbeafe;line-height:1.35">${td.desc}</div>
-                    </div>
+                    ${TechniqueBook.panel(p, techCdSec)}
                     <div style="padding:11px;border-radius:12px;border:1.5px solid rgba(255,184,77,0.45);background:linear-gradient(135deg,rgba(88,46,20,0.42),rgba(18,14,30,0.85))">
                         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
                             <span style="font-size:12px;font-weight:800;color:#ffd27a">🔥 ${_L('skills.specHeader', 'ESPECIAL ÉPICO')}: ${sd.name}</span>
@@ -52552,7 +53645,7 @@ renderJourneyContent() {
     const df = S.deathsByFloor || {};
     const floorRows = Object.keys(df).map(Number).sort((a, b) => a - b).map(f => [_L('journey.floor', 'Andar') + ' ' + f, df[f]]);
     const dc = S.deathsByCause || {};
-    const causeLabel = (k) => k === 'chefe' ? _L('journey.cause.boss', 'Chefe') : k === 'ambiente' ? _L('journey.cause.env', 'Ambiente') : k.replace('elite:', _L('journey.cause.elite', 'Elite') + ' ');
+    const causeLabel = (k) => Object.hasOwn(HOUSE_FOES, k) ? _L('hunt.' + k).split(' · ')[0] : k === 'chefe' ? _L('journey.cause.boss', 'Chefe') : k === 'ambiente' ? _L('journey.cause.env', 'Ambiente') : k.replace('elite:', _L('journey.cause.elite', 'Elite') + ' ');
     const causeRows = Object.keys(dc).sort((a, b) => dc[b] - dc[a]).slice(0, 8).map(k => [causeLabel(k), dc[k]]);
     const runsEnded = S.runsEnded || 0;
     let avgRun = dash;
@@ -57342,8 +58435,11 @@ Input.init();
        current MUST stay in sync with the SW CACHE_VERSION suffix (sw.js).
     */
     window.UPDATE_LOG = {
-        current: 'v144',
+        current: 'v145',
         entries: [
+            { v: 'v145', date: '2026-12-25', titleKey: 'update.entry.v145.title', title: 'v145 — Os caçadores da torre',
+              linesKeys: ['update.entry.v145.l1', 'update.entry.v145.l2', 'update.entry.v145.l3', 'update.entry.v145.l4'],
+              lines: ['Onze novos inimigos rondam os dez pisos da História. Observe a mira e mude de rumo antes do golpe.', 'Pontes, pátios e passagens dão novos caminhos às câmaras. Cada piso tem seu próprio brasão.', 'Cada classe aprende técnicas nos níveis 2, 8 e 15. Escolha a sua em Skills → Combos & Técnicas.', 'Do Normal em diante os reforços chegam mais cedo e os chefes atacam com mais frequência. A partir do nível 3, subir de nível recupera até 40% da vida máxima.'] },
             { v: 'v144', date: '2026-12-24', titleKey: 'update.entry.v144.title', title: 'v144 — O índice falso',
               linesKeys: ['update.entry.v144.l1', 'update.entry.v144.l2', 'update.entry.v144.l3', 'update.entry.v144.l4'],
               lines: ['No mercado do Andar 5, siga o vidro verdadeiro quando eles trocam de lugar e recupere as lembranças do Espectro.', 'O Espectro agora é um arquivista que se multiplica em cópias: acerte a que abre o livro.', 'Recupere as quatro lembranças para ver o fio dourado que aponta o verdadeiro.', 'No botão de ataque, a mira segue para onde você aponta enquanto há cópias na tela.'] },
