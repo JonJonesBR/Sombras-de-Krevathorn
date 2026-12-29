@@ -1,0 +1,79 @@
+# Publica o jogo no GitHub Pages só depois da validação e dos testes de gameplay.
+# Antes o Pages publicava cada push na main direto da branch, sem esperar o CI:
+# um commit quebrado ia ao ar mesmo com os testes vermelhos.
+#
+# Vale quando a origem do Pages for "GitHub Actions" (Settings > Pages > Source).
+# Enquanto a origem for a branch, o job "origem" avisa e a publicação fica com a
+# branch, como antes; nada é publicado em dobro.
+name: Publicar no Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Uma publicação por vez; a que já começou termina.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  validar:
+    uses: ./.github/workflows/validar-jogo.yml
+
+  testes:
+    uses: ./.github/workflows/testes-jogo.yml
+
+  origem:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pages: read
+    outputs:
+      tipo: ${{ steps.ler.outputs.tipo }}
+    steps:
+      - name: Ler a origem do Pages
+        id: ler
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          tipo=$(gh api "repos/$REPO/pages" --jq .build_type 2>/dev/null || true)
+          echo "tipo=$tipo" >> "$GITHUB_OUTPUT"
+          if [ "$tipo" != "workflow" ]; then
+            echo "::notice::A origem do Pages é '${tipo:-desconhecida}', não 'GitHub Actions': quem publica ainda é a branch, sem esperar os testes. Troque em Settings > Pages > Source."
+          fi
+
+  publicar:
+    needs: [validar, testes, origem]
+    if: needs.origem.outputs.tipo == 'workflow'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # Só o que o jogo serve: sem testes, workflows nem arquivos de configuração.
+      - name: Montar o site
+        run: |
+          mkdir _site
+          cp index.html sprites.js sw.js manifest.webmanifest LICENSE README.md _site/
+          cp ./*.png _site/
+          cp -r art cutscenes _site/
+          ls -la _site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4

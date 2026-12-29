@@ -4,10 +4,10 @@
 # WebSocket global do Node 22 e o Chrome já instalado no runner.
 name: Testes do jogo
 
+# Na main, quem chama este workflow é o publicar-pages.yml, antes de publicar.
 on:
-  push:
-    branches: [main]
   pull_request:
+  workflow_call:
   workflow_dispatch:
 
 permissions:
