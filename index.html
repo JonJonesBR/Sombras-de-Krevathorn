@@ -2965,12 +2965,14 @@ const StorageManager = {
                 data = JSON.parse(raw);
             } catch (e) {
                 Debug.warn(`Storage: Corrupted data for ${storeName}, using defaults`, { error: e.message });
+                this._keepCorrupt(storeName, key, raw);
                 return this._cloneDefaults(storeName);
             }
 
             // Validate data is an object
             if (typeof data !== 'object' || data === null || Array.isArray(data)) {
                 Debug.warn(`Storage: Invalid data type for ${storeName}, using defaults`);
+                this._keepCorrupt(storeName, key, raw);
                 return this._cloneDefaults(storeName);
             }
 
@@ -2987,6 +2989,33 @@ const StorageManager = {
 
             return data;
         }, `Storage.get(${storeName})`, this._cloneDefaults(storeName));
+    },
+
+    // Registro ilegível: guarda o texto original em <chave>_corrompido antes de voltar ao
+    // padrão, porque o próximo set() grava o padrão por cima e o progresso (stats, meta,
+    // prestígio, conquistas) sumiria sem cópia. Fica a primeira cópia: é a que tem o
+    // progresso de verdade. O jogador é avisado uma vez por sessão.
+    CORRUPT_SUFFIX: '_corrompido',
+    _keepCorrupt(storeName, key, raw) {
+        if (typeof raw !== 'string' || !raw) return false;
+        let kept = false;
+        try {
+            const bak = key + this.CORRUPT_SUFFIX;
+            if (localStorage.getItem(bak) === null) localStorage.setItem(bak, raw);
+            kept = localStorage.getItem(bak) !== null;
+        } catch (e) {
+            Debug.warn('Storage: cópia de ' + storeName + ' danificado não pôde ser guardada', { error: e && e.message });
+        }
+        if (kept && !this._corruptWarned) {
+            this._corruptWarned = true;
+            const avisar = () => {
+                if (typeof showToast !== 'function') return;
+                showToast(window.I18n ? I18n.t('save.progressCorrupt') : 'Parte do progresso salvo não pôde ser lida. Uma cópia foi guardada.', 'error');
+            };
+            if (document.readyState === 'complete') setTimeout(avisar, 0);
+            else window.addEventListener('load', () => setTimeout(avisar, 1500), { once: true });
+        }
+        return kept;
     },
 
     // Armazenamento cheio ou bloqueado: avisa uma vez por sessão, sem interromper o jogo.
@@ -3576,7 +3605,10 @@ const SaveSystem = {
             // teto de 1 aqui reprovava o save e matava o autosave.
             damageBoost: [0, 1e6], critChance: [0, 10], damageMult: [0, 1000], lr: [0, 10000],
             damageTakenMult: [0.01, 1000], runRegen: [0, 10000], goldMult: [0, 1000], multiShot: [0, 100],
-            thornPct: [0, 1], critBoost: [0, 1e6], shopDiscountTimer: [0, 1e8], permanentDiscount: [0, 1], heatMaxBonus: [0, 1e6]
+            // thornPct também é acumulador: Aura (0.15), skill, sinergia (0.05) e afixos (até 0.22
+            // cada) passam de 1 numa build focada em reflexo. O efeito já satura em REFLECT_CAP
+            // (reflectPct), e o teto de 1 aqui reprovava o save e matava o autosave da run.
+            thornPct: [0, 10], critBoost: [0, 1e6], shopDiscountTimer: [0, 1e8], permanentDiscount: [0, 1], heatMaxBonus: [0, 1e6]
         };
         for (const [key, [min, max]] of Object.entries(integerRanges)) {
             if (data[key] !== undefined && (!Number.isSafeInteger(data[key]) || data[key] < min || data[key] > max)) return false;
@@ -6229,6 +6261,7 @@ const I18n = {
             'toast.essenceInsufficient': 'Essência insuficiente.',
             'toast.maxTier': 'Melhoria no máximo.',
             'save.storageFull': 'Save não gravado: armazenamento cheio ou bloqueado.',
+            'save.progressCorrupt': 'Parte do progresso salvo não pôde ser lida. Uma cópia foi guardada e o jogo seguiu com os valores iniciais.',
             'save.invalidFields': 'Save não gravado: dados inválidos.',
             'toast.alreadyUnlocked': 'Já desbloqueado.',
             'toast.boughtTierPre': 'x ',
@@ -8957,6 +8990,7 @@ const I18n = {
             'toast.essenceInsufficient': 'Not enough Essence.',
             'toast.maxTier': 'Improvement at max.',
             'save.storageFull': 'Save not written: storage full or blocked.',
+            'save.progressCorrupt': 'Part of your saved progress could not be read. A copy was kept and the game continued with starting values.',
             'save.invalidFields': 'Save not written: invalid data.',
             'toast.alreadyUnlocked': 'Already unlocked.',
             'toast.boughtTierPre': 'x ',
@@ -11682,6 +11716,7 @@ const I18n = {
             'toast.essenceInsufficient': 'Esencia insuficiente.',
             'toast.maxTier': 'Mejora al máximo.',
             'save.storageFull': 'Guardado no realizado: almacenamiento lleno o bloqueado.',
+            'save.progressCorrupt': 'Parte del progreso guardado no se pudo leer. Se guardó una copia y el juego siguió con los valores iniciales.',
             'save.invalidFields': 'Guardado no realizado: datos no válidos.',
             'toast.alreadyUnlocked': 'Ya desbloqueado.',
             'toast.boughtTierPre': 'x ',
