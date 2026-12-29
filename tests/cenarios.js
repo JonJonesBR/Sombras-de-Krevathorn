@@ -2697,6 +2697,59 @@ return r;
     }
   },
   {
+    // HUD de combate (v145/v146): falas da História e recompensas esperam a luta acabar,
+    // uma fala não perde o lugar para avisos comuns, e tudo aparece quando a calma volta.
+    nome: 'falas_esperam_o_combate',
+    codigo: `(async () => {
+${PREPARO}
+${LIMPAR_MUNDO}
+const FALA = '__teste_fala_adiada__', AVISO = '__teste_aviso_adiado__';
+const vistos = [];
+const oldShow = ToastSystem._show, oldRoom = _storyRoom;
+const r = { duranteCombate: [], fila: [] };
+let segura = null;
+try {
+  ToastSystem._clearNow(false); ToastSystem._queue.length = 0;
+  ToastSystem._show = function (e) { if (e && e.message) vistos.push(e.message); return oldShow.call(this, e); };
+  bossActive = false; _bossBanner = null; _transitioning = false; _storyRoom = null;
+  player.hp = player.maxHp = 1e9;
+  // Combate: o herói acabou de trocar golpes (reposto a cada 30 ms)
+  player.combatTimer = 0;
+  segura = setInterval(() => { player.combatTimer = 0; }, 30);
+  showToast(AVISO, 'info', 500, { low: true });
+  ToastSystem._enqueue({ kind: 'text', type: 'info', message: FALA, duration: 500, low: true, story: true });
+  for (let i = 0; i < 5; i++) showToast('__teste_lixo_' + i + '__', 'info', 300, { low: true });
+  await new Promise(res => setTimeout(res, 1500));
+  r.duranteCombate = vistos.filter(m => m.indexOf('__teste_') === 0);
+  r.fila = ToastSystem._queue.map(e => e.message);
+  // Calma: fim do combate, sem inimigo novo chegando durante a espera
+  clearInterval(segura);
+  segura = setInterval(() => { player.combatTimer = 10000; entities = [player]; }, 30);
+  if (FloorIntro.hide) FloorIntro.hide();
+  const fim = Date.now() + 12000;
+  while (Date.now() < fim && vistos.indexOf(FALA) < 0) await new Promise(res => setTimeout(res, 100));
+  r.depois = vistos.filter(m => m.indexOf('__teste_') === 0);
+} finally {
+  if (segura) clearInterval(segura);
+  ToastSystem._show = oldShow; ToastSystem._clearNow(false); ToastSystem._queue.length = 0;
+  _storyRoom = oldRoom;
+}
+r.fala = FALA; r.aviso = AVISO;
+return r;
+})()`,
+    verificar(r) {
+      if (!r.depois) return [r.erro || 'sem resultado'];
+      const falhas = [];
+      if (r.duranteCombate.length) falhas.push('apareceu durante o combate: ' + r.duranteCombate.join(', '));
+      if (r.fila.indexOf(r.fala) < 0) falhas.push('a fala saiu da fila cheia de avisos comuns: ' + r.fila.join(', '));
+      if (r.fila.length > 4) falhas.push('fila com ' + r.fila.length + ' avisos (máximo 4)');
+      const iFala = r.depois.indexOf(r.fala);
+      if (iFala < 0) falhas.push('a fala não apareceu depois do combate');
+      else if (iFala !== 0) falhas.push('a fala apareceu depois de ' + r.depois.slice(0, iFala).join(', '));
+      return falhas;
+    }
+  },
+  {
     // Nenhum CONFIG morto: toda constante declarada em CONFIG tem leitor.
     nome: 'config_sem_mortas',
     codigo: `(async () => {

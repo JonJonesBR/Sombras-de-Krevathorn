@@ -24,7 +24,7 @@
  * atual está completo. MEDIA_CACHE nunca é limpo; na primeira ativação, a arte que
  * estava no cache da versão anterior é copiada para ele antes de o antigo sair.
  */
-const CACHE_VERSION = 'krevathorn-v145';
+const CACHE_VERSION = 'krevathorn-v146';
 const CACHE_NAME = CACHE_VERSION;
 // Arte e cenas: cache que sobrevive às versões. Mude o sufixo só para forçar o
 // download de toda a arte de novo.
