@@ -2616,6 +2616,75 @@ return {falhas, casts};
     verificar: r => r.falhas || ['sem resultado']
   },
   {
+    // Build focada em reflexo (Aura, sinergia, skill e afixos míticos) passa de 100%:
+    // o save tem de continuar gravando, e o reflexo efetivo segue no teto.
+    nome: 'save_com_muito_reflexo',
+    codigo: `(async () => {
+${PREPARO}
+const oldRaw = localStorage.getItem(SaveSystem.KEY);
+const oldThorn = player.thornPct;
+let salvou = null, erro = null, gravado = null, efetivo = null;
+try {
+  player.thornPct = 0.15 + 0.05 + 0.10 + 0.22 * 5;
+  try { salvou = SaveSystem.save(); } catch (e) { erro = e.message; }
+  try { gravado = JSON.parse(localStorage.getItem(SaveSystem.KEY) || 'null'); } catch (e) { gravado = null; }
+  efetivo = RelicSystem.reflectPct(player);
+} finally {
+  player.thornPct = oldThorn;
+  if (oldRaw === null) localStorage.removeItem(SaveSystem.KEY); else localStorage.setItem(SaveSystem.KEY, oldRaw);
+}
+return { salvou, erro, thorn: gravado ? gravado.thornPct : null, efetivo, teto: RelicSystem.REFLECT_CAP };
+})()`,
+    verificar(r) {
+      const falhas = [];
+      if (r.erro) falhas.push('save lançou ' + r.erro);
+      if (r.salvou !== true) falhas.push('save com reflexo acima de 100% não gravou (' + r.salvou + ')');
+      if (!(r.thorn > 1.39 && r.thorn < 1.41)) falhas.push('reflexo gravado ' + r.thorn + ' (esperado 1.4)');
+      if (r.efetivo !== r.teto) falhas.push('reflexo efetivo ' + r.efetivo + ' fora do teto ' + r.teto);
+      return falhas;
+    }
+  },
+  {
+    // Progresso permanente ilegível: o texto original vai para <chave>_corrompido antes de
+    // o jogo voltar ao padrão, e uma segunda leitura ruim não troca a primeira cópia.
+    nome: 'progresso_corrompido_guarda_copia',
+    codigo: `(async () => {
+${PREPARO}
+const key = StorageManager._getKey('stats');
+const bak = key + StorageManager.CORRUPT_SUFFIX;
+const oldRaw = localStorage.getItem(key), oldBak = localStorage.getItem(bak);
+const ruim = '{"totalKills": 4321, "bossKills": 12, quebrado';
+let r = {};
+try {
+  localStorage.removeItem(bak);
+  localStorage.setItem(key, ruim);
+  const lido = StorageManager.get('stats');
+  r.padrao = !!lido && lido.totalKills === 0;
+  r.copia1 = localStorage.getItem(bak);
+  localStorage.setItem(key, '[1, 2, 3]');
+  StorageManager.get('stats');
+  r.copia2 = localStorage.getItem(bak);
+  localStorage.setItem(key, JSON.stringify({ totalKills: 5 }));
+  r.bom = StorageManager.get('stats').totalKills;
+  r.copia3 = localStorage.getItem(bak);
+} finally {
+  if (oldRaw === null) localStorage.removeItem(key); else localStorage.setItem(key, oldRaw);
+  if (oldBak === null) localStorage.removeItem(bak); else localStorage.setItem(bak, oldBak);
+}
+r.ruim = ruim;
+return r;
+})()`,
+    verificar(r) {
+      const falhas = [];
+      if (!r.padrao) falhas.push('registro ilegível não voltou ao padrão');
+      if (r.copia1 !== r.ruim) falhas.push('cópia não guardou o texto original: ' + r.copia1);
+      if (r.copia2 !== r.ruim) falhas.push('segunda leitura ruim trocou a primeira cópia: ' + r.copia2);
+      if (r.bom !== 5) falhas.push('registro bom não foi lido depois (' + r.bom + ')');
+      if (r.copia3 !== r.ruim) falhas.push('leitura boa mexeu na cópia');
+      return falhas;
+    }
+  },
+  {
     // Nenhum CONFIG morto: toda constante declarada em CONFIG tem leitor.
     nome: 'config_sem_mortas',
     codigo: `(async () => {
