@@ -29,6 +29,7 @@ playwright.config.js
 !.github/workflows/validar-jogo.yml
 !.github/workflows/gitleaks.yml
 !.github/workflows/testes-jogo.yml
+!.github/workflows/publicar-pages.yml
 
 # Exportação/pasta do Google Drive e lixo de ferramentas
 graficos_melhores/
