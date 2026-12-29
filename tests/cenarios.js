@@ -2304,6 +2304,17 @@ for (let ty = 2; ty < map.height - 2 && sx === null; ty++) {
     if (livre) { sx = tx * TS + TS / 2; sy = ty * TS + TS / 2; }
   }
 }
+// Câmaras sorteadas com pontes e pátios às vezes não têm corredor reto tão longo: abre um
+// trecho de chão no meio do mapa só para o teste e devolve as paredes no fim.
+const abertos = [];
+if (sx === null && map.width >= 20) {
+  const ty = Math.floor(map.height / 2), tx0 = 3;
+  for (let k = 0; k <= 13; k++) {
+    const t = map.tiles[tx0 + k][ty];
+    abertos.push([t, t.t]); t.t = 0;
+  }
+  sx = tx0 * TS + TS / 2; sy = ty * TS + TS / 2;
+}
 if (sx === null) return { erro: 'nenhum trecho livre de 12 tiles no mapa' };
 try {
   entities = [player]; bossActive = false;
@@ -2337,6 +2348,7 @@ try {
   Input.left.active = false; GameSettings.reducedMotion = oldRm;
   entities = oldEntities; bossActive = oldBoss;
   _camLead.px = null; _camLead.py = null; _camLead.x = 0; _camLead.y = 0;
+  for (const [t, v] of abertos) t.t = v;
 }
 return { falhas };
 })()`,
